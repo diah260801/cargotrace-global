@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\Carrier;
+use App\Models\Location;
+use App\Models\Shipment;
+use App\Models\ShipmentException;
+use App\Models\TrackingEvent;
+use App\Services\CarbonFootprintService;
+use App\Services\EtaService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class DashboardWebController extends Controller
+{
+    public function __construct(
+        protected EtaService $etaService,
+        protected CarbonFootprintService $carbonService
+    ) {}
+
+    public function index()
+    {
+        $user = Auth::user();
+        $query = Shipment::with(['origin', 'destination', 'carrier', 'customer', 'exceptions']);
+
+        if ($user && $user->isCustomer()) {
+            $query->where('customer_id', $user->id);
+        }
+
+        $allShipments = $query->get();
+
+        // 4 KPI Cards
+        $totalShipments = $allShipments->count();
+        $inTransitCount = $allShipments->where('status', 'IN_TRANSIT')->count();
+        
+        $openExceptionsQuery = ShipmentException::with(['shipment.origin', 'shipment.destination', 'shipment.carrier'])
+            ->whereIn('status', ['OPEN', 'INVESTIGATING']);
+        if ($user && $user->isCustomer()) {
+            $openExceptionsQuery->whereHas('shipment', fn($q) => $q->where('customer_id', $user->id));
+        }
+        $openExceptions = $openExceptionsQuery->latest()->get();
+        $activeExceptionsCount = $openExceptions->count();
+
+        // Carbon Footprint Analysis by Mode
+        $totalCo2Kg = 0;
+        $co2ByMode = ['SEA' => 0, 'AIR' => 0];
+        foreach ($allShipments as $s) {
+            $analysis = $this->carbonService->evaluateShipment($s);
+            $totalCo2Kg += $analysis['total_co2_kg'];
+            $mode = $s->carrier?->mode ?? 'SEA';
+            $co2ByMode[$mode] = ($co2ByMode[$mode] ?? 0) + $analysis['total_co2_kg'];
+        }
+
+        // Chart 1: Status distribution
+        $statusCounts = [
+            'CREATED' => $allShipments->where('status', 'CREATED')->count(),
+            'BOOKED' => $allShipments->where('status', 'BOOKED')->count(),
+            'PICKED_UP' => $allShipments->where('status', 'PICKED_UP')->count(),
+            'IN_TRANSIT' => $allShipments->where('status', 'IN_TRANSIT')->count(),
+            'DELIVERED' => $allShipments->where('status', 'DELIVERED')->count(),
+        ];
+
+        // Chart 2: Destination Countries breakdown
+        $destinationCounts = [];
+        foreach ($allShipments as $s) {
+            $cName = $s->destination?->country_name ?? 'Unknown';
+            $destinationCounts[$cName] = ($destinationCounts[$cName] ?? 0) + 1;
+        }
+        arsort($destinationCounts);
+        $topDestinations = array_slice($destinationCounts, 0, 7, true);
+
+        // Chart 3: Delay Severity breakdown
+        $delayedShipments = [];
+        $severityCounts = ['ON_TIME' => 0, 'LOW' => 0, 'MEDIUM' => 0, 'HIGH' => 0];
+
+        foreach ($allShipments as $s) {
+            $eval = $this->etaService->evaluateShipment($s);
+            $s->eta_analysis = $eval;
+            $sev = $eval['severity'] ?? 'ON_TIME';
+            $severityCounts[$sev] = ($severityCounts[$sev] ?? 0) + 1;
+            if ($eval['is_delayed']) {
+                $delayedShipments[] = $s;
+            }
+        }
+
+        // Chokepoint Maritime Status
+        $chokepoints = [
+            ['name' => 'Strait of Malacca', 'region' => 'Indonesia / Singapore', 'status' => 'NORMAL', 'traffic' => 'Very Heavy (84k ships/yr)', 'advisory' => 'Clear passage with standard TSS vigilance.'],
+            ['name' => 'Suez Canal', 'region' => 'Egypt', 'status' => 'CONGESTED', 'traffic' => 'Diverted (Cape of Good Hope)', 'advisory' => 'Major carriers applying rerouting surcharges.'],
+            ['name' => 'Bab-el-Mandeb', 'region' => 'Red Sea / Yemen', 'status' => 'ALERT', 'traffic' => 'Armed Escort Required', 'advisory' => 'Restricted night navigation and joint naval patrol.'],
+            ['name' => 'Panama Canal', 'region' => 'Panama', 'status' => 'NORMAL', 'traffic' => 'Draft Depth Restored', 'advisory' => 'Water levels normalized at Gatun Lake.'],
+            ['name' => 'Strait of Hormuz', 'region' => 'Persian Gulf', 'status' => 'MONITORED', 'traffic' => 'Heavy Oil Tanker Transit', 'advisory' => 'Heightened surveillance near UAE territorial waters.'],
+        ];
+
+        // Rule-Based Exception Resolution Matrix
+        $ruleRecommendations = [
+            'CUSTOMS_HOLD' => [
+                'action' => 'Verifikasi Dokumen Pabean & Form B-2',
+                'steps' => 'Unggah phytosanitary / CoO melalui portal Bea Cukai atau PortBase. Koordinasikan dengan forwarder.',
+                'priority' => 'CRITICAL'
+            ],
+            'WEATHER_DELAY' => [
+                'action' => 'Pemutakhiran Jadwal & Notifikasi Consignee',
+                'steps' => 'Terbitkan penyesuaian ETA +18-24 jam. Pantau buoy gelombang dan angin Open-Meteo.',
+                'priority' => 'HIGH'
+            ],
+            'PORT_CONGESTION' => [
+                'action' => 'Pengajuan Prioritas Sandar & Diversi Reliever',
+                'steps' => 'Koordinasi dengan otoritas pelabuhan untuk terminal off-dock atau feeder relay.',
+                'priority' => 'MEDIUM'
+            ],
+            'DAMAGED' => [
+                'action' => 'Klaim Asuransi Kelautan & Pemeriksaan Surveyor',
+                'steps' => 'Buka klaim polis Marine Cargo Insurance dan minta Joint Cargo Survey Report.',
+                'priority' => 'CRITICAL'
+            ],
+            'MISROUTED' => [
+                'action' => 'Rerouting Multimoda & Koreksi Waybill',
+                'steps' => 'Instruksikan carrier untuk transshipment darurat ke pelabuhan transit terdekat.',
+                'priority' => 'HIGH'
+            ],
+            'DOCUMENTATION_ISSUE' => [
+                'action' => 'Koreksi Data Bill of Lading / Packing List',
+                'steps' => 'Terbitkan telex release koreksi berat kotor dan nomor kontainer.',
+                'priority' => 'MEDIUM'
+            ],
+        ];
+
+        // Recent Live Milestone Events Feed
+        $recentEvents = TrackingEvent::with(['shipment.origin', 'shipment.destination', 'shipment.carrier'])
+            ->orderBy('recorded_at', 'desc')
+            ->take(6)
+            ->get();
+
+        return view('dashboard.index', compact(
+            'totalShipments',
+            'inTransitCount',
+            'activeExceptionsCount',
+            'openExceptions',
+            'totalCo2Kg',
+            'co2ByMode',
+            'statusCounts',
+            'topDestinations',
+            'severityCounts',
+            'delayedShipments',
+            'chokepoints',
+            'ruleRecommendations',
+            'recentEvents',
+            'allShipments'
+        ));
+    }
+}

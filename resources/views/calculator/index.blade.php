@@ -1,0 +1,148 @@
+@extends('layouts.app')
+
+@section('title', 'Global Orders & Freight Calculator')
+
+@section('content')
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="border-b border-theme pb-4">
+        <h1 class="text-2xl font-bold heading-font text-white flex items-center gap-2">
+            <span>{{ __('ui.calculator') }}</span>
+            <span class="text-xs px-2.5 py-1 rounded bg-accentGold/20 text-accentGold mono-font font-bold">
+                Incoterms 2020 + ESG CO2
+            </span>
+        </h1>
+        <p class="text-xs text-gray-400 mt-1">
+            Simulate total landed costs, customs duty, marine insurance, and compare Maritime vs Aviation vs Multimodal emissions.
+        </p>
+    </div>
+
+    <!-- Interactive Calculator Form -->
+    <form method="GET" action="{{ route('calculator.index') }}" class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <!-- Origin Port -->
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Origin Port (Indonesia)</label>
+                <select name="origin_id" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
+                    @foreach($origins as $orig)
+                    <option value="{{ $orig->id }}" {{ $origin->id == $orig->id ? 'selected' : '' }}>{{ $orig->city }} ({{ $orig->code }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Destination Port -->
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Destination Port</label>
+                <select name="destination_id" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
+                    @foreach($destinations as $dst)
+                    <option value="{{ $dst->id }}" {{ $dest->id == $dst->id ? 'selected' : '' }}>{{ $dst->city }} ({{ $dst->country_code }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Cargo Value USD -->
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Cargo Value (USD)</label>
+                <input type="number" name="cargo_value" value="{{ $cargoValueUsd }}" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
+            </div>
+
+            <!-- Cargo Weight (kg) -->
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Gross Weight (kg)</label>
+                <input type="number" name="weight_kg" value="{{ $weightKg }}" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
+            </div>
+
+            <!-- Incoterm -->
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Incoterm</label>
+                <select name="incoterm" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
+                    @foreach(['CIF', 'FOB', 'EXW', 'DDP'] as $term)
+                    <option value="{{ $term }}" {{ $incoterm === $term ? 'selected' : '' }}>{{ $term }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+            <div class="text-xs text-gray-400 font-mono">
+                Great Circle Distance: <span class="text-white font-bold">{{ number_format($distanceKm) }} km</span> &bull; Estimated Customs Tariff: <span class="text-accentGold font-bold">{{ $customsDutyPct }}%</span>
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold text-xs hover:brightness-110 shadow transition">
+                Recalculate Landed Cost
+            </button>
+        </div>
+    </form>
+
+    <!-- Compare Transport Modes Table (Termurah / Tercepat / Terhijau) -->
+    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="border-b border-theme pb-2 flex items-center justify-between">
+            <h3 class="text-base font-bold text-white font-mono uppercase flex items-center gap-2">
+                <span>Multi-Modal Trade Comparison</span>
+                <span class="text-xs text-gray-400 font-normal">(Decision Optimization Matrix)</span>
+            </h3>
+            <span class="text-xs text-accentGold font-mono">Incoterm: {{ $incoterm }}</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-2">
+            @foreach($comparison as $key => $mode)
+            <div class="bg-darkBg/70 border border-theme rounded-xl p-5 space-y-4 flex flex-col justify-between hover:border-brandBlue transition">
+                <div class="space-y-3">
+                    <!-- Badge Tag -->
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] mono-font border font-bold {{ $mode['tag_class'] }}">
+                            {{ $mode['tag'] }}
+                        </span>
+                        <span class="px-2 py-0.5 rounded text-[10px] mono-font font-bold bg-darkSurface border border-theme text-emerald-400">
+                            ESG: {{ $mode['green_grade'] }}
+                        </span>
+                    </div>
+
+                    <div>
+                        <h4 class="text-lg font-bold text-white">{{ $mode['name'] }}</h4>
+                        <div class="text-xs text-gray-400">{{ $mode['carrier'] }}</div>
+                    </div>
+
+                    <!-- Cost Breakdown -->
+                    <div class="p-3 rounded-lg bg-darkSurface border border-theme space-y-1.5 text-xs">
+                        <div class="flex justify-between text-gray-400">
+                            <span>Base Freight Charge:</span>
+                            <span class="font-mono text-white">${{ number_format($mode['freight_only_usd'], 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-400">
+                            <span>Marine Insurance (0.35%):</span>
+                            <span class="font-mono text-white">${{ number_format($insuranceUsd, 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-400">
+                            <span>Estimated Duty ({{ $customsDutyPct }}%):</span>
+                            <span class="font-mono text-white">${{ number_format($customsDutyUsd, 2) }}</span>
+                        </div>
+                        <div class="pt-2 border-t border-theme flex justify-between items-center">
+                            <span class="font-bold text-white">Estimated Total:</span>
+                            <span class="text-lg font-bold font-mono text-brandBlue">${{ number_format($mode['cost_usd'], 2) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Transit Time & Emissions -->
+                    <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                        <div class="p-2 rounded bg-darkSurface border border-theme text-center">
+                            <span class="text-[10px] text-gray-400 block">Transit Time</span>
+                            <span class="text-sm font-bold text-white">~{{ $mode['duration_days'] }} Days</span>
+                        </div>
+                        <div class="p-2 rounded bg-darkSurface border border-theme text-center">
+                            <span class="text-[10px] text-gray-400 block">Carbon Footprint</span>
+                            <span class="text-sm font-bold text-emerald-400">{{ number_format($mode['co2_kg']) }} kg</span>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="{{ route('shipments.create') }}" class="w-full py-2 rounded-lg bg-brandBlue/15 hover:bg-brandBlue/25 border border-brandBlue/30 text-brandBlue text-center font-bold text-xs transition">
+                    Book with this Mode &rarr;
+                </a>
+            </div>
+            @endforeach
+        </div>
+    </div>
+
+</div>
+@endsection

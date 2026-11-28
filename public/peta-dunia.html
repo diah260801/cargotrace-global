@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CargoTrace - Peta Dunia Ekspor Indonesia</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{--bg:#0A0F20;--surface:#121A34;--surface2:#18224A;--ink:#E9EDF8;--ink2:#9AA7C7;--line:#243060;--accent:#E3B95F;--ok:#4CC38A;--crit:#F06A6A;--info:#7FA0FF}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:350px 1fr;overflow:hidden}
+  #side{display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);min-height:0;z-index:2}
+  .brand{padding:14px 16px;font-weight:700;font-size:18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .brand b{color:var(--accent)}
+  .brand a{color:inherit;text-decoration:none}
+  .live{font-size:12px;font-weight:500;color:var(--ok);display:inline-flex;align-items:center}
+  .live:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:p 1.6s infinite}
+  @keyframes p{50%{opacity:.25}}
+  #searchbox{padding:12px 14px;border-bottom:1px solid var(--line)}
+  #q{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit}
+  #q:focus{outline:none;border-color:var(--accent)}
+  #hits{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .hit{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);cursor:pointer;color:inherit;text-align:left;font:inherit;width:100%}
+  .hit:hover{border-color:var(--accent);background:#1d2958}
+  .hit img{width:28px;height:20px;object-fit:cover;border-radius:3px;flex-shrink:0}
+  .muted{color:var(--ink2);font-size:12px}
+  #chips{display:flex;gap:6px;padding:10px 14px 4px;flex-wrap:wrap}
+  .chip{padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface2);color:var(--ink2);cursor:pointer;font:inherit;font-size:12px;text-decoration:none}
+  .chip:hover{color:var(--ink)}
+  .chip.on{background:var(--accent);color:#1B1405;border-color:var(--accent);font-weight:600}
+  #list{overflow:auto;padding:8px 14px 14px;flex:1}
+  .row{padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer;background:var(--surface2);transition:border-color .15s}
+  .row:hover,.row.sel{border-color:var(--accent)}
+  .row .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+  .bar{height:5px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
+  .fl{width:18px;height:13px;object-fit:cover;border-radius:2px;vertical-align:-2px}
+  #wrap{position:relative;min-width:0}
+  #map{position:absolute;inset:0;background:#0b2a55}
+  /* kontrol cepat, ditempatkan agar tidak menimpa kontrol Leaflet */
+  #quick{position:absolute;z-index:500;left:60px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+  #quick button, #quick a{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(18,26,52,.92);color:var(--ink);cursor:pointer;font:inherit;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;backdrop-filter:blur(4px)}
+  #quick button:hover, #quick a:hover{border-color:var(--accent)}
+  #quick button.on{background:var(--accent);color:#1B1405;border-color:var(--accent)}
+  #profile{position:absolute;z-index:600;right:12px;top:12px;width:340px;max-height:calc(100% - 24px);overflow:auto;background:rgba(18,26,52,.96);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+  #profile[hidden]{display:none}
+  #profile h2{margin:6px 0 2px;font-size:19px;color:#fff}
+  #profile .imgs{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+  #profile .flagbig{width:110px;height:70px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+  #profile .coat{width:70px;height:70px;object-fit:contain}
+  #profile dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0}
+  #profile dt{color:var(--ink2)}#profile dd{margin:0;font-weight:500}
+  .x{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--ink2);font-size:22px;cursor:pointer}
+  .x:hover{color:#fff}
+  .mk{width:34px;height:34px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.8));cursor:pointer}
+  .mk svg{width:30px;height:30px}
+  .mk .pct{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;background:#0A0F20;color:var(--accent);border:1px solid var(--line);border-radius:9px;padding:0 6px;display:none;white-space:nowrap}
+  .mk.sel .pct,.show-pct .mk .pct{display:block}
+  .mk.sel svg{filter:drop-shadow(0 0 6px #E3B95F)}
+  .port{width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #0A0F20;cursor:pointer}
+  .port:hover{transform:scale(1.3)}
+  .leaflet-tooltip{background:#0A0F20;color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .leaflet-tooltip:before{display:none}
+  .leaflet-popup-content-wrapper{background:var(--surface);color:var(--ink);border-radius:12px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .leaflet-popup-tip{background:var(--surface)}
+  @media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:45vh 1fr}#side{order:2;border-right:0;border-top:1px solid var(--line)}#wrap{order:1}#profile{width:calc(100% - 24px);left:12px;right:12px}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="brand">
+    <a href="/">Cargo<b>Trace</b> Global</a>
+    <span class="live">LIVE PELACAKAN</span>
+  </div>
+  <div id="searchbox">
+    <input id="q" type="search" placeholder="Cari negara (Belanda, Jepang, Jerman, Brazil...)" autocomplete="off" aria-label="Cari negara">
+    <div id="hits"></div>
+  </div>
+  <div id="chips">
+    <button class="chip on" data-f="ALL">Semua</button>
+    <button class="chip" data-f="SEA">🚢 Laut</button>
+    <button class="chip" data-f="AIR">✈️ Udara</button>
+    <a href="/map" class="chip" style="color:var(--accent);border-color:var(--accent)">🌐 3D Globe</a>
+  </div>
+  <div id="list"></div>
+</aside>
+
+<div id="wrap">
+  <div id="map"></div>
+  <div id="quick">
+    <button id="bWorld">Seluruh dunia</button>
+    <button id="bId">Indonesia</button>
+    <button id="bFollow">Ikuti kapal</button>
+    <button id="bWx">Cuaca</button>
+    <a href="/map" title="Buka Proyeksi Globe 3D MapLibre">Mode 3D Globe</a>
+  </div>
+  <aside id="profile" hidden></aside>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ============ DATA PELABUHAN & SHIPMENT EKSPOR INDONESIA ============ */
+const PORTS = {
+  JKT:['Tanjung Priok','Jakarta','id',-6.10,106.88], SUB:['Tanjung Perak','Surabaya','id',-7.21,112.73], BLW:['Belawan','Medan','id',3.78,98.70],
+  LSW:['Krueng Geukueh','Lhokseumawe','id',5.22,97.05], MAK:['Soekarno-Hatta','Makassar','id',-5.12,119.41], BTG:['Bitung','Bitung','id',1.44,125.19],
+  SIN:['Singapore Port','Singapura','sg',1.26,103.82], PKG:['Port Klang','Klang','my',3.00,101.39], TYO:['Yokohama','Tokyo','jp',35.45,139.65],
+  BOM:['Nhava Sheva','Mumbai','in',18.95,72.95], DXB:['Jebel Ali','Dubai','ae',25.01,55.06], RTM:['Maasvlakte','Rotterdam','nl',51.95,4.14],
+  HAM:['Hamburg','Hamburg','de',53.54,9.97], FXT:['Felixstowe','Felixstowe','gb',51.96,1.35], LAX:['Port of Los Angeles','Los Angeles','us',33.73,-118.26],
+  SYD:['Port Botany','Sydney','au',-33.97,151.21]
+};
+
+// Jalur pelayaran laut nyata melewati selat sempit (Malaka, Suez, Bab el Mandeb, Gibraltar, Pasifik)
+const MALACCA_PRE = [[-5,108],[-2.5,109.2],[0,106.5],[1.2,104.0],[2.0,101.9],[4.2,99.5],[5.4,98.5],[6.0,95.0]];
+const IO_TO_ADEN  = [[5.5,80.5],[9.5,66],[12.0,52],[12.5,45.5],[12.6,43.4]];
+const RED_SEA     = [[15,41.5],[20,38.5],[25,36.3],[28,33.3],[29.5,32.6],[31.25,32.35]];
+const MED         = [[32.5,32],[33.5,27],[35,20],[35.8,12],[38,7],[36.7,-1],[35.95,-5.6]];
+const ATL_EU      = [[36.2,-9.8],[39,-10.6],[43.5,-10],[46,-6.5],[48.5,-5.8],[50.0,-3.0],[50.3,-0.5],[51.0,1.5]];
+const TO_EUROPE   = [...IO_TO_ADEN, ...RED_SEA, ...MED, ...ATL_EU];
+
+const LANES = {
+  'JKT>RTM': [...MALACCA_PRE, ...TO_EUROPE, [52.0,3.2]],
+  'BLW>HAM': [[4.2,98.9],[5.4,98.5],[6.0,95.0], ...TO_EUROPE, [52.5,3.5],[53.8,6.5],[53.9,8.3]],
+  'MAK>FXT': [[-4.5,112],[-4,109],[-2.5,109.2],[0,106.5],[1.2,104.0],[2.0,101.9],[4.2,99.5],[5.4,98.5],[6.0,95.0], ...TO_EUROPE, [51.7,2.0]],
+  'JKT>DXB': [...MALACCA_PRE, [6,88],[6.5,80.5],[10,70],[16,62],[24,60.5],[25.8,57.3],[26.5,56.3],[26.0,54.6]],
+  'JKT>SIN': [[-5,108],[-2.5,109.2],[0,106.5]],
+  'SUB>SYD': [[-8.7,114.6],[-8.8,115.8],[-10.8,120],[-11.2,125],[-9.8,134],[-10.4,141.5],[-12,144.5],[-17.5,148.8],[-24,153.5],[-33.2,152.4]],
+  'BTG>LAX': [[8,135],[20,152],[33,175],[40,200],[36,225]],
+  'LSW>PKG': [[5.7,98.4],[4.2,99.6]],
+  'SUB>BOM': [[-6.0,112],[-5.9,105.8],[-8,102],[0,85],[5.5,80.5],[7.2,76],[12,73.5],[16.5,72.3]]
+};
+
+const H = 3600e3, NOW0 = Date.now();
+const SHIPMENTS = [
+  {ref:'CT-2611-0001',o:'JKT',d:'RTM',mode:'SEA',carrier:'Nusantara Lines',cargo:'Kopi Gayo Arabika',dep:-300,hrs:720,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0002',o:'BLW',d:'HAM',mode:'SEA',carrier:'Nusantara Lines',cargo:'Gula Aren & Rempah',dep:-500,hrs:650,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0003',o:'SUB',d:'SYD',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Kerajinan Bali & Jawa',dep:-120,hrs:200,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0004',o:'MAK',d:'FXT',mode:'SEA',carrier:'Pacific Meridian',cargo:'Biji Kakao Fermentasi',dep:-380,hrs:440,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0005',o:'JKT',d:'DXB',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Furnitur Kayu Jati SVLK',dep:-260,hrs:300,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0006',o:'BTG',d:'LAX',mode:'SEA',carrier:'Pacific Meridian',cargo:'Minyak Kelapa Murni (VCO)',dep:-300,hrs:520,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0007',o:'JKT',d:'TYO',mode:'AIR',carrier:'SkyBridge Cargo',cargo:'Anggrek & Tuna Segar',dep:-6,hrs:8,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0008',o:'JKT',d:'DXB',mode:'AIR',carrier:'SkyBridge Cargo',cargo:'Buah Tropis Segar & Manggis',dep:-4,hrs:9,st:'IN_TRANSIT'},
+  {ref:'CT-2611-0009',o:'JKT',d:'SIN',mode:'SEA',carrier:'Atlas Freight',cargo:'Makanan Olahan Kemasan',dep:-400,hrs:60,st:'DELIVERED'},
+  {ref:'CT-2611-0010',o:'LSW',d:'PKG',mode:'SEA',carrier:'Nusantara Lines',cargo:'Pinang Kering & Kopi',dep:20,hrs:90,st:'BOOKED'},
+  {ref:'CT-2611-0011',o:'SUB',d:'BOM',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Rempah Kayu Manis & Karet',dep:72,hrs:520,st:'CREATED'}
+];
+
+/* ============ BASIS DATA NEGARA TUJUAN EKSPOR (OFFLINE-VERIFIED + LAMBANG RESMI) ============ */
+const LOCAL_COUNTRIES = {
+  nl: {
+    cca2: 'NL', cca3: 'NLD', name_id: 'Belanda', common: 'Netherlands', official: 'Kingdom of the Netherlands',
+    latlng: [52.3676, 4.9041], capital: 'Amsterdam', region: 'Europe', subregion: 'Western Europe',
+    population: 17800000, currencies: { EUR: { name: 'Euro', symbol: '€' } },
+    languages: { nld: 'Belanda', eng: 'Inggris' }, timezones: ['UTC+01:00 (CET)'],
+    flag: 'https://flagcdn.com/w160/nl.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/nl.svg'
+  },
+  jp: {
+    cca2: 'JP', cca3: 'JPN', name_id: 'Jepang', common: 'Japan', official: 'Japan',
+    latlng: [35.6762, 139.6503], capital: 'Tokyo', region: 'Asia', subregion: 'Eastern Asia',
+    population: 125000000, currencies: { JPY: { name: 'Japanese Yen', symbol: '¥' } },
+    languages: { jpn: 'Jepang' }, timezones: ['UTC+09:00 (JST)'],
+    flag: 'https://flagcdn.com/w160/jp.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/jp.svg'
+  },
+  de: {
+    cca2: 'DE', cca3: 'DEU', name_id: 'Jerman', common: 'Germany', official: 'Federal Republic of Germany',
+    latlng: [52.5200, 13.4050], capital: 'Berlin', region: 'Europe', subregion: 'Western Europe',
+    population: 84400000, currencies: { EUR: { name: 'Euro', symbol: '€' } },
+    languages: { deu: 'Jerman', eng: 'Inggris' }, timezones: ['UTC+01:00 (CET)'],
+    flag: 'https://flagcdn.com/w160/de.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/de.svg'
+  },
+  us: {
+    cca2: 'US', cca3: 'USA', name_id: 'Amerika Serikat', common: 'United States', official: 'United States of America',
+    latlng: [37.0902, -95.7129], capital: 'Washington, D.C.', region: 'Americas', subregion: 'North America',
+    population: 335000000, currencies: { USD: { name: 'US Dollar', symbol: '$' } },
+    languages: { eng: 'Inggris' }, timezones: ['UTC-05:00 (EST)', 'UTC-08:00 (PST)'],
+    flag: 'https://flagcdn.com/w160/us.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/us.svg'
+  },
+  id: {
+    cca2: 'ID', cca3: 'IDN', name_id: 'Indonesia', common: 'Indonesia', official: 'Republic of Indonesia',
+    latlng: [-6.2088, 106.8456], capital: 'Jakarta / IKN', region: 'Asia', subregion: 'South-Eastern Asia',
+    population: 278000000, currencies: { IDR: { name: 'Indonesian Rupiah', symbol: 'Rp' } },
+    languages: { ind: 'Bahasa Indonesia' }, timezones: ['UTC+07:00 (WIB)', 'UTC+08:00', 'UTC+09:00'],
+    flag: 'https://flagcdn.com/w160/id.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/id.svg'
+  },
+  sg: {
+    cca2: 'SG', cca3: 'SGP', name_id: 'Singapura', common: 'Singapore', official: 'Republic of Singapore',
+    latlng: [1.3521, 103.8198], capital: 'Singapura', region: 'Asia', subregion: 'South-Eastern Asia',
+    population: 5900000, currencies: { SGD: { name: 'Singapore Dollar', symbol: 'S$' } },
+    languages: { eng: 'Inggris', msa: 'Melayu', zho: 'Mandarin' }, timezones: ['UTC+08:00 (SGT)'],
+    flag: 'https://flagcdn.com/w160/sg.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/sg.svg'
+  },
+  ae: {
+    cca2: 'AE', cca3: 'ARE', name_id: 'Uni Emirat Arab', common: 'United Arab Emirates', official: 'United Arab Emirates',
+    latlng: [24.4539, 54.3773], capital: 'Abu Dhabi', region: 'Asia', subregion: 'Western Asia',
+    population: 9500000, currencies: { AED: { name: 'UAE Dirham', symbol: 'AED' } },
+    languages: { ara: 'Arab', eng: 'Inggris' }, timezones: ['UTC+04:00 (GST)'],
+    flag: 'https://flagcdn.com/w160/ae.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/ae.svg'
+  },
+  au: {
+    cca2: 'AU', cca3: 'AUS', name_id: 'Australia', common: 'Australia', official: 'Commonwealth of Australia',
+    latlng: [-35.2809, 149.1300], capital: 'Canberra', region: 'Oceania', subregion: 'Australia and New Zealand',
+    population: 26000000, currencies: { AUD: { name: 'Australian Dollar', symbol: 'A$' } },
+    languages: { eng: 'Inggris' }, timezones: ['UTC+10:00 (AEST)'],
+    flag: 'https://flagcdn.com/w160/au.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/au.svg'
+  },
+  gb: {
+    cca2: 'GB', cca3: 'GBR', name_id: 'Inggris / Britania Raya', common: 'United Kingdom', official: 'United Kingdom of Great Britain and Northern Ireland',
+    latlng: [51.5074, -0.1278], capital: 'London', region: 'Europe', subregion: 'Northern Europe',
+    population: 67700000, currencies: { GBP: { name: 'British Pound', symbol: '£' } },
+    languages: { eng: 'Inggris' }, timezones: ['UTC+00:00 (GMT/BST)'],
+    flag: 'https://flagcdn.com/w160/gb.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/gb.svg'
+  },
+  in: {
+    cca2: 'IN', cca3: 'IND', name_id: 'India', common: 'India', official: 'Republic of India',
+    latlng: [28.6139, 77.2090], capital: 'New Delhi', region: 'Asia', subregion: 'Southern Asia',
+    population: 1428000000, currencies: { INR: { name: 'Indian Rupee', symbol: '₹' } },
+    languages: { hin: 'Hindi', eng: 'Inggris' }, timezones: ['UTC+05:30 (IST)'],
+    flag: 'https://flagcdn.com/w160/in.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/in.svg'
+  },
+  my: {
+    cca2: 'MY', cca3: 'MYS', name_id: 'Malaysia', common: 'Malaysia', official: 'Malaysia',
+    latlng: [3.1390, 101.6869], capital: 'Kuala Lumpur', region: 'Asia', subregion: 'South-Eastern Asia',
+    population: 33900000, currencies: { MYR: { name: 'Malaysian Ringgit', symbol: 'RM' } },
+    languages: { msa: 'Bahasa Melayu' }, timezones: ['UTC+08:00 (MYT)'],
+    flag: 'https://flagcdn.com/w160/my.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/my.svg'
+  },
+  cn: {
+    cca2: 'CN', cca3: 'CHN', name_id: 'Tiongkok / China', common: 'China', official: "People's Republic of China",
+    latlng: [39.9042, 116.4074], capital: 'Beijing', region: 'Asia', subregion: 'Eastern Asia',
+    population: 1412000000, currencies: { CNY: { name: 'Chinese Yuan', symbol: '¥' } },
+    languages: { zho: 'Mandarin' }, timezones: ['UTC+08:00 (CST)'],
+    flag: 'https://flagcdn.com/w160/cn.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/cn.svg'
+  },
+  br: {
+    cca2: 'BR', cca3: 'BRA', name_id: 'Brazil', common: 'Brazil', official: 'Federative Republic of Brazil',
+    latlng: [-15.7975, -47.8919], capital: 'Brasília', region: 'Americas', subregion: 'South America',
+    population: 215000000, currencies: { BRL: { name: 'Brazilian Real', symbol: 'R$' } },
+    languages: { por: 'Portugis' }, timezones: ['UTC-03:00 (BRT)'],
+    flag: 'https://flagcdn.com/w160/br.png',
+    coatOfArms: 'https://mainfacts.com/media/images/coats_of_arms/br.svg'
+  }
+};
+
+/* ============ GEOMETRI & INTERPOLASI POSISI ============ */
+const R = Math.PI/180;
+function hav(a,b){
+  const dLat=(b[0]-a[0])*R,dLon=(b[1]-a[1])*R;
+  const x=Math.sin(dLat/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin(dLon/2)**2;
+  return 12742*Math.asin(Math.sqrt(x));
+}
+function greatCircle(a,b,n=96){
+  const p=[a[0]*R,a[1]*R],q=[b[0]*R,b[1]*R];
+  const d=2*Math.asin(Math.sqrt(Math.sin((q[0]-p[0])/2)**2+Math.cos(p[0])*Math.cos(q[0])*Math.sin((q[1]-p[1])/2)**2));
+  if(!d)return [a,b];
+  const out=[];let prev=a[1];
+  for(let i=0;i<=n;i++){
+    const f=i/n,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d);
+    const x=A*Math.cos(p[0])*Math.cos(p[1])+B*Math.cos(q[0])*Math.cos(q[1]);
+    const y=A*Math.cos(p[0])*Math.sin(p[1])+B*Math.cos(q[0])*Math.sin(q[1]);
+    const z=A*Math.sin(p[0])+B*Math.sin(q[0]);
+    let lat=Math.atan2(z,Math.hypot(x,y))/R,lon=Math.atan2(y,x)/R;
+    while(lon-prev>180)lon-=360;
+    while(lon-prev<-180)lon+=360;
+    prev=lon;
+    out.push([lat,lon]);
+  }
+  return out;
+}
+function routeOf(s){
+  const o=PORTS[s.o],d=PORTS[s.d],A=[o[3],o[4]],B=[d[3],d[4]];
+  if(s.mode==='AIR')return greatCircle(A,B);
+  const mid=LANES[s.o+'>'+s.d]||[];
+  let prev=A[1];
+  return [A,...mid,B].map(p=>{
+    let lon=p[1];
+    while(lon-prev>180)lon-=360;
+    while(lon-prev<-180)lon+=360;
+    prev=lon;
+    return [p[0],lon];
+  });
+}
+function metrics(pts){
+  const cum=[0];
+  for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+hav(pts[i-1],pts[i]));
+  return cum;
+}
+function pointAt(pts,cum,f){
+  const total=cum[cum.length-1];
+  const T=total*Math.min(1,Math.max(0,f));
+  let i=1;while(i<cum.length-1&&cum[i]<T)i++;
+  const seg=(cum[i]-cum[i-1])||1,t=(T-cum[i-1])/seg,a=pts[i-1],b=pts[i];
+  const lat=a[0]+(b[0]-a[0])*t,lon=a[1]+(b[1]-a[1])*t;
+  const brg=(Math.atan2((b[1]-a[1])*Math.cos(lat*R),b[0]-a[0])/R+360)%360;
+  return {pos:[lat,lon],bearing:brg,i};
+}
+function progress(s,now){
+  if(s.st==='DELIVERED')return 1;
+  if(s.st==='BOOKED'||s.st==='CREATED')return 0;
+  return Math.min(.995,Math.max(0,(now-(NOW0+s.dep*H))/(s.hrs*H)));
+}
+const flagUrl=(iso,w=40)=>`https://flagcdn.com/w${w}/${iso.toLowerCase()}.png`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ============ INISIALISASI PETA LEAFLET ============ */
+const SHIP_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.5 L17.2 9 V19 L12 22.5 L6.8 19 V9Z" fill="#E9EDF8" stroke="#0A0F20" stroke-width="1.2"/><rect x="9.2" y="11" width="5.6" height="5" fill="#E3B95F"/><rect x="9.6" y="5.5" width="4.8" height="3" fill="#7FA0FF"/></svg>';
+const PLANE_SVG='<svg viewBox="0 0 24 24"><path d="M12 1.5 L14 8.5 L22.5 14 V16.2 L14 13.6 L14 19 L17 21 V22.6 L12 21.4 L7 22.6 V21 L10 19 L10 13.6 L1.5 16.2 V14 L10 8.5Z" fill="#7FD0FF" stroke="#0A0F20" stroke-width="1.1"/></svg>';
+
+const map = L.map('map', {
+  minZoom: 1.5,
+  zoomSnap: .25,
+  zoomDelta: .5,
+  worldCopyJump: true,
+  zoomControl: false,
+  attributionControl: true,
+  maxBoundsViscosity: .6
+});
+
+L.control.zoom({position:'topleft'}).addTo(map);
+L.control.scale({imperial:false, position:'bottomleft'}).addTo(map);
+
+const esriImg = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18,
+  attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics'
+});
+const esriLbl = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18,
+  attribution: 'Labels &copy; Esri'
+});
+const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+});
+const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  subdomains: 'abcd',
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap &copy; CARTO'
+});
+const sea = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+  maxZoom: 18,
+  attribution: 'Marine marks &copy; OpenSeaMap contributors'
+});
+
+esriImg.addTo(map);
+esriLbl.addTo(map);
+
+L.control.layers(
+  {'Satelit (Esri)': esriImg, 'Peta Jalan (OSM)': osm, 'Gelap (Carto)': dark},
+  {'Nama Negara & Kota': esriLbl, 'Rambu Laut (OpenSeaMap)': sea},
+  {position: 'topright', collapsed: true}
+).addTo(map);
+
+function fitWorld(){
+  const w = map.getSize()?.x || 800;
+  const z = Math.max(1.5, Math.log2(w / 256));
+  map.setView([18, 105], z, {animate: false});
+}
+function fitIndonesia(){
+  map.flyToBounds([[-11.5, 94.5], [6.5, 141.5]], {padding: [20, 20], duration: 1.2});
+}
+
+map.whenReady(()=>{
+  map.invalidateSize();
+  fitWorld();
+});
+addEventListener('resize',()=>{ map.invalidateSize(); });
+
+/* ============ TITIK PELABUHAN & CUACA OPEN-METEO ============ */
+const wxCache = {};
+async function weatherAt(lat,lon){
+  const k = lat.toFixed(1) + ',' + lon.toFixed(1);
+  if (wxCache[k]) return wxCache[k];
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 4000);
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,weather_code&wind_speed_unit=kn`, {signal: c.signal});
+    if (!r.ok) return null;
+    const j = await r.json();
+    wxCache[k] = j.current;
+    return j.current;
+  } catch(e) {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+const WMO = c => c === 0 ? 'Cerah' : c < 4 ? 'Berawan' : c < 50 ? 'Berkabut' : c < 70 ? 'Hujan' : c < 80 ? 'Hujan lebat' : c < 90 ? 'Hujan es' : 'Badai petir';
+
+Object.entries(PORTS).forEach(([code, p]) => {
+  const m = L.marker([p[3], p[4]], {
+    icon: L.divIcon({className: '', html: '<div class="port" title="' + esc(p[0]) + '"></div>', iconSize: [10, 10]}),
+    riseOnHover: true
+  }).addTo(map);
+
+  m.bindTooltip(`<img class="fl" src="${flagUrl(p[2],20)}" alt=""> <b>${esc(p[1])}</b> (${code})`, {direction: 'top', offset: [0, -6]});
+  m.on('click', async () => {
+    m.bindPopup(`<b>${esc(p[0])}</b> (${code})<br>${esc(p[1])}<br><span class="muted">Memuat prakiraan cuaca Open-Meteo...</span>`).openPopup();
+    const w = await weatherAt(p[3], p[4]);
+    m.setPopupContent(
+      `<b>${esc(p[0])}</b> (${code})<br><img class="fl" src="${flagUrl(p[2],20)}" alt=""> ${esc(p[1])}<br>` +
+      (w ? `<div style="margin-top:4px"><b>${Math.round(w.temperature_2m)}&deg;C</b> &middot; ${esc(WMO(w.weather_code))}<br><span class="muted">Kecepatan angin: ${Math.round(w.wind_speed_10m)} knot (Open-Meteo)</span></div>`
+         : '<div style="margin-top:4px" class="muted">Cuaca live tidak tersedia (offline/timeout)</div>')
+    );
+  });
+});
+
+/* ============ SHIPMENT & PERGERAKAN ANIMASI ============ */
+const state = {filter: 'ALL', sel: null, follow: false, items: []};
+
+SHIPMENTS.forEach(s => {
+  s.pts = routeOf(s);
+  s.cum = metrics(s.pts);
+  s.layerDone = L.polyline([], {color: '#E3B95F', weight: 3, opacity: .95}).addTo(map);
+  s.layerRest = L.polyline(s.pts, {
+    color: s.mode === 'AIR' ? '#7FD0FF' : '#E9EDF8',
+    weight: 2,
+    opacity: .55,
+    dashArray: '6 8'
+  }).addTo(map);
+
+  s.marker = L.marker(s.pts[0], {
+    icon: L.divIcon({
+      className: '',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+      html: `<div class="mk"><div class="rot" style="transform:rotate(0deg)">${s.mode === 'AIR' ? PLANE_SVG : SHIP_SVG}</div><span class="pct"></span></div>`
+    }),
+    zIndexOffset: 500
+  }).addTo(map);
+
+  s.marker.on('click', () => select(s.ref, false));
+  state.items.push(s);
+});
+
+function updateAll(){
+  const now = Date.now();
+  state.items.forEach(s => {
+    const f = progress(s, now), p = pointAt(s.pts, s.cum, f);
+    s.f = f;
+    s.marker.setLatLng(p.pos);
+    const el = s.marker.getElement();
+    if(el){
+      const r = el.querySelector('.rot');
+      if(r) r.style.transform = `rotate(${p.bearing}deg)`;
+      const pc = el.querySelector('.pct');
+      if(pc) pc.textContent = Math.round(f * 100) + '%';
+      const mk = el.querySelector('.mk');
+      if(mk) mk.classList.toggle('sel', state.sel === s.ref);
+    }
+    s.layerDone.setLatLngs([...s.pts.slice(0, p.i), p.pos]);
+  });
+  renderList(true);
+  if(state.follow && state.sel){
+    const s = state.items.find(x => x.ref === state.sel);
+    if(s) map.panTo(s.marker.getLatLng(), {animate: true, duration: 1});
+  }
+}
+
+function eta(s){
+  const t = NOW0 + (s.dep + s.hrs) * H;
+  return new Date(t).toLocaleString('id-ID', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+}
+
+function renderList(soft){
+  const box = document.getElementById('list');
+  const rows = state.items.filter(s => state.filter === 'ALL' || s.mode === state.filter);
+  if(soft && box.children.length === rows.length){
+    rows.forEach((s, i) => {
+      const r = box.children[i];
+      if(!r) return;
+      const b = r.querySelector('.bar i'); if(b) b.style.width = Math.round(s.f * 100) + '%';
+      const pp = r.querySelector('.pp'); if(pp) pp.textContent = Math.round(s.f * 100) + '%';
+      r.classList.toggle('sel', state.sel === s.ref);
+    });
+    return;
+  }
+  box.innerHTML = rows.map(s => {
+    const o = PORTS[s.o], d = PORTS[s.d];
+    return `<div class="row ${state.sel === s.ref ? 'sel' : ''}" data-ref="${s.ref}">
+      <div class="t">
+        <span>${s.mode === 'AIR' ? '✈️' : '🚢'} ${s.ref}</span>
+        <span class="pp">${Math.round((s.f || 0) * 100)}%</span>
+      </div>
+      <div class="muted" style="margin-top:2px">
+        <img class="fl" src="${flagUrl(o[2], 20)}" alt=""> ${esc(o[1])} &rarr; <img class="fl" src="${flagUrl(d[2], 20)}" alt=""> ${esc(d[1])}
+      </div>
+      <div class="muted" style="margin-top:2px">${esc(s.cargo)} &middot; ETA ${eta(s)}</div>
+      <div class="bar"><i style="width:${Math.round((s.f || 0) * 100)}%"></i></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.row').forEach(r => r.onclick = () => select(r.dataset.ref, true));
+}
+
+function select(ref, fly){
+  state.sel = ref;
+  const s = state.items.find(x => x.ref === ref);
+  state.items.forEach(x => {
+    x.layerRest.setStyle({weight: x === s ? 3 : 2, opacity: x === s ? .9 : .45});
+  });
+  if(s && fly) map.flyToBounds(L.latLngBounds(s.pts), {padding: [60, 60], duration: 1.2, maxZoom: 6});
+  updateAll();
+  if(s) showShipment(s);
+}
+
+function showShipment(s){
+  const o = PORTS[s.o], d = PORTS[s.d], pr = document.getElementById('profile');
+  pr.hidden = false;
+  pr.innerHTML = `<button class="x" aria-label="Tutup">&times;</button>
+  <div class="muted">${s.mode === 'AIR' ? '✈️ Kargo Udara' : '🚢 Kargo Laut'} &middot; ${esc(s.carrier)}</div>
+  <h2>${s.ref}</h2>
+  <div style="margin:4px 0 8px">
+    <img class="fl" src="${flagUrl(o[2], 20)}" alt=""> ${esc(o[1])} &rarr; <img class="fl" src="${flagUrl(d[2], 20)}" alt=""> ${esc(d[1])}
+  </div>
+  <div class="bar" style="height:8px"><i style="width:${Math.round(s.f * 100)}%"></i></div>
+  <dl>
+    <dt>Status</dt><dd><span style="color:var(--ok)">${s.st}</span></dd>
+    <dt>Progres</dt><dd>${Math.round(s.f * 100)}%</dd>
+    <dt>Komoditas</dt><dd>${esc(s.cargo)}</dd>
+    <dt>ETA Tujuan</dt><dd>${eta(s)}</dd>
+    <dt>Total Rute</dt><dd>${Math.round(s.cum[s.cum.length - 1]).toLocaleString('id-ID')} km</dd>
+  </dl>
+  <p class="muted" style="margin-top:10px;font-size:11px;border-top:1px solid var(--line);padding-top:8px">
+    Posisi dihitung dari waktu keberangkatan dan estimasi ETA sepanjang jalur pelayaran resmi Indonesia.
+  </p>`;
+  pr.querySelector('.x').onclick = () => { pr.hidden = true; };
+}
+
+/* ============ PENCARIAN NEGARA: BENDERA & LAMBANG RESMI (BEBAS ERROR CRASH) ============ */
+let hitSeq = 0, debounce;
+const toArr = x => Array.isArray(x) ? x : [];
+
+document.getElementById('q').addEventListener('input', e => {
+  clearTimeout(debounce);
+  const v = e.target.value.trim(), hits = document.getElementById('hits');
+  if(v.length < 2){
+    hits.innerHTML = '';
+    return;
+  }
+  debounce = setTimeout(async () => {
+    const my = ++hitSeq;
+    let list = [];
+
+    // 1. Coba pencarian lokal terlebih dahulu untuk kecepatan & keandalan 100%
+    const qLower = v.toLowerCase();
+    const localMatches = Object.entries(LOCAL_COUNTRIES).filter(([k, c]) => {
+      return (
+        k.toLowerCase().includes(qLower) ||
+        (c.name_id && c.name_id.toLowerCase().includes(qLower)) ||
+        (c.common && c.common.toLowerCase().includes(qLower)) ||
+        (c.capital && c.capital.toLowerCase().includes(qLower)) ||
+        (c.cca2 && c.cca2.toLowerCase().includes(qLower)) ||
+        (c.cca3 && c.cca3.toLowerCase().includes(qLower))
+      );
+    }).map(([k, c]) => ({
+      local: true,
+      cca2: c.cca2,
+      cca3: c.cca3,
+      name: { common: c.common, official: c.official },
+      translations: { ind: { common: c.name_id } },
+      capital: [c.capital],
+      region: c.region,
+      subregion: c.subregion,
+      population: c.population,
+      currencies: c.currencies,
+      languages: c.languages,
+      timezones: c.timezones,
+      latlng: c.latlng,
+      flags: { png: c.flag, svg: c.flag },
+      coatOfArms: c.coatOfArms ? { svg: c.coatOfArms, png: c.coatOfArms } : null
+    }));
+
+    // 2. Coba API REST Countries eksternal dengan penanganan error aman (Array.isArray proteksi)
+    try {
+      const get = u => fetch(u).then(r => r.ok ? r.json() : []).catch(() => []);
+      const [a, b] = await Promise.all([
+        get('https://restcountries.com/v3.1/name/' + encodeURIComponent(v)),
+        get('https://restcountries.com/v3.1/alpha/' + encodeURIComponent(v))
+      ]);
+      const seen = new Set();
+      const apiResults = [...toArr(a), ...toArr(b)].filter(c => c && c.cca3 && !seen.has(c.cca3) && seen.add(c.cca3));
+      list = [...localMatches, ...apiResults];
+    } catch(err) {
+      list = localMatches;
+    }
+
+    if(my !== hitSeq) return;
+
+    // Deduplikasi hasil
+    const finalSeen = new Set();
+    const filteredList = [];
+    list.forEach(c => {
+      const code = c.cca2 || c.cca3;
+      if(code && !finalSeen.has(code)){
+        finalSeen.add(code);
+        filteredList.push(c);
+      }
+    });
+
+    hits.innerHTML = filteredList.length ? '' : '<div class="muted">Negara tidak ditemukan (periksa ejaan).</div>';
+    filteredList.slice(0, 6).forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'hit';
+      const nm = c.translations?.ind?.common || c.name.common;
+      const fl = c.flags?.png || c.flags?.svg || flagUrl(c.cca2 || 'un', 40);
+      b.innerHTML = `<img src="${esc(fl)}" alt=""><span><b>${esc(nm)}</b><br><span class="muted">${esc(c.name.common)}${c.region ? ' &middot; ' + esc(c.region) : ''}</span></span>`;
+      b.onclick = () => {
+        hits.innerHTML = '';
+        showCountry(c);
+      };
+      hits.appendChild(b);
+    });
+  }, 250);
+});
+
+let hiLayer = null;
+async function showCountry(c){
+  const nm = c.translations?.ind?.common || c.name.common;
+  const pr = document.getElementById('profile');
+  const code = (c.cca2 || '').toLowerCase();
+  const localMatch = LOCAL_COUNTRIES[code];
+
+  const ll = c.latlng || localMatch?.latlng || [0, 0];
+  const area = c.area || 1e5;
+  const z = area > 5e6 ? 3 : area > 1e6 ? 4 : area > 2e5 ? 5 : area > 5e4 ? 6 : 7;
+  map.flyTo(ll, z, {duration: 1.4});
+
+  // Highlight batas negara via Nominatim (opsional)
+  if(hiLayer){ map.removeLayer(hiLayer); hiLayer = null; }
+  try {
+    fetch('https://nominatim.openstreetmap.org/search?format=geojson&polygon_geojson=1&polygon_threshold=0.05&limit=1&featuretype=country&q=' + encodeURIComponent(c.name.common))
+      .then(r => r.ok ? r.json() : null)
+      .then(g => {
+        if(!g || !g.features?.length) return;
+        hiLayer = L.geoJSON(g, {style: {color: '#E3B95F', weight: 2, fillColor: '#E3B95F', fillOpacity: .12}}).addTo(map);
+        map.flyToBounds(hiLayer.getBounds(), {padding: [40, 40], duration: 1.4, maxZoom: 7});
+      }).catch(() => {});
+  } catch(e){}
+
+  const rel = state.items.filter(s => {
+    const origIso = PORTS[s.o][2].toLowerCase();
+    const destIso = PORTS[s.d][2].toLowerCase();
+    return origIso === code || destIso === code;
+  });
+
+  const cur = c.currencies ? Object.entries(c.currencies).map(([k, v]) => `${esc(v.name || k)} (${k})`).join(', ') : (localMatch ? Object.entries(localMatch.currencies).map(([k, v]) => `${esc(v.name)} (${k})`).join(', ') : '-');
+  const lang = c.languages ? Object.values(c.languages).slice(0, 3).map(esc).join(', ') : (localMatch ? Object.values(localMatch.languages).map(esc).join(', ') : '-');
+  const tz = c.timezones ? c.timezones.slice(0, 2).join(', ') : (localMatch ? localMatch.timezones.join(', ') : '-');
+  const pop = c.population ? c.population.toLocaleString('id-ID') : (localMatch ? localMatch.population.toLocaleString('id-ID') : '-');
+  const cap = c.capital ? (Array.isArray(c.capital) ? c.capital[0] : c.capital) : (localMatch?.capital || '-');
+
+  // Lambang negara: jika tidak ada lambang resmi, tampilkan bendera saja tanpa rekayasa
+  const coat = c.coatOfArms?.svg || c.coatOfArms?.png || localMatch?.coatOfArms || null;
+  const flagSrc = c.flags?.svg || c.flags?.png || localMatch?.flag || flagUrl(code, 80);
+
+  pr.hidden = false;
+  pr.innerHTML = `<button class="x" aria-label="Tutup">&times;</button>
+  <div class="imgs">
+    <img class="flagbig" src="${esc(flagSrc)}" alt="Bendera ${esc(nm)}">
+    ${coat ? `<img class="coat" src="${esc(coat)}" alt="Lambang Negara ${esc(nm)}" title="Lambang Resmi (Wikimedia)">` : ''}
+  </div>
+  <div class="muted" style="margin-bottom:4px">
+    ${coat ? 'Bendera &amp; Lambang Negara Resmi' : 'Bendera Resmi (Lambang negara tidak tersedia di arsip)'}
+  </div>
+  <h2>${esc(nm)}</h2>
+  <div class="muted">${esc(c.name?.official || localMatch?.official || '')}</div>
+  <dl>
+    <dt>Ibu Kota</dt><dd>${esc(cap)}</dd>
+    <dt>Wilayah</dt><dd>${esc(c.region || localMatch?.region || '-')}${c.subregion ? ' / ' + esc(c.subregion) : ''}</dd>
+    <dt>Penduduk</dt><dd>${pop}</dd>
+    <dt>Mata Uang</dt><dd>${cur}</dd>
+    <dt>Bahasa</dt><dd>${lang}</dd>
+    <dt>Zona Waktu</dt><dd>${esc(tz)}</dd>
+    <dt>Kode ISO</dt><dd>${esc(c.cca2 || code.toUpperCase())} / ${esc(c.cca3 || localMatch?.cca3 || '-')}</dd>
+  </dl>
+  <h3 style="margin:14px 0 6px;font-size:13px;border-top:1px solid var(--line);padding-top:10px">
+    Shipment Ekspor Terkait (${rel.length})
+  </h3>
+  ${rel.map(s => `<div class="row" data-ref="${s.ref}" style="padding:6px 10px;margin-bottom:4px">
+      ${s.mode === 'AIR' ? '✈️' : '🚢'} <b>${s.ref}</b> &middot; ${esc(PORTS[s.o][1])} &rarr; ${esc(PORTS[s.d][1])}
+    </div>`).join('') || '<div class="muted">Belum ada shipment aktif ke negara ini.</div>'}
+  <p class="muted" style="margin-top:10px;font-size:10px">
+    Sumber data: REST Countries &bull; Lambang negara: Wikimedia Commons resmi &bull; Pelabuhan ekspor: CargoTrace Indonesia.
+  </p>`;
+
+  pr.querySelector('.x').onclick = () => {
+    pr.hidden = true;
+    if(hiLayer){ map.removeLayer(hiLayer); hiLayer = null; }
+  };
+  pr.querySelectorAll('.row').forEach(r => r.onclick = () => select(r.dataset.ref, true));
+}
+
+/* ============ KONTROL NAVIGASI ============ */
+document.getElementById('bWorld').onclick = fitWorld;
+document.getElementById('bId').onclick = fitIndonesia;
+document.getElementById('bFollow').onclick = e => {
+  state.follow = !state.follow;
+  e.currentTarget.classList.toggle('on', state.follow);
+  if(state.follow && !state.sel) select(state.items[0].ref, true);
+};
+
+let wxOn = false;
+document.getElementById('bWx').onclick = async e => {
+  wxOn = !wxOn;
+  e.currentTarget.classList.toggle('on', wxOn);
+  document.getElementById('map').classList.toggle('show-pct', wxOn);
+  if(wxOn){
+    for(const [code, p] of Object.entries(PORTS)){
+      const w = await weatherAt(p[3], p[4]);
+      if(!wxOn) break;
+      if(w){
+        L.marker([p[3], p[4]], {
+          interactive: false,
+          icon: L.divIcon({
+            className: 'wx-' + code,
+            html: `<div style="transform:translate(10px,-22px);background:#0A0F20;color:#E9EDF8;border:1px solid #243060;border-radius:9px;padding:1px 6px;font-size:11px;white-space:nowrap">${Math.round(w.temperature_2m)}&deg;C</div>`,
+            iconSize: [0, 0]
+          })
+        }).addTo(map).options._wx = true;
+      }
+    }
+  } else {
+    map.eachLayer(l => {
+      if(l.options && l.options._wx) map.removeLayer(l);
+    });
+  }
+};
+
+document.getElementById('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if(!b || !b.dataset.f) return;
+  document.querySelectorAll('.chip[data-f]').forEach(x => x.classList.toggle('on', x === b));
+  state.filter = b.dataset.f;
+  state.items.forEach(s => {
+    const show = state.filter === 'ALL' || s.mode === state.filter;
+    [s.marker, s.layerDone, s.layerRest].forEach(l => show ? l.addTo(map) : map.removeLayer(l));
+  });
+  renderList(false);
+});
+
+map.on('zoomend', () => {
+  document.getElementById('map').classList.toggle('show-pct', map.getZoom() >= 5 || wxOn);
+});
+
+renderList(false);
+updateAll();
+setInterval(updateAll, 2000);
+</script>
+</body>
+</html>

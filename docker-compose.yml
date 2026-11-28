@@ -1,0 +1,57 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cargotrace:latest
+    container_name: cargotrace_app
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: cargotrace
+      DB_USERNAME: cargotrace_user
+      DB_PASSWORD: cargotrace_secret
+      CARGO_DELAY_LOW_MAX_HOURS: 6
+      CARGO_DELAY_THRESHOLD_HOURS: 18
+      CARGO_GROUP_SCENARIO: B
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cargotrace_net
+
+  db:
+    image: mysql:8.4
+    container_name: cargotrace_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret_password
+      MYSQL_DATABASE: cargotrace
+      MYSQL_USER: cargotrace_user
+      MYSQL_PASSWORD: cargotrace_secret
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "cargotrace_user", "-pcargotrace_secret"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cargotrace_net
+
+networks:
+  cargotrace_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

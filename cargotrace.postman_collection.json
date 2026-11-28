@@ -1,0 +1,216 @@
+{
+  "info": {
+    "name": "CargoTrace Global API",
+    "_postman_id": "cargotrace-global-uas-api-collection",
+    "description": "Postman Collection for CargoTrace Global (UAS Web Programming 2). Demonstrates Authentication, Shipment Visibility, Tracking Event Sourcing, Exception Triage, Public Token Sharing, Open-Meteo Weather, and News Syndication.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "1|sanctum_mock_token_for_postman_testing",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "1. Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@cargotrace.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"] }
+          }
+        },
+        {
+          "name": "2. Login (Customer Exporter)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"exporter@nusantara.id\",\n  \"password\": \"password\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api", "login"] }
+          }
+        },
+        {
+          "name": "3. Get Authenticated User",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/user", "host": ["{{base_url}}"], "path": ["api", "user"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments & Visibility",
+      "item": [
+        {
+          "name": "1. List Shipments (Scoped by Policy)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/shipments?status=IN_TRANSIT", "host": ["{{base_url}}"], "path": ["api", "shipments"], "query": [{ "key": "status", "value": "IN_TRANSIT" }] }
+          }
+        },
+        {
+          "name": "2. Get Shipment Details & Calculated ETA",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/shipments/1", "host": ["{{base_url}}"], "path": ["api", "shipments", "1"] }
+          }
+        },
+        {
+          "name": "3. Append Tracking Event (State Machine Lock)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status_at_time\": \"IN_TRANSIT\",\n  \"kind\": \"NORMAL\",\n  \"location_name\": \"Strait of Malacca Sector Alpha\",\n  \"latitude\": 1.3521,\n  \"longitude\": 103.8198,\n  \"milestone_percentage\": 25,\n  \"description\": \"Vessel cleared Singapore traffic separation scheme, cruising at 19 knots.\",\n  \"recorded_at\": \"2026-11-21T10:00:00Z\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/shipments/1/tracking", "host": ["{{base_url}}"], "path": ["api", "shipments", "1", "tracking"] }
+          }
+        },
+        {
+          "name": "4. Raise Shipment Exception",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PORT_CONGESTION\",\n  \"severity\": \"MEDIUM\",\n  \"delay_hours\": 14,\n  \"status\": \"OPEN\",\n  \"description\": \"Berth congestion at transshipment container hub.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/shipments/1/exceptions", "host": ["{{base_url}}"], "path": ["api", "shipments", "1", "exceptions"] }
+          }
+        },
+        {
+          "name": "5. Generate Public Share Token (Staff Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/shipments/1/share", "host": ["{{base_url}}"], "path": ["api", "shipments", "1", "share"] }
+          }
+        },
+        {
+          "name": "6. Revoke Public Share Token (Staff Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/shipments/1/share", "host": ["{{base_url}}"], "path": ["api", "shipments", "1", "share"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public Tracking (Unauthenticated)",
+      "item": [
+        {
+          "name": "1. Public Track via 32-Char Secret Token",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/track/sh_tok_rotterdam_kopi_gayo_998273", "host": ["{{base_url}}"], "path": ["api", "track", "sh_tok_rotterdam_kopi_gayo_998273"] }
+          }
+        },
+        {
+          "name": "2. Public Search by Export Reference",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/track-ref/CT-2411-0001", "host": ["{{base_url}}"], "path": ["api", "track-ref", "CT-2411-0001"] }
+          }
+        },
+        {
+          "name": "3. Public Maritime & Trade News Feed",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/news?region=id", "host": ["{{base_url}}"], "path": ["api", "news"], "query": [{ "key": "region", "value": "id" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Utilities & Innovations",
+      "item": [
+        {
+          "name": "1. Live Port Weather (Open-Meteo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/weather?lat=-6.1044&lon=106.8833", "host": ["{{base_url}}"], "path": ["api", "weather"], "query": [{ "key": "lat", "value": "-6.1044" }, { "key": "lon", "value": "106.8833" }] }
+          }
+        },
+        {
+          "name": "2. Carbon ESG Decarbonization Analysis",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/co2-analysis/1", "host": ["{{base_url}}"], "path": ["api", "co2-analysis", "1"] }
+          }
+        },
+        {
+          "name": "3. Audit Logs (Admin Access Only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/audit-logs", "host": ["{{base_url}}"], "path": ["api", "audit-logs"] }
+          }
+        }
+      ]
+    }
+  ]
+}

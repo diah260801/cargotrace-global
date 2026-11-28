@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'CargoTrace Global') - Global Shipment Visibility & Tracking</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind Play CDN for immediate zero-build styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0A0F20',
+                        darkSurface: '#121A34',
+                        darkBorder: '#1E294B',
+                        darkInk: '#E9EDF8',
+                        brandBlue: '#9DB0FF',
+                        accentGold: '#E3B95F',
+                        seaBlue: '#12498F',
+                        seaDeep: '#082A5C',
+                        lightBg: '#D6DCEB',
+                        lightSurface: '#E6EAF5',
+                        lightInk: '#141F3D',
+                    },
+                    fontFamily: {
+                        heading: ['"Bricolage Grotesque"', 'sans-serif'],
+                        sans: ['"IBM Plex Sans"', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg: #0A0F20;
+            --surface: #121A34;
+            --border: #1E294B;
+            --ink: #E9EDF8;
+            --brand: #9DB0FF;
+            --accent: #E3B95F;
+            --sea: #12498F;
+        }
+
+        html.light {
+            --bg: #D6DCEB;
+            --surface: #E6EAF5;
+            --border: #C8D1E6;
+            --ink: #141F3D;
+            --brand: #1F2C62;
+            --accent: #D2A545;
+            --sea: #2F86C8;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--ink);
+            font-family: 'IBM Plex Sans', sans-serif;
+            min-height: 100vh;
+        }
+
+        .heading-font {
+            font-family: 'Bricolage Grotesque', sans-serif;
+        }
+
+        .mono-font {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .bg-surface {
+            background-color: var(--surface);
+        }
+
+        .border-theme {
+            border-color: var(--border);
+        }
+
+        /* Responsive navigation rail */
+        @media (max-width: 900px) {
+            .nav-rail {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: 64px;
+                flex-direction: row;
+                z-index: 50;
+                width: 100% !important;
+                border-top: 1px solid var(--border);
+                border-right: none !important;
+                background-color: var(--surface);
+            }
+            .main-content {
+                padding-bottom: 80px;
+                margin-left: 0 !important;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 15, 32, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A365D;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
+
+    <!-- Top Status & Ticker Bar -->
+    <header class="border-b border-theme bg-surface/80 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brandBlue to-accentGold flex items-center justify-center font-bold text-darkBg shadow-md">
+                    CT
+                </div>
+                <div>
+                    <span class="heading-font font-bold text-sm text-brandBlue tracking-wide">CargoTrace</span>
+                    <span class="text-[10px] text-accentGold font-mono uppercase tracking-widest block -mt-1">Global Visibility</span>
+                </div>
+            </a>
+
+            <!-- Maritime Strait Status Pill -->
+            <div class="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Malacca Strait: Open & Clear</span>
+            </div>
+            <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span>Suez / Red Sea: Diversions Active</span>
+            </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-3">
+            <!-- Ctrl+K Command Palette Trigger -->
+            <button onclick="toggleCommandPalette()" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-darkBg/60 border border-theme text-gray-400 hover:text-white transition">
+                <span>Search / Action</span>
+                <kbd class="px-1.5 py-0.5 rounded bg-darkSurface border border-theme text-[10px] mono-font">Ctrl+K</kbd>
+            </button>
+
+            <!-- Language Switcher -->
+            <div class="flex items-center border border-theme rounded-md overflow-hidden text-[11px] mono-font">
+                <a href="{{ route('locale.switch', 'en') }}" class="px-2 py-1 {{ app()->getLocale() == 'en' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">EN</a>
+                <a href="{{ route('locale.switch', 'id') }}" class="px-2 py-1 {{ app()->getLocale() == 'id' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">ID</a>
+            </div>
+
+            <!-- Theme Toggle -->
+            <button onclick="toggleTheme()" class="p-1.5 rounded-md border border-theme text-gray-400 hover:text-accentGold transition" title="Toggle Dark/Light Mode">
+                <svg id="theme-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+            </button>
+
+            <!-- Public Demo Launcher -->
+            <a href="{{ route('demo.index') }}" target="_blank" class="px-2.5 py-1 rounded-md bg-accentGold text-darkBg font-semibold text-[11px] hover:brightness-110 shadow flex items-center gap-1">
+                <span>Interactive Web Demo</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+
+            @auth
+            <!-- User Profile & Role -->
+            <div class="flex items-center gap-2 pl-2 border-l border-theme">
+                <div class="text-right hidden md:block">
+                    <div class="font-medium text-xs">{{ Auth::user()->name }}</div>
+                    <span class="inline-block px-1.5 py-0.2 rounded text-[9px] mono-font uppercase font-bold
+                        {{ Auth::user()->role === 'admin' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : (Auth::user()->role === 'operator' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-brandBlue/20 text-brandBlue border border-brandBlue/30') }}">
+                        {{ Auth::user()->role }}
+                    </span>
+                </div>
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="p-1.5 rounded-md hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 transition" title="Logout">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    </button>
+                </form>
+            </div>
+            @endauth
+        </div>
+    </header>
+
+    <div class="flex flex-1">
+        <!-- Left Navigation Rail (Desktop) -->
+        <nav class="nav-rail w-60 border-r border-theme bg-surface shrink-0 flex flex-col justify-between p-3">
+            <div class="space-y-1">
+                <div class="text-[10px] uppercase font-mono tracking-wider text-gray-400 px-3 py-1">Main Visibility</div>
+
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>{{ __('ui.dashboard') }}</span>
+                </a>
+
+                <a href="{{ route('map.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('map.index') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4 text-accentGold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Peta 3D Globe</span>
+                </a>
+
+                <a href="{{ route('map.leaflet') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('map.leaflet') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                    <span>Peta 2D Satelit (Esri)</span>
+                </a>
+
+                <a href="{{ route('shipments.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('shipments.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                    <span>{{ __('ui.shipments') }}</span>
+                </a>
+
+                <a href="{{ route('calculator.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('calculator.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    <span>{{ __('ui.calculator') }}</span>
+                </a>
+
+                <a href="{{ route('news.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('news.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+                    <span>{{ __('ui.news') }}</span>
+                </a>
+
+                <div class="pt-4 text-[10px] uppercase font-mono tracking-wider text-gray-400 px-3 py-1">Public & Tools</div>
+
+                <a href="{{ route('public.search') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('public.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <span>{{ __('ui.track_public') }}</span>
+                </a>
+
+                <a href="{{ route('demo.index') }}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-accentGold hover:bg-darkBg/40 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    <span>Peta Interaktif (Artifact)</span>
+                </a>
+            </div>
+
+            <!-- System Info -->
+            <div class="p-3 rounded-lg bg-darkBg/60 border border-theme text-xs space-y-1">
+                <div class="flex justify-between text-gray-400">
+                    <span>Threshold:</span>
+                    <span class="mono-font text-brandBlue">Scenario B (18h)</span>
+                </div>
+                <div class="flex justify-between text-gray-400">
+                    <span>Engine:</span>
+                    <span class="mono-font text-emerald-400">Laravel 12.73</span>
+                </div>
+                <div class="text-[10px] text-gray-400 pt-1 border-t border-theme/40 leading-relaxed">
+                    UAS Web Programming 2
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content View -->
+        <main class="main-content flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto">
+            @if(session('success'))
+            <div class="mb-5 p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm flex items-center justify-between">
+                <span>{{ session('success') }}</span>
+                <button onclick="this.parentElement.remove()" class="text-emerald-400 hover:text-white">&times;</button>
+            </div>
+            @endif
+
+            @if($errors->any())
+            <div class="mb-5 p-3 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-sm">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
+
+            @yield('content')
+        </main>
+    </div>
+
+    <!-- Quick Command Palette Modal (Ctrl+K) -->
+    <div id="command-palette" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-start justify-center pt-24">
+        <div class="bg-darkSurface border border-theme w-full max-w-lg rounded-xl shadow-2xl p-4 space-y-3">
+            <div class="flex items-center gap-2 border-b border-theme pb-2">
+                <svg class="w-5 h-5 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="command-input" type="text" placeholder="Type a reference (CT-2411-...) or navigation..." class="bg-transparent text-sm w-full outline-none text-white placeholder-gray-400">
+                <kbd class="text-[10px] mono-font text-gray-400 border border-theme px-1.5 py-0.5 rounded">ESC</kbd>
+            </div>
+            <div class="text-xs space-y-1">
+                <div class="text-gray-400 text-[10px] uppercase font-mono">Quick Links</div>
+                <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">📊 Open Dashboard</a>
+                <a href="{{ route('shipments.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">🚢 View All Shipments</a>
+                <a href="{{ route('calculator.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">🧮 Freight & Incoterm Calculator</a>
+                <a href="{{ route('news.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">📰 Maritime & Trade News</a>
+                <a href="{{ route('demo.index') }}" target="_blank" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-accentGold">🗺️ Launch SVG World Map Artifact</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Dark/Light Theme Switcher
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Apply saved theme
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
+        }
+
+        // Command Palette Toggle
+        function toggleCommandPalette() {
+            const el = document.getElementById('command-palette');
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                document.getElementById('command-input').focus();
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                toggleCommandPalette();
+            }
+            if (e.key === 'Escape') {
+                document.getElementById('command-palette').classList.add('hidden');
+            }
+        });
+    </script>
+    @stack('scripts')
+</body>
+</html>

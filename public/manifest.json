@@ -1,0 +1,21 @@
+{
+  "name": "CargoTrace Global - Indonesian Export Telemetry",
+  "short_name": "CargoTrace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0F20",
+  "theme_color": "#121A34",
+  "description": "Next-gen Indonesian export visibility platform tracking containers across global maritime straits and aviation corridors.",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121A34'/><path d='M25 70 C40 80, 60 80, 75 70 L80 40 L20 40 Z' fill='%23E3B95F'/><polygon points='50,15 65,35 35,35' fill='%239DB0FF'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121A34'/><path d='M25 70 C40 80, 60 80, 75 70 L80 40 L20 40 Z' fill='%23E3B95F'/><polygon points='50,15 65,35 35,35' fill='%239DB0FF'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
