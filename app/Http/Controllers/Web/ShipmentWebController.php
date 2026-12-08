@@ -102,17 +102,18 @@ class ShipmentWebController extends Controller
             );
         }
 
-        // Realistic route waypoints
-        $routeCoordinates = [];
+        // Realistic route waypoints & availability metadata
+        $routeMeta = ['coordinates' => [], 'route_available' => false, 'distance_km' => null, 'route_note' => ''];
         if ($shipment->origin && $shipment->destination) {
-            $routeCoordinates = $this->routingService->getRoute(
+            $routeMeta = $this->routingService->getRouteWithMeta(
                 $shipment->origin,
                 $shipment->destination,
                 $shipment->carrier?->mode ?? 'SEA'
             );
         }
+        $routeCoordinates = $routeMeta['coordinates'];
 
-        return view('shipments.show', compact('shipment', 'eta', 'carbon', 'destWeather', 'originWeather', 'routeCoordinates'));
+        return view('shipments.show', compact('shipment', 'eta', 'carbon', 'destWeather', 'originWeather', 'routeCoordinates', 'routeMeta'));
     }
 
     public function create()

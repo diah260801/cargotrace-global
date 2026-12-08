@@ -95,33 +95,81 @@ class ShipmentCreateTest extends TestCase
         $this->assertSame($initialCount, Shipment::count());
     }
 
-    public function test_truck_transport_mode_can_be_created_and_returned_by_map_api(): void
+    public function test_truck_transport_mode_uses_osrm_road_routing_and_handles_disconnected_routes(): void
     {
         $this->seed(CargoTraceSeeder::class);
         $operator = User::where('role', 'operator')->firstOrFail();
         $customer = User::where('role', 'customer')->firstOrFail();
-        $origin = Location::where('is_origin', true)->firstOrFail();
-        $destination = Location::where('is_origin', false)->firstOrFail();
+        $origin = Location::where('code', 'IDJKT')->firstOrFail();
+        $bandung = Location::where('code', 'IDBDG')->firstOrFail();
+        $rotterdam = Location::where('code', 'NLRTM')->firstOrFail();
         $truckCarrier = Carrier::where('mode', 'TRUCK')->firstOrFail();
+
+        // 1. Connected Java overland route via mocked OSRM road geometry
+        \Illuminate\Support\Facades\Http::fake([
+            'router.project-osrm.org/*' => \Illuminate\Support\Facades\Http::response([
+                'code' => 'Ok',
+                'routes' => [[
+                    'distance' => 152400,
+                    'geometry' => [
+                        'type' => 'LineString',
+                        'coordinates' => [
+                            [106.8833, -6.1044],
+                            [107.1500, -6.4000],
+                            [107.4500, -6.7000],
+                            [107.6931, -6.9445],
+                        ],
+                    ],
+                ]],
+            ], 200),
+        ]);
 
         $this->actingAs($operator)->post('/shipments', [
             'customer_id' => $customer->id,
             'origin_id' => $origin->id,
-            'destination_id' => $destination->id,
+            'destination_id' => $bandung->id,
             'carrier_id' => $truckCarrier->id,
-            'initial_status' => 'CREATED',
+            'initial_status' => 'IN_TRANSIT' === 'CREATED' ? 'CREATED' : 'BOOKED',
             'cargo_type' => 'Batik Solo Ekspor Darat',
             'weight_kg' => 500,
             'volume_m3' => 2.5,
             'expected_departure' => now()->addDay()->format('Y-m-d\TH:i'),
-            'expected_arrival' => now()->addDays(4)->format('Y-m-d\TH:i'),
+            'expected_arrival' => now()->addDays(2)->format('Y-m-d\TH:i'),
         ])->assertRedirect();
 
         $res = $this->actingAs($operator)->getJson('/api/map/shipments?mode=TRUCK')->assertStatus(200);
-        $point = collect($res->json('features'))->first(fn ($f) => ($f['geometry']['type'] ?? '') === 'Point');
+        $features = collect($res->json('features'));
+        $point = $features->first(fn ($f) => ($f['geometry']['type'] ?? '') === 'Point');
+        $line = $features->first(fn ($f) => ($f['geometry']['type'] ?? '') === 'LineString');
+
         $this->assertNotNull($point);
+        $this->assertNotNull($line);
         $this->assertSame('TRUCK', $point['properties']['mode']);
         $this->assertSame('truck', $point['properties']['icon']);
+        $this->assertTrue($point['properties']['route_available']);
+        $this->assertSame(152.4, $point['properties']['route_distance_km']);
+
+        // 2. Disconnected across-ocean location for TRUCK must NOT draw straight line
+        $this->actingAs($operator)->post('/shipments', [
+            'customer_id' => $customer->id,
+            'origin_id' => $origin->id,
+            'destination_id' => $rotterdam->id,
+            'carrier_id' => $truckCarrier->id,
+            'initial_status' => 'CREATED',
+            'cargo_type' => 'Test Disconnected Truck',
+            'weight_kg' => 300,
+            'volume_m3' => 1.5,
+            'expected_departure' => now()->addDay()->format('Y-m-d\TH:i'),
+            'expected_arrival' => now()->addDays(5)->format('Y-m-d\TH:i'),
+        ])->assertRedirect();
+
+        $resAll = $this->actingAs($operator)->getJson('/api/map/shipments?mode=TRUCK')->assertStatus(200);
+        $disconnPoint = collect($resAll->json('features'))->first(
+            fn ($f) => ($f['geometry']['type'] ?? '') === 'Point' && ($f['properties']['cargo'] ?? '') === 'Test Disconnected Truck'
+        );
+        $this->assertNotNull($disconnPoint);
+        $this->assertFalse($disconnPoint['properties']['route_available']);
+        $this->assertStringContainsString('Rute darat belum tersedia', $disconnPoint['properties']['route_note']);
     }
 
     public function test_operator_can_record_tracking_event_via_web_and_customer_is_forbidden(): void

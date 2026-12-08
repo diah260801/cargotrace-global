@@ -735,7 +735,7 @@
         document.getElementById('vhud-progress').innerText = `${p.progress_pct}%`;
         document.getElementById('vhud-progress-bar').style.width = `${p.progress_pct}%`;
         document.getElementById('vhud-cargo').innerText = p.cargo;
-        document.getElementById('vhud-carrier').innerText = `${p.carrier} (${p.mode})`;
+        document.getElementById('vhud-carrier').innerText = `${p.carrier} (${p.mode})${p.route_note ? ' • ' + p.route_note : ''}`;
         document.getElementById('vhud-eta').innerText = p.eta || 'Calculating';
         document.getElementById('vhud-status').innerText = p.status;
         document.getElementById('vhud-detail-link').href = `/shipments/${p.id}`;

@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Models\Location;
 use App\Models\Shipment;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * MaritimeRoutingService
@@ -65,35 +68,148 @@ class MaritimeRoutingService
      */
     public function getRoute(Location $origin, Location $destination, string $mode = 'SEA'): array
     {
+        $meta = $this->getRouteWithMeta($origin, $destination, $mode);
+        return $meta['coordinates'];
+    }
+
+    /**
+     * Compute route coordinates plus metadata (availability, distance, honest note)
+     */
+    public function getRouteWithMeta(Location $origin, Location $destination, string $mode = 'SEA'): array
+    {
+        if (! $this->hasValidCoordinates($origin) || ! $this->hasValidCoordinates($destination)) {
+            return [
+                'coordinates' => [],
+                'route_available' => false,
+                'distance_km' => null,
+                'route_note' => 'Koordinat asal atau tujuan tidak valid.',
+            ];
+        }
+
         if ($mode === 'AIR') {
-            return $this->generateGreatCircleRoute(
+            $coords = $this->generateGreatCircleRoute(
                 $origin->latitude,
                 $origin->longitude,
                 $destination->latitude,
                 $destination->longitude,
-                50 // 50 smooth curved segments
+                50
             );
+            return [
+                'coordinates' => $coords,
+                'route_available' => count($coords) >= 2,
+                'distance_km' => round($this->calculateHaversineDistance($origin->latitude, $origin->longitude, $destination->latitude, $destination->longitude), 1),
+                'route_note' => 'Rute visual estimasi penerbangan (Great-Circle)',
+            ];
         }
 
         if (in_array($mode, ['TRUCK', 'LAND'], true)) {
             return $this->generateRoadCorridor($origin, $destination);
         }
 
-        return $this->generateMaritimeCorridor($origin, $destination);
+        $coords = $this->generateMaritimeCorridor($origin, $destination);
+        return [
+            'coordinates' => $coords,
+            'route_available' => count($coords) >= 2,
+            'distance_km' => round($this->calculateHaversineDistance($origin->latitude, $origin->longitude, $destination->latitude, $destination->longitude), 1),
+            'route_note' => 'Rute visual estimasi koridor laut',
+        ];
+    }
+
+    protected function hasValidCoordinates(Location $loc): bool
+    {
+        return is_numeric($loc->latitude) && is_numeric($loc->longitude)
+            && $loc->latitude >= -90 && $loc->latitude <= 90
+            && $loc->longitude >= -180 && $loc->longitude <= 180
+            && ! ($loc->latitude == 0 && $loc->longitude == 0);
     }
 
     /**
-     * Generate overland road corridor (curved multi-segment fallback when OSRM/road API is unavailable)
+     * Query OSRM public driving router for real road network polyline.
+     * Never draws a fake straight line across oceans or disconnected islands.
      */
     protected function generateRoadCorridor(Location $origin, Location $destination): array
     {
-        return $this->generateGreatCircleRoute(
-            $origin->latitude,
-            $origin->longitude,
-            $destination->latitude,
-            $destination->longitude,
-            24
+        // Guard: Indonesia (ID) has no road connection across sea to overseas ports (SG, NL, JP, etc.)
+        if ($origin->country_code === 'ID' && $destination->country_code !== 'ID') {
+            return [
+                'coordinates' => [],
+                'route_available' => false,
+                'distance_km' => null,
+                'route_note' => 'Rute darat belum tersedia untuk lokasi ini (terpisah lautan; gunakan kapal atau multimoda).',
+            ];
+        }
+
+        $cacheKey = sprintf(
+            'osrm_truck_%s_%s_%s_%s',
+            round((float) $origin->latitude, 4),
+            round((float) $origin->longitude, 4),
+            round((float) $destination->latitude, 4),
+            round((float) $destination->longitude, 4)
         );
+
+        return Cache::remember($cacheKey, now()->addHours(24), function () use ($origin, $destination) {
+            try {
+                $url = sprintf(
+                    'https://router.project-osrm.org/route/v1/driving/%s,%s;%s,%s',
+                    $origin->longitude,
+                    $origin->latitude,
+                    $destination->longitude,
+                    $destination->latitude
+                );
+
+                $res = Http::timeout(5)->get($url, [
+                    'overview' => 'full',
+                    'geometries' => 'geojson',
+                ]);
+
+                if (! $res->successful()) {
+                    Log::warning('OSRM routing HTTP error', ['status' => $res->status(), 'url' => $url]);
+                    return [
+                        'coordinates' => [],
+                        'route_available' => false,
+                        'distance_km' => null,
+                        'route_note' => 'Rute darat belum tersedia untuk lokasi ini.',
+                    ];
+                }
+
+                $json = $res->json();
+                $rawCoords = $json['routes'][0]['geometry']['coordinates'] ?? [];
+
+                if (($json['code'] ?? '') !== 'Ok' || count($rawCoords) < 2) {
+                    Log::warning('OSRM returned no valid road route', ['code' => $json['code'] ?? 'UNKNOWN']);
+                    return [
+                        'coordinates' => [],
+                        'route_available' => false,
+                        'distance_km' => null,
+                        'route_note' => 'Rute darat belum tersedia untuk lokasi ini.',
+                    ];
+                }
+
+                // OSRM returns [lon, lat]; convert to [lat, lon]
+                $latLonCoords = array_map(
+                    fn ($pt) => [round((float) $pt[1], 5), round((float) $pt[0], 5)],
+                    $rawCoords
+                );
+                $distanceKm = isset($json['routes'][0]['distance'])
+                    ? round(((float) $json['routes'][0]['distance']) / 1000.0, 1)
+                    : null;
+
+                return [
+                    'coordinates' => $latLonCoords,
+                    'route_available' => true,
+                    'distance_km' => $distanceKm,
+                    'route_note' => 'Rute jaringan jalan berdasarkan OSRM' . ($distanceKm ? " ({$distanceKm} km)" : ''),
+                ];
+            } catch (\Throwable $e) {
+                Log::warning('OSRM routing request exception: ' . $e->getMessage());
+                return [
+                    'coordinates' => [],
+                    'route_available' => false,
+                    'distance_km' => null,
+                    'route_note' => 'Rute darat belum tersedia untuk lokasi ini.',
+                ];
+            }
+        });
     }
 
     /**
@@ -300,7 +416,9 @@ class MaritimeRoutingService
             if (!$s->origin || !$s->destination) continue;
 
             $mode = $s->carrier?->mode ?? 'SEA';
-            $coordinates = $this->getRoute($s->origin, $s->destination, $mode);
+            $routeMeta = $this->getRouteWithMeta($s->origin, $s->destination, $mode);
+            $coordinates = $routeMeta['coordinates'];
+            $hasRoute = $routeMeta['route_available'] && count($coordinates) >= 2;
 
             // Progress percentage
             $progressPct = match($s->status) {
@@ -312,67 +430,78 @@ class MaritimeRoutingService
                 default => 50,
             };
 
-            // Interpolate current vessel location on the route
-            $pointIndex = (int) round(($progressPct / 100.0) * (count($coordinates) - 1));
-            $pointIndex = min(max(0, $pointIndex), count($coordinates) - 1);
-            $currentPos = $coordinates[$pointIndex];
+            if ($hasRoute) {
+                $pointIndex = (int) round(($progressPct / 100.0) * (count($coordinates) - 1));
+                $pointIndex = min(max(0, $pointIndex), count($coordinates) - 1);
+                $currentPos = $coordinates[$pointIndex];
 
-            // Heading bearing to next point
-            $nextIdx = min($pointIndex + 1, count($coordinates) - 1);
-            $heading = $this->calculateBearing(
-                $currentPos[0], $currentPos[1],
-                $coordinates[$nextIdx][0], $coordinates[$nextIdx][1]
-            );
+                $nextIdx = min($pointIndex + 1, count($coordinates) - 1);
+                $heading = $this->calculateBearing(
+                    $currentPos[0], $currentPos[1],
+                    $coordinates[$nextIdx][0], $coordinates[$nextIdx][1]
+                );
 
-            // Split route into completed (traveled) and pending (remaining)
-            $completedCoords = array_slice($coordinates, 0, $pointIndex + 1);
-            $remainingCoords = array_slice($coordinates, $pointIndex);
+                $completedCoords = array_slice($coordinates, 0, $pointIndex + 1);
+                $remainingCoords = array_slice($coordinates, $pointIndex);
 
-            // Line Feature (Completed: Solid)
-            $features[] = [
-                'type' => 'Feature',
-                'geometry' => [
-                    'type' => 'LineString',
-                    'coordinates' => array_map(fn($p) => [$p[1], $p[0]], $completedCoords), // GeoJSON uses [lon, lat]
-                ],
-                'properties' => [
-                    'id' => $s->id,
-                    'reference' => $s->reference,
-                    'segment' => 'completed',
-                    'mode' => $mode,
-                    'status' => $s->status,
-                    'color' => $s->status === 'DELIVERED' ? '#10B981' : '#E3B95F',
-                ]
-            ];
+                if (count($completedCoords) >= 2) {
+                    $completedColor = $s->status === 'DELIVERED'
+                        ? '#10B981'
+                        : ($mode === 'TRUCK' ? '#F97316' : '#E3B95F');
 
-            // Line Feature (Remaining: Dashed)
-            if (count($remainingCoords) > 1 && $s->status !== 'DELIVERED') {
-                $features[] = [
-                    'type' => 'Feature',
-                    'geometry' => [
-                        'type' => 'LineString',
-                        'coordinates' => array_map(fn($p) => [$p[1], $p[0]], $remainingCoords),
-                    ],
-                    'properties' => [
-                        'id' => $s->id,
-                        'reference' => $s->reference,
-                        'segment' => 'remaining',
-                        'mode' => $mode,
-                        'status' => $s->status,
-                        'color' => '#64748B',
-                    ]
+                    $features[] = [
+                        'type' => 'Feature',
+                        'geometry' => [
+                            'type' => 'LineString',
+                            'coordinates' => array_map(fn($p) => [$p[1], $p[0]], $completedCoords),
+                        ],
+                        'properties' => [
+                            'id' => $s->id,
+                            'reference' => $s->reference,
+                            'segment' => 'completed',
+                            'mode' => $mode,
+                            'status' => $s->status,
+                            'color' => $completedColor,
+                        ]
+                    ];
+                }
+
+                if (count($remainingCoords) > 1 && $s->status !== 'DELIVERED') {
+                    $features[] = [
+                        'type' => 'Feature',
+                        'geometry' => [
+                            'type' => 'LineString',
+                            'coordinates' => array_map(fn($p) => [$p[1], $p[0]], $remainingCoords),
+                        ],
+                        'properties' => [
+                            'id' => $s->id,
+                            'reference' => $s->reference,
+                            'segment' => 'remaining',
+                            'mode' => $mode,
+                            'status' => $s->status,
+                            'color' => $mode === 'TRUCK' ? '#FB923C' : '#64748B',
+                        ]
+                    ];
+                }
+
+                $totalPts = count($coordinates);
+                $milestonePoints = [
+                    25 => $coordinates[(int) round(0.25 * ($totalPts - 1))],
+                    50 => $coordinates[(int) round(0.50 * ($totalPts - 1))],
+                    75 => $coordinates[(int) round(0.75 * ($totalPts - 1))],
+                ];
+            } else {
+                // No valid route (e.g., TRUCK across ocean or OSRM unavailable): place marker at origin, never draw fake straight line
+                $currentPos = [(float) $s->origin->latitude, (float) $s->origin->longitude];
+                $heading = 0.0;
+                $milestonePoints = [
+                    25 => $currentPos,
+                    50 => $currentPos,
+                    75 => $currentPos,
                 ];
             }
 
-            // Milestone points at 25%, 50%, 75%
-            $totalPts = count($coordinates);
-            $milestonePoints = [
-                25 => $coordinates[(int) round(0.25 * ($totalPts - 1))],
-                50 => $coordinates[(int) round(0.50 * ($totalPts - 1))],
-                75 => $coordinates[(int) round(0.75 * ($totalPts - 1))],
-            ];
-
-            // Vessel / Aircraft Point Feature
+            // Vehicle Point Feature
             $features[] = [
                 'type' => 'Feature',
                 'geometry' => [
@@ -386,9 +515,9 @@ class MaritimeRoutingService
                     'order_number' => $s->order?->order_number,
                     'detail_url' => route('shipments.show', $s->id),
                     'updated_at' => $s->updated_at?->format('d M Y H:i'),
-                    'route_note' => $mode === 'TRUCK'
-                        ? 'Rute estimasi jalur darat (berdasarkan koordinat asal dan tujuan)'
-                        : 'Rute visual estimasi berdasarkan koordinat pelabuhan/bandara',
+                    'route_available' => $routeMeta['route_available'],
+                    'route_distance_km' => $routeMeta['distance_km'],
+                    'route_note' => $routeMeta['route_note'],
                     'carrier' => $s->carrier?->name,
                     'carrier_code' => $s->carrier?->code,
                     'mode' => $mode,

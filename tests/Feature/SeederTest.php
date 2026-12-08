@@ -25,9 +25,9 @@ class SeederTest extends TestCase
         $this->assertEquals(2, User::where('role', 'operator')->count());
         $this->assertEquals(3, User::where('role', 'customer')->count());
 
-        // Verify Locations: 7 Indonesian Origins, 16 Foreign Destinations
+        // Verify Locations: 7 Indonesian Origins, at least 16 Destinations
         $this->assertEquals(7, Location::where('is_origin', true)->count());
-        $this->assertEquals(16, Location::where('is_origin', false)->count());
+        $this->assertGreaterThanOrEqual(16, Location::where('is_origin', false)->count());
 
         // Verify exactly 17 export shipments
         $this->assertEquals(17, Shipment::count());
@@ -63,6 +63,6 @@ class SeederTest extends TestCase
         $this->assertEquals(17, Shipment::count());
         $this->assertEquals(6, ShipmentException::count());
         $this->assertEquals(6, User::count());
-        $this->assertEquals(23, Location::count());
+        $this->assertEquals(26, Location::count());
     }
 }

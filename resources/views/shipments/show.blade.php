@@ -408,10 +408,15 @@
             "🌌 Carto Dark": cartoDark
         }).addTo(map);
 
-        // Realistic Route Polyline
-        let latlngs = rawRoute && rawRoute.length > 0 
-            ? rawRoute.map(p => [p[0], p[1]])
-            : [[originLat, originLon], [destLat, destLon]];
+        @if(isset($routeMeta) && !empty($routeMeta['route_note']))
+        <div class="mb-2 px-3 py-2 rounded-xl text-xs font-mono border {{ ($routeMeta['route_available'] ?? true) ? 'bg-darkBg/60 border-theme text-cyan-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300' }}">
+            {{ $routeMeta['route_note'] }}
+        </div>
+        @endif
+
+        // Realistic Route Polyline (Never draw fake straight line when route is unavailable)
+        const hasValidRoute = Array.isArray(rawRoute) && rawRoute.length >= 2;
+        const latlngs = hasValidRoute ? rawRoute.map(p => [p[0], p[1]]) : [];
 
         // Completed vs remaining segment
         const progressPct = {{ match($shipment->status) {
@@ -423,25 +428,28 @@
             default => 50,
         } }};
 
-        const targetIdx = Math.min(Math.floor((progressPct / 100) * (latlngs.length - 1)), latlngs.length - 1);
-        const completedSegment = latlngs.slice(0, targetIdx + 1);
-        const remainingSegment = latlngs.slice(targetIdx);
+        let targetIdx = 0;
+        if (hasValidRoute) {
+            targetIdx = Math.min(Math.floor((progressPct / 100) * (latlngs.length - 1)), latlngs.length - 1);
+            const completedSegment = latlngs.slice(0, targetIdx + 1);
+            const remainingSegment = latlngs.slice(targetIdx);
 
-        // Completed line
-        const polyCompleted = L.polyline(completedSegment, {
-            color: '{{ $shipment->status === 'DELIVERED' ? '#10B981' : '#E3B95F' }}',
-            weight: 3.5,
-            opacity: 0.9
-        }).addTo(map);
+            if (completedSegment.length >= 2) {
+                L.polyline(completedSegment, {
+                    color: '{{ $shipment->status === 'DELIVERED' ? '#10B981' : ($shipment->carrier?->mode === 'TRUCK' ? '#F97316' : '#E3B95F') }}',
+                    weight: 3.5,
+                    opacity: 0.9
+                }).addTo(map);
+            }
 
-        // Remaining dashed line
-        if (remainingSegment.length > 1 && '{{ $shipment->status }}' !== 'DELIVERED') {
-            L.polyline(remainingSegment, {
-                color: '#94A3B8',
-                weight: 2,
-                dashArray: '4, 8',
-                opacity: 0.7
-            }).addTo(map);
+            if (remainingSegment.length > 1 && '{{ $shipment->status }}' !== 'DELIVERED') {
+                L.polyline(remainingSegment, {
+                    color: mode === 'TRUCK' ? '#FB923C' : '#94A3B8',
+                    weight: 2,
+                    dashArray: '4, 8',
+                    opacity: 0.75
+                }).addTo(map);
+            }
         }
 
         // Port markers
@@ -451,9 +459,9 @@
         L.circleMarker([destLat, destLon], { radius: 7, fillColor: '#E3B95F', color: '#fff', weight: 2, fillOpacity: 1 }).addTo(map)
             .bindPopup("<b>Destination: {{ $shipment->destination?->name }}</b><br>{{ $shipment->destination?->city }}, {{ $shipment->destination?->country_name }}");
 
-        // Vessel position & heading
-        const currentCoord = latlngs[targetIdx] || [(originLat + destLat)/2, (originLon + destLon)/2];
-        const nextCoord = latlngs[Math.min(targetIdx + 1, latlngs.length - 1)] || currentCoord;
+        // Vehicle position & heading
+        const currentCoord = hasValidRoute ? (latlngs[targetIdx] || [originLat, originLon]) : [originLat, originLon];
+        const nextCoord = hasValidRoute ? (latlngs[Math.min(targetIdx + 1, latlngs.length - 1)] || currentCoord) : currentCoord;
 
         // Calculate heading bearing
         const dLon = (nextCoord[1] - currentCoord[1]) * Math.PI / 180;
@@ -465,7 +473,9 @@
 
         const vehicleSvg = mode === 'AIR'
             ? `<div style="transform: rotate(${bearing}deg);"><svg class="w-7 h-7 text-cyan-300 drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div>`
-            : `<div style="transform: rotate(${bearing}deg);"><svg class="w-7 h-7 text-amber-400 drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.47L20 11V6c0-1.1-.9-2-2-2h-3V2h-2v2h-2V2H9v2H6c-1.1 0-2 .9-2 2v5l-1.28.27c-.26.05-.48.23-.6.47s-.14.52-.06.78L3.95 19zM6 6h12v5.62l-6-1.26-6 1.26V6z"/></svg></div>`;
+            : (mode === 'TRUCK'
+                ? `<div><svg class="w-7 h-7 text-orange-400 drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></div>`
+                : `<div style="transform: rotate(${bearing}deg);"><svg class="w-7 h-7 text-amber-400 drop-shadow-lg" viewBox="0 0 24 24" fill="currentColor"><path d="M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.47L20 11V6c0-1.1-.9-2-2-2h-3V2h-2v2h-2V2H9v2H6c-1.1 0-2 .9-2 2v5l-1.28.27c-.26.05-.48.23-.6.47s-.14.52-.06.78L3.95 19zM6 6h12v5.62l-6-1.26-6 1.26V6z"/></svg></div>`);
 
         const vehicleIcon = L.divIcon({
             html: vehicleSvg,
@@ -478,8 +488,10 @@
             .bindPopup(`<b>{{ $shipment->reference }} &bull; ${progressPct}% Complete</b><br>{{ $shipment->carrier?->name }}<br>Heading: ${Math.round(bearing)}&deg;`)
             .openPopup();
 
-        // Fit bounds
-        const fullBounds = L.polyline(latlngs).getBounds();
+        // Fit bounds to route if available, otherwise fit to origin & destination markers
+        const fullBounds = hasValidRoute
+            ? L.polyline(latlngs).getBounds()
+            : L.latLngBounds([[originLat, originLon], [destLat, destLon]]);
         map.fitBounds(fullBounds, { padding: [40, 40] });
     });
 </script>

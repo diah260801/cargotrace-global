@@ -54,7 +54,7 @@
                     <span class="text-2xl font-bold font-mono text-brandBlue">{{ $shipment->reference }}</span>
                     <div class="text-xs text-gray-300 mt-1">
                         Carrier: <span class="font-bold text-white">{{ $shipment->carrier?->name }}</span>
-                        ({{ $shipment->carrier?->mode === 'AIR' ? '✈️ Air Cargo' : '🚢 Ocean Container' }})
+                        ({{ $shipment->carrier?->mode === 'AIR' ? '✈️ Air Cargo' : ($shipment->carrier?->mode === 'TRUCK' ? '🚚 Overland Truck' : '🚢 Ocean Container') }})
                     </div>
                 </div>
 
@@ -85,7 +85,7 @@
                 </div>
                 <div class="flex items-center justify-center">
                     <div class="text-center font-mono text-[11px] text-accentGold">
-                        {{ $shipment->carrier?->mode === 'AIR' ? '✈️ Flight Corridor' : '🚢 Maritime Lane' }}
+                        {{ $shipment->carrier?->mode === 'AIR' ? '✈️ Flight Corridor' : ($shipment->carrier?->mode === 'TRUCK' ? '🚚 Road Corridor' : '🚢 Maritime Lane') }}
                         <div class="w-24 h-0.5 bg-brandBlue/30 mx-auto my-1 relative">
                             <span class="w-2 h-2 rounded-full bg-accentGold absolute left-1/2 -top-0.75 -translate-x-1/2"></span>
                         </div>

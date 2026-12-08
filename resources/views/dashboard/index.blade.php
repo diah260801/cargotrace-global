@@ -391,7 +391,7 @@
                             </div>
                         </td>
                         <td class="p-3 font-mono text-[11px]">
-                            <span>{{ $s->carrier?->mode === 'AIR' ? '✈️' : '🚢' }}</span>
+                            <span>{{ $s->carrier?->mode === 'AIR' ? '✈️' : ($s->carrier?->mode === 'TRUCK' ? '🚚' : '🚢') }}</span>
                             <span>{{ $s->carrier?->name }}</span>
                         </td>
                         <td class="p-3">
@@ -461,6 +461,7 @@
                     <button type="button" onclick="setDashFilter('ALL')" id="dash-btn-all" class="px-2.5 py-1 rounded bg-brandBlue text-darkBg font-bold transition">Semua</button>
                     <button type="button" onclick="setDashFilter('SEA')" id="dash-btn-sea" class="px-2.5 py-1 rounded text-gray-300 hover:text-white transition">🚢 Laut</button>
                     <button type="button" onclick="setDashFilter('AIR')" id="dash-btn-air" class="px-2.5 py-1 rounded text-gray-300 hover:text-white transition">✈️ Udara</button>
+                    <button type="button" onclick="setDashFilter('TRUCK')" id="dash-btn-truck" class="px-2.5 py-1 rounded text-gray-300 hover:text-white transition">🚚 Darat</button>
                 </div>
 
                 <!-- Navigation Quick Buttons -->
@@ -666,7 +667,7 @@
                 <div class="p-3 rounded-xl bg-darkBg/60 border border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div class="flex items-start gap-3">
                         <div class="w-8 h-8 rounded-lg bg-brandBlue/15 text-brandBlue flex items-center justify-center font-bold text-sm shrink-0">
-                            {{ $ev->shipment?->carrier?->mode === 'AIR' ? '✈️' : '🚢' }}
+                            {{ $ev->shipment?->carrier?->mode === 'AIR' ? '✈️' : ($ev->shipment?->carrier?->mode === 'TRUCK' ? '🚚' : '🚢') }}
                         </div>
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
