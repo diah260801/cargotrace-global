@@ -17,8 +17,12 @@ use Illuminate\View\View;
 
 class OrderWebController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (Auth::user()->isStaff()) {
+            return redirect()->route('operator.orders.index');
+        }
+
         $query = Order::with(['items.product', 'payment', 'shipment'])
             ->where('user_id', Auth::id());
 
@@ -79,6 +83,7 @@ class OrderWebController extends Controller
 
     public function checkout(Request $request): RedirectResponse
     {
+        abort_unless(Auth::user()?->isCustomer(), 403, 'Hanya Customer yang dapat membuat pesanan produk.');
         $validated = $request->validate([
             'recipient_name' => ['required', 'string', 'max:255'],
             'recipient_phone' => ['required', 'string', 'max:40'],
@@ -188,6 +193,7 @@ class OrderWebController extends Controller
 
     public function requestQuote(Request $request): RedirectResponse
     {
+        abort_unless(Auth::user()?->isCustomer(), 403, 'Hanya Customer yang dapat mengajukan penawaran produk.');
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1'],

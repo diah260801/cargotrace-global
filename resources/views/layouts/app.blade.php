@@ -349,6 +349,8 @@
                     <span>Katalog Produk Lokal</span>
                 </a>
 
+                @auth
+                @if(Auth::user()->isCustomer())
                 <a href="{{ route('cart.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('cart.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <span>🛒</span>
                     <span>Keranjang Belanja</span>
@@ -358,6 +360,8 @@
                     <span>📋</span>
                     <span>Riwayat Pesanan</span>
                 </a>
+                @endif
+                @endauth
 
                 @auth
                 @if(Auth::user()->isStaff())

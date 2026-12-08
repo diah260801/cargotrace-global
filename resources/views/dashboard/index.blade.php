@@ -67,11 +67,15 @@
                 <span>Ekspor CSV</span>
             </button>
 
-            <!-- Book Export -->
-            @if($user && $user->isStaff())
+            <!-- Role-appropriate Primary Action -->
+            @if($user && $user->isOperator())
             <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span>Buat Pengiriman Baru</span>
+            </a>
+            @elseif($user && $user->isAdmin())
+            <a href="{{ route('admin.users.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
+                <span>Kelola Pengguna &amp; Sistem</span>
             </a>
             @else
             <a href="{{ route('products.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">

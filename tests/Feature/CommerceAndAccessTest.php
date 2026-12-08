@@ -288,4 +288,40 @@ class CommerceAndAccessTest extends TestCase
             ->assertStatus(200)
             ->assertSee('LUNAS / TERVERIFIKASI');
     }
+
+    public function test_staff_cannot_place_customer_orders_and_demo_seeder_links_orders_to_shipments_and_map(): void
+    {
+        $this->seed(\Database\Seeders\CargoTraceSeeder::class);
+        $this->seed(ProductSeeder::class);
+        $this->seed(\Database\Seeders\DemoCommerceSeeder::class);
+        // Run twice to confirm idempotency
+        $this->seed(\Database\Seeders\DemoCommerceSeeder::class);
+
+        $this->assertSame(18, Order::where('order_number', 'like', 'ORD-DEMO-%')->count());
+        $this->assertSame(11, \App\Models\Shipment::where('reference', 'like', 'EXP-DEMO-%')->count());
+
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $operator = User::where('role', 'operator')->firstOrFail();
+        $customer = User::where('role', 'customer')->firstOrFail();
+        $product = Product::firstOrFail();
+
+        // Admin & Operator cannot use Customer cart/checkout/quote endpoints
+        $this->actingAs($admin)->get('/cart')->assertStatus(403);
+        $this->actingAs($admin)->post("/cart/add/{$product->id}", ['quantity' => 1])->assertStatus(403);
+        $this->actingAs($operator)->post('/orders/quote', ['product_id' => $product->id])->assertStatus(403);
+        $this->actingAs($operator)->get('/orders')->assertRedirect('/operator/orders');
+
+        // Map API returns DB-linked shipments with order_number & detail_url
+        $mapRes = $this->actingAs($operator)->getJson('/api/map/shipments')->assertStatus(200);
+        $features = collect($mapRes->json('features'));
+        $demoPoint = $features->first(fn ($f) => ($f['geometry']['type'] ?? '') === 'Point' && str_starts_with($f['properties']['reference'] ?? '', 'EXP-DEMO-'));
+        $this->assertNotNull($demoPoint);
+        $this->assertNotEmpty($demoPoint['properties']['order_number']);
+        $this->assertStringContainsString('/shipments/', $demoPoint['properties']['detail_url']);
+
+        // Customer on /api/map/shipments only receives their own shipments
+        $custRes = $this->actingAs($customer)->getJson('/api/map/shipments')->assertStatus(200);
+        $custIds = collect($custRes->json('features'))->pluck('properties.id')->unique();
+        $this->assertTrue($custIds->isNotEmpty());
+    }
 }

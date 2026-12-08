@@ -28,7 +28,15 @@ class MapWebController extends Controller
             ->orderBy('country_name')
             ->get();
 
-        $shipments = Shipment::with(['origin', 'destination', 'carrier', 'exceptions'])->get();
+        $query = Shipment::with(['origin', 'destination', 'carrier', 'exceptions', 'order'])
+            ->whereHas('origin', fn ($q) => $q->whereNotNull('latitude')->whereNotNull('longitude'))
+            ->whereHas('destination', fn ($q) => $q->whereNotNull('latitude')->whereNotNull('longitude'));
+
+        if ($request->user()?->isCustomer()) {
+            $query->where('customer_id', $request->user()->id);
+        }
+
+        $shipments = $query->get();
         $initialGeoJson = $this->routingService->getShipmentsGeoJson($shipments);
         $chokepoints = $this->routingService->getChokepoints();
 

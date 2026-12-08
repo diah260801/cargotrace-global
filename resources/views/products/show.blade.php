@@ -62,7 +62,7 @@
                     </strong>
                 </div>
 
-                @if($product->stock > 0 && !$product->is_quote_only)
+                @if($product->stock > 0 && !$product->is_quote_only && (!auth()->check() || auth()->user()->isCustomer()))
                 <form method="POST" action="{{ route('cart.add', $product) }}" class="flex flex-wrap items-center gap-3">
                     @csrf
                     <input type="number" name="quantity" value="1" min="1" max="{{ $product->stock }}" class="w-24 px-3 py-2.5 rounded-lg bg-darkBg border border-theme text-white text-xs font-mono">
@@ -70,13 +70,18 @@
                         🛒 Tambah ke Keranjang
                     </button>
                 </form>
+                @elseif(auth()->check() && auth()->user()->isStaff())
+                <div class="text-xs text-gray-400 font-mono">
+                    Anda masuk sebagai {{ auth()->user()->role }} (mode pengawasan katalog).
+                    <a href="{{ route('operator.products.index') }}" class="text-brandBlue underline ml-1">Kelola Produk &amp; Stok &rarr;</a>
+                </div>
                 @endif
             </div>
         </div>
     </div>
 
-    <!-- Request a Quote (Minta Penawaran Ekspor) Form -->
-    @if($product->stock > 0)
+    <!-- Request a Quote (Minta Penawaran Ekspor) Form (Customer / Guest only) -->
+    @if($product->stock > 0 && (!auth()->check() || auth()->user()->isCustomer()))
     <div id="rfq-form" class="bg-surface border border-theme rounded-2xl p-6 space-y-4 shadow-xl">
         <div>
             <span class="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">

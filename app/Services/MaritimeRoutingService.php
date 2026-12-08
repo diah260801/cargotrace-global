@@ -364,6 +364,11 @@ class MaritimeRoutingService
                 'properties' => [
                     'id' => $s->id,
                     'reference' => $s->reference,
+                    'order_id' => $s->order_id,
+                    'order_number' => $s->order?->order_number,
+                    'detail_url' => route('shipments.show', $s->id),
+                    'updated_at' => $s->updated_at?->format('d M Y H:i'),
+                    'route_note' => 'Rute visual estimasi berdasarkan koordinat pelabuhan/bandara',
                     'carrier' => $s->carrier?->name,
                     'carrier_code' => $s->carrier?->code,
                     'mode' => $mode,

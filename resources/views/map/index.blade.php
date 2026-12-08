@@ -32,6 +32,23 @@
                 <button type="button" onclick="setModeFilter('AIR')" id="btn-mode-air" class="px-3 py-1 rounded text-gray-300 hover:text-white transition">✈️ Udara ({{ $stats['air'] }})</button>
             </div>
 
+            <!-- Status Filter -->
+            <select id="map-status-filter" onchange="setStatusFilter(this.value)" class="px-2.5 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 text-xs font-mono focus:outline-none">
+                <option value="ALL">Status: Semua</option>
+                <option value="PREPARING">Dalam Persiapan</option>
+                <option value="IN_TRANSIT">Dalam Pengiriman</option>
+                <option value="DELIVERED">Terkirim</option>
+                <option value="ISSUE">Bermasalah</option>
+            </select>
+
+            <!-- Reset View & Fit All -->
+            <button type="button" onclick="resetMapView()" class="px-2.5 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 hover:border-brandBlue text-xs font-mono transition" title="Kembali ke posisi awal">
+                Reset Peta
+            </button>
+            <button type="button" onclick="fitAllShipments()" class="px-2.5 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 hover:border-brandBlue text-xs font-mono transition" title="Tampilkan seluruh marker shipment">
+                Semua Marker
+            </button>
+
             <!-- Projection Toggle (3D Globe vs 2D Mercator) -->
             <button onclick="toggleProjection()" id="btn-proj" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 hover:text-white hover:border-brandBlue text-xs font-mono flex items-center gap-1.5 transition">
                 <svg class="w-3.5 h-3.5 text-accentGold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -556,8 +573,23 @@
             zoom: 2.8,
             pitch: 35,
             bearing: 0,
-            antialias: true
+            antialias: true,
+            dragPan: true,
+            scrollZoom: true,
+            boxZoom: true,
+            dragRotate: true,
+            touchZoomRotate: true,
+            doubleClickZoom: true,
+            keyboard: true
         });
+
+        // Keep map responsive when sidebar opens/closes
+        const mapContainer = document.getElementById('maplibre-container');
+        if (mapContainer && typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => {
+                if (map) map.resize();
+            }).observe(mapContainer);
+        }
 
         // Set 3D Globe Projection
         map.on('style.load', () => {
@@ -630,6 +662,12 @@
             const coords = feature.geometry.coordinates;
 
             if (activeFilterMode !== 'ALL' && p.mode !== activeFilterMode) return;
+            if (typeof activeStatusFilter !== 'undefined' && activeStatusFilter !== 'ALL') {
+                if (activeStatusFilter === 'PREPARING' && !['CREATED', 'BOOKED', 'PICKED_UP'].includes(p.status)) return;
+                if (activeStatusFilter === 'IN_TRANSIT' && p.status !== 'IN_TRANSIT') return;
+                if (activeStatusFilter === 'DELIVERED' && p.status !== 'DELIVERED') return;
+                if (activeStatusFilter === 'ISSUE' && !p.has_exception && !(p.delay_hours > 0)) return;
+            }
 
             const el = document.createElement('div');
             el.className = 'vessel-marker cursor-pointer group relative';
@@ -686,7 +724,7 @@
     function openVesselHud(p, coords) {
         selectedVesselId = p.id;
         document.getElementById('vhud-icon').innerText = p.icon === 'plane' ? '✈️' : '🚢';
-        document.getElementById('vhud-ref').innerText = p.reference;
+        document.getElementById('vhud-ref').innerText = p.order_number ? `${p.reference} • ${p.order_number}` : p.reference;
         document.getElementById('vhud-orig-city').innerText = p.origin_city;
         document.getElementById('vhud-dest-city').innerText = p.destination_city;
         document.getElementById('vhud-orig-flag').src = p.origin_flag || 'https://flagcdn.com/w40/id.png';
@@ -1266,6 +1304,27 @@
             weatherMarkers.forEach(m => m.remove());
             weatherMarkers = [];
         }
+    }
+
+    let activeStatusFilter = 'ALL';
+
+    function setStatusFilter(status) {
+        activeStatusFilter = status || 'ALL';
+        renderRoutesAndVessels();
+    }
+
+    function resetMapView() {
+        if (!map) return;
+        map.flyTo({ center: [106.88, -6.10], zoom: 2.8, pitch: isGlobeProjection ? 35 : 0, bearing: 0, duration: 900 });
+    }
+
+    function fitAllShipments() {
+        if (!map || !geojsonData || !geojsonData.features) return;
+        const pts = geojsonData.features.filter(f => f.geometry && f.geometry.type === 'Point').map(f => f.geometry.coordinates);
+        if (!pts.length) return;
+        const bounds = new maplibregl.LngLatBounds(pts[0], pts[0]);
+        pts.forEach(c => bounds.extend(c));
+        map.fitBounds(bounds, { padding: 60, maxZoom: 6, duration: 900 });
     }
 
     function setModeFilter(mode) {

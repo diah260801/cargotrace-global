@@ -29,8 +29,14 @@ class AuxiliaryApiController extends Controller
 
     public function mapShipments(Request $request, MaritimeRoutingService $routing)
     {
-        $query = Shipment::with(['origin', 'destination', 'carrier', 'exceptions']);
-        
+        $query = Shipment::with(['origin', 'destination', 'carrier', 'exceptions', 'order'])
+            ->whereHas('origin', fn ($q) => $q->whereNotNull('latitude')->whereNotNull('longitude'))
+            ->whereHas('destination', fn ($q) => $q->whereNotNull('latitude')->whereNotNull('longitude'));
+
+        if ($request->user()?->isCustomer()) {
+            $query->where('customer_id', $request->user()->id);
+        }
+
         if ($request->has('mode') && in_array(strtoupper($request->mode), ['SEA', 'AIR'], true)) {
             $query->whereHas('carrier', fn($q) => $q->where('mode', strtoupper($request->mode)));
         }

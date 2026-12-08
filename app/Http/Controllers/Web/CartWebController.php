@@ -15,6 +15,7 @@ class CartWebController extends Controller
 {
     private function getCart(): Cart
     {
+        abort_unless(Auth::user()?->isCustomer(), 403, 'Hanya akun Customer yang dapat menggunakan keranjang pemesanan.');
         return Cart::firstOrCreate(['user_id' => Auth::id()]);
     }
 

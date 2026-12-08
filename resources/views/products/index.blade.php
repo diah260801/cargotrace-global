@@ -18,12 +18,21 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            @if(!auth()->check() || auth()->user()->isCustomer())
             <a href="{{ route('cart.index') }}" class="px-4 py-2 rounded-lg bg-brandBlue text-darkBg font-bold text-xs hover:brightness-110 transition">
                 🛒 Keranjang Belanja
             </a>
             <a href="{{ route('orders.index') }}" class="px-4 py-2 rounded-lg bg-surface border border-theme text-gray-200 hover:border-brandBlue text-xs font-mono transition">
                 📋 Pesanan Saya
             </a>
+            @else
+            <a href="{{ route('operator.products.index') }}" class="px-4 py-2 rounded-lg bg-brandBlue text-darkBg font-bold text-xs hover:brightness-110 transition">
+                Kelola Produk &amp; Stok
+            </a>
+            <a href="{{ route('operator.orders.index') }}" class="px-4 py-2 rounded-lg bg-surface border border-theme text-gray-200 hover:border-brandBlue text-xs font-mono transition">
+                Kelola Pesanan Ekspor
+            </a>
+            @endif
         </div>
     </div>
 
@@ -94,7 +103,7 @@
                 <a href="{{ route('products.show', $product) }}" class="px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-gray-200 hover:border-brandBlue transition">
                     Detail
                 </a>
-                @if($product->stock > 0 && !$product->is_quote_only)
+                @if((!auth()->check() || auth()->user()->isCustomer()) && $product->stock > 0 && !$product->is_quote_only)
                 <form method="POST" action="{{ route('cart.add', $product) }}" class="flex-1">
                     @csrf
                     <input type="hidden" name="quantity" value="1">
@@ -102,10 +111,14 @@
                         + Keranjang
                     </button>
                 </form>
-                @elseif($product->stock > 0 && $product->is_quote_only)
+                @elseif((!auth()->check() || auth()->user()->isCustomer()) && $product->stock > 0 && $product->is_quote_only)
                 <a href="{{ route('products.show', $product) }}#rfq-form" class="flex-1 text-center py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs hover:brightness-110 transition">
                     Minta Penawaran
                 </a>
+                @elseif(auth()->check() && auth()->user()->isStaff())
+                <span class="flex-1 text-center py-2 rounded-lg bg-darkBg border border-theme text-[11px] font-mono text-gray-400">
+                    Mode Pengawasan
+                </span>
                 @else
                 <span class="flex-1 py-2 rounded-lg bg-slate-700/40 text-gray-400 text-xs text-center">Habis</span>
                 @endif
