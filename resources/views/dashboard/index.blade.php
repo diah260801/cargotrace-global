@@ -1073,8 +1073,7 @@
             attribution: '&copy; CartoDB'
         });
 
-        esriSat.addTo(dashMap);
-        esriRef.addTo(dashMap);
+        darkCarto.addTo(dashMap);
 
         L.control.layers(
             { 'Satelit Esri': esriSat, 'Peta Gelap (Carto)': darkCarto },

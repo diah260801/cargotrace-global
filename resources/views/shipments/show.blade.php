@@ -396,11 +396,11 @@
             maxZoom: 19
         });
 
-        // Initialize Map
+        // Initialize Map with Dark Matter theme by default
         const map = L.map('shipment-map', {
             center: [(originLat + destLat)/2, (originLon + destLon)/2],
             zoom: 3,
-            layers: [esriSatellite]
+            layers: [cartoDark]
         });
 
         L.control.layers({

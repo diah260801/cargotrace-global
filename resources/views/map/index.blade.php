@@ -12,7 +12,7 @@
                 <span class="px-2.5 py-0.5 rounded text-[10px] mono-font uppercase font-bold bg-accentGold text-darkBg shadow">
                     MapLibre 3D Globe
                 </span>
-                <span class="text-xs text-gray-400 font-mono">Ekspor Indonesia Global Visibility &bull; Ubin Satelit Esri & OpenSeaMap</span>
+                <span class="text-xs text-gray-400 font-mono">Ekspor Indonesia Global Visibility &bull; Carto Dark &amp; OpenSeaMap</span>
             </div>
             <h1 class="text-2xl lg:text-3xl font-bold heading-font text-white mt-1 flex flex-wrap items-center gap-3">
                 <span>Peta Pelacakan Ekspor Indonesia ke Dunia</span>
@@ -57,9 +57,9 @@
             </button>
 
             <!-- 2D Leaflet World Map View -->
-            <a href="{{ route('map.leaflet') }}" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 hover:text-white hover:border-brandBlue text-xs font-mono flex items-center gap-1.5 transition" title="Buka Versi Peta Satelit Esri 2D (Leaflet)">
+            <a href="{{ route('map.leaflet') }}" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 hover:text-white hover:border-brandBlue text-xs font-mono flex items-center gap-1.5 transition" title="Buka Peta 2D Dark Matter (Leaflet)">
                 <svg class="w-3.5 h-3.5 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                <span>Peta 2D Leaflet</span>
+                <span>Peta 2D (Dark)</span>
             </a>
 
             <!-- Mode Comparison Toggle (Idea #4) -->
@@ -178,10 +178,10 @@
         <!-- Tile Layer & Overlays Switcher (Top Right) -->
         <div class="absolute top-4 right-4 z-20 flex flex-col gap-1.5">
             <div class="bg-surface/95 backdrop-blur-md border border-white/10 rounded-xl p-2 shadow-xl flex flex-col gap-1 text-[11px] font-mono">
-                <button onclick="switchTileLayer('satellite')" id="btn-tile-satellite" class="px-2.5 py-1.5 rounded bg-brandBlue text-darkBg font-bold transition flex items-center gap-1.5 text-left">
+                <button onclick="switchTileLayer('satellite')" id="btn-tile-satellite" class="px-2.5 py-1.5 rounded text-gray-300 hover:text-white transition flex items-center gap-1.5 text-left">
                     <span>🛰️ Esri World Imagery (Satelit)</span>
                 </button>
-                <button onclick="switchTileLayer('dark')" id="btn-tile-dark" class="px-2.5 py-1.5 rounded text-gray-300 hover:text-white transition flex items-center gap-1.5 text-left">
+                <button onclick="switchTileLayer('dark')" id="btn-tile-dark" class="px-2.5 py-1.5 rounded bg-brandBlue text-darkBg font-bold transition flex items-center gap-1.5 text-left">
                     <span>🌌 Carto Dark Matter (Gelap)</span>
                 </button>
                 <button onclick="switchTileLayer('light')" id="btn-tile-light" class="px-2.5 py-1.5 rounded text-gray-300 hover:text-white transition flex items-center gap-1.5 text-left">
@@ -482,7 +482,7 @@
 
     let map = null;
     let isGlobeProjection = true;
-    let currentTileMode = 'satellite';
+    let currentTileMode = 'dark';
     let isNauticalActive = false;
     let isWeatherActive = true;
     let activeFilterMode = 'ALL';
@@ -569,7 +569,7 @@
     function initMap() {
         map = new maplibregl.Map({
             container: 'maplibre-container',
-            style: TILE_STYLES.satellite,
+            style: TILE_STYLES.dark,
             center: [106.88, -6.10], // Centered on Tanjung Priok, Jakarta
             zoom: 2.8,
             pitch: 35,
