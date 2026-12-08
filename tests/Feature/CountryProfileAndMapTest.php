@@ -99,7 +99,7 @@ class CountryProfileAndMapTest extends TestCase
         $response->assertSee('MapLibre 3D Globe');
         $response->assertSee('Radar 5 Selat Strategis Dunia');
         $response->assertSee('Bandingkan 3 Moda');
-        $response->assertSee('Tur Demo Otomatis (UAS)');
+        $response->assertSee('Tur Rute Global');
         $response->assertSee('Voyage Replay');
     }
 }

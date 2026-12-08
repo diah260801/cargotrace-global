@@ -7,6 +7,11 @@ use App\Http\Controllers\Web\DemoArtifactWebController;
 use App\Http\Controllers\Web\DocumentWebController;
 use App\Http\Controllers\Web\LocaleController;
 use App\Http\Controllers\Web\NewsWebController;
+use App\Http\Controllers\Web\OperatorOrderController;
+use App\Http\Controllers\Web\OperatorProductController;
+use App\Http\Controllers\Web\OrderWebController;
+use App\Http\Controllers\Web\ProductWebController;
+use App\Http\Controllers\Web\CartWebController;
 use App\Http\Controllers\Web\PublicTrackWebController;
 use App\Http\Controllers\Web\ShipmentWebController;
 use Illuminate\Support\Facades\Route;
@@ -74,4 +79,30 @@ Route::middleware('auth')->group(function () {
 
     // Global Freight & Incoterms Calculator
     Route::get('/calculator', [CalculatorWebController::class, 'index'])->name('calculator.index');
+
+    // Indonesian Export Product Catalog, Cart & Orders
+    Route::get('/products', [ProductWebController::class, 'index'])->name('products.index');
+    Route::get('/products/{product}', [ProductWebController::class, 'show'])->name('products.show');
+
+    Route::get('/cart', [CartWebController::class, 'index'])->name('cart.index');
+    Route::post('/cart/add/{product}', [CartWebController::class, 'add'])->name('cart.add');
+    Route::patch('/cart/items/{cartItem}', [CartWebController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/items/{cartItem}', [CartWebController::class, 'remove'])->name('cart.remove');
+
+    Route::get('/orders', [OrderWebController::class, 'index'])->name('orders.index');
+    Route::post('/checkout', [OrderWebController::class, 'checkout'])->name('checkout.store');
+    Route::get('/orders/{order}', [OrderWebController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/confirm-payment', [OrderWebController::class, 'confirmPayment'])->name('orders.confirm-payment');
+
+    // Operator Commerce Management
+    Route::prefix('operator')->name('operator.')->group(function () {
+        Route::get('/products', [OperatorProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [OperatorProductController::class, 'store'])->name('products.store');
+        Route::put('/products/{product}', [OperatorProductController::class, 'update'])->name('products.update');
+        Route::delete('/products/{product}', [OperatorProductController::class, 'destroy'])->name('products.destroy');
+
+        Route::get('/orders', [OperatorOrderController::class, 'index'])->name('orders.index');
+        Route::post('/orders/{order}/verify-payment', [OperatorOrderController::class, 'verifyPayment'])->name('orders.verify-payment');
+        Route::patch('/orders/{order}/status', [OperatorOrderController::class, 'updateStatus'])->name('orders.status');
+    });
 });

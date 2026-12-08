@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" rx="16" fill="#18223D"/>
+  <circle cx="155" cy="145" r="32" fill="#A16207" stroke="#FACC15" stroke-width="2.5"/>
+  <circle cx="235" cy="150" r="28" fill="#78350F" stroke="#FACC15" stroke-width="2.5"/>
+  <text x="200" y="255" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#E9EDF8">Rempah Pala &amp; Cengkeh</text>
+</svg>

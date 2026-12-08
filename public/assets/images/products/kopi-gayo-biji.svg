@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" rx="16" fill="#18223D"/>
+  <ellipse cx="145" cy="145" rx="34" ry="22" transform="rotate(-25 145 145)" fill="#4A2C18" stroke="#E3B95F" stroke-width="2.5"/>
+  <path d="M125 145 Q145 135 165 145" stroke="#18223D" stroke-width="2.5" fill="none"/>
+  <ellipse cx="215" cy="135" rx="36" ry="23" transform="rotate(15 215 135)" fill="#5C3820" stroke="#E3B95F" stroke-width="2.5"/>
+  <path d="M195 135 Q215 125 235 135" stroke="#18223D" stroke-width="2.5" fill="none"/>
+  <ellipse cx="265" cy="175" rx="32" ry="20" transform="rotate(-10 265 175)" fill="#3D2413" stroke="#E3B95F" stroke-width="2.5"/>
+  <text x="200" y="255" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#E9EDF8">Biji Kopi Gayo Arabika</text>
+</svg>

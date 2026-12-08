@@ -48,6 +48,11 @@ class User extends Authenticatable
         return $this->role === 'customer';
     }
 
+    public function isStaff(): bool
+    {
+        return $this->isAdmin() || $this->isOperator();
+    }
+
     public function shipments()
     {
         return $this->hasMany(Shipment::class, 'customer_id');

@@ -123,8 +123,8 @@
             <p>
                 <b>CARRIER CLAUSE:</b> In accepting this Bill of Lading / Air Waybill, the shipper, consignee, and the owner of the goods agree to be bound by all of its stipulations, exceptions, and conditions, whether written, printed, stamped or incorporated on the front or back hereof.
             </p>
-            <p class="text-red-600 font-mono font-bold">
-                * DOKUMEN INI ADALAH SIMULASI AKADEMIS UNTUK UAS WEB PROGRAMMING 2 (BUKAN DOKUMEN HUKUM/COMMERCIAL ASLI).
+            <p class="text-slate-600 font-mono font-bold">
+                * DOKUMEN INI MERUPAKAN RINGKASAN ELEKTRONIK SISTEM CARGOTRACE GLOBAL UNTUK REFERENSI OPERASIONAL.
             </p>
         </div>
 

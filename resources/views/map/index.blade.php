@@ -50,10 +50,10 @@
                 <span>Bandingkan 3 Moda</span>
             </button>
 
-            <!-- Presentation Auto-Tour Button (Idea #10 - UAS Showstopper) -->
+            <!-- Presentation Auto-Tour Button -->
             <button onclick="startPresentationTour()" id="btn-demo-tour" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-accentGold to-amber-500 text-darkBg font-bold text-xs font-mono flex items-center gap-1.5 shadow hover:brightness-110 transition">
                 <span>🎬</span>
-                <span>Tur Demo Otomatis (UAS)</span>
+                <span>Tur Rute Global</span>
             </button>
 
             <!-- Fullscreen Toggle -->
@@ -133,7 +133,7 @@
             <div class="flex items-center justify-between text-xs font-mono">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-accentGold animate-ping"></span>
-                    <span class="font-bold text-accentGold uppercase">Tur Presentasi UAS CargoTrace</span>
+                    <span class="font-bold text-accentGold uppercase">Tur Rute Global CargoTrace</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <span id="tour-step-indicator" class="text-gray-400">Langkah 1/5</span>
@@ -913,7 +913,7 @@
     function stopPresentationTour() {
         if (tourTimeout) clearTimeout(tourTimeout);
         isTourRunning = false;
-        document.getElementById('btn-demo-tour').innerHTML = '<span>🎬</span><span>Tur Demo Otomatis (UAS)</span>';
+        document.getElementById('btn-demo-tour').innerHTML = '<span>🎬</span><span>Tur Rute Global</span>';
         document.getElementById('tour-banner').classList.add('hidden');
     }
 

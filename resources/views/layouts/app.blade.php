@@ -292,7 +292,40 @@
                     <span>{{ __('ui.news') }}</span>
                 </a>
 
-                <div class="pt-4 text-[10px] uppercase font-mono tracking-wider text-gray-400 px-3 py-1">Public & Tools</div>
+                <div class="pt-4 text-[10px] uppercase font-mono tracking-wider text-gray-400 px-3 py-1">Produk &amp; Pesanan</div>
+
+                <a href="{{ route('products.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('products.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>🛍️</span>
+                    <span>Katalog Produk Lokal</span>
+                </a>
+
+                <a href="{{ route('cart.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('cart.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>🛒</span>
+                    <span>Keranjang Belanja</span>
+                </a>
+
+                <a href="{{ route('orders.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('orders.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>📋</span>
+                    <span>Riwayat Pesanan</span>
+                </a>
+
+                @auth
+                @if(Auth::user()->isStaff())
+                <div class="pt-4 text-[10px] uppercase font-mono tracking-wider text-accentGold px-3 py-1">Panel Operator</div>
+
+                <a href="{{ route('operator.products.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('operator.products.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>🏷️</span>
+                    <span>Kelola Produk &amp; Stok</span>
+                </a>
+
+                <a href="{{ route('operator.orders.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('operator.orders.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>💳</span>
+                    <span>Verifikasi Pesanan</span>
+                </a>
+                @endif
+                @endauth
+
+                <div class="pt-4 text-[10px] uppercase font-mono tracking-wider text-gray-400 px-3 py-1">Public &amp; Tools</div>
 
                 <a href="{{ route('public.search') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('public.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -316,7 +349,7 @@
                     <span class="mono-font text-emerald-400">Laravel 12.73</span>
                 </div>
                 <div class="text-[10px] text-gray-400 pt-1 border-t border-theme/40 leading-relaxed">
-                    UAS Web Programming 2
+                    CargoTrace Global Platform
                 </div>
             </div>
         </nav>

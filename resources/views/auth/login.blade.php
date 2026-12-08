@@ -7,13 +7,13 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root, [data-theme="charcoal"] {
-            --bg: #18181b;
-            --surface: #27272a;
-            --border: #3f3f46;
-            --text: #fafafa;
-            --muted: #a1a1aa;
-            --accent: #14b8a6;
-            --accent-ink: #042f2e;
+            --bg: #070d1f;
+            --surface: #0f1b38;
+            --border: #1e325c;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #22d3ee;
+            --accent-ink: #071324;
         }
         [data-theme="light"] {
             --bg: #faf9f6;
@@ -129,7 +129,7 @@
     </main>
 
     <footer class="border-t card-theme px-6 py-3 text-center text-xs muted-theme">
-        &copy; {{ date('Y') }} CargoTrace. UAS Web Programming 2.
+        &copy; {{ date('Y') }} CargoTrace Global. Indonesian Export &amp; Logistics Visibility.
     </footer>
 
     <script>

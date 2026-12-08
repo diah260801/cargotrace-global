@@ -7,21 +7,21 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root, [data-theme="charcoal"] {
-            --bg: #18181b;
-            --surface: #27272a;
-            --border: #3f3f46;
-            --text: #fafafa;
-            --muted: #a1a1aa;
-            --accent: #14b8a6;
-            --accent-ink: #042f2e;
+            --bg: #070d1f;
+            --surface: #0f1b38;
+            --border: #1e325c;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #22d3ee;
+            --accent-ink: #071324;
         }
         [data-theme="light"] {
-            --bg: #faf9f6;
+            --bg: #f8fafc;
             --surface: #ffffff;
-            --border: #e4e4e7;
-            --text: #18181b;
-            --muted: #52525b;
-            --accent: #0f766e;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted: #475569;
+            --accent: #0284c7;
             --accent-ink: #ffffff;
         }
         [data-theme="teal"] {
@@ -35,6 +35,7 @@
         }
         body {
             background-color: var(--bg);
+            background-image: radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.08), transparent 45%), radial-gradient(circle at 80% 10%, rgba(56, 189, 248, 0.08), transparent 40%);
             color: var(--text);
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         }
@@ -227,7 +228,7 @@
 
     <footer class="border-t card-theme px-6 py-4 text-xs muted-theme">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>&copy; {{ date('Y') }} CargoTrace. UAS Web Programming 2.</span>
+            <span>&copy; {{ date('Y') }} CargoTrace Global. Global Export &amp; Trade Visibility Platform.</span>
             <div class="flex items-center gap-4">
                 <a href="{{ route('public.search') }}" class="hover:underline" data-i18n="nav_track">Lacak Kiriman</a>
                 <a href="{{ route('login') }}" class="hover:underline" data-i18n="nav_login">Masuk</a>

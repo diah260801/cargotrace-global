@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" rx="16" fill="#18223D"/>
+  <path d="M90 70 H310 V230 H90 Z" fill="#5C3A21" stroke="#E3B95F" stroke-width="3"/>
+  <circle cx="145" cy="120" r="24" stroke="#E3B95F" stroke-width="2" fill="none"/>
+  <circle cx="200" cy="150" r="24" stroke="#F8FAFC" stroke-width="2" fill="none"/>
+  <circle cx="255" cy="180" r="24" stroke="#E3B95F" stroke-width="2" fill="none"/>
+  <text x="200" y="258" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#E9EDF8">Kain Batik Pekalongan</text>
+</svg>
