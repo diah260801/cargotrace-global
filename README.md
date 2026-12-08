@@ -5,7 +5,7 @@
 [![Tests](https://img.shields.io/badge/Tests-27%20Passed%20(99%20Assertions)-10B981?style=flat)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)]()
 
-> Final Academic Project (UAS) for **Web Programming 2** (Bachelor of Information Systems).  
+> Final Academic Project (UAS) for **Web Programming ** (Bachelor of Information Systems).  
 > A high-reliability export logistics visibility platform designed to track Indonesian agricultural, textile, spice, and mineral commodities across global maritime corridors and international air cargo routes.
 
 ---
