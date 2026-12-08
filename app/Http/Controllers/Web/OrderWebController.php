@@ -17,14 +17,56 @@ use Illuminate\View\View;
 
 class OrderWebController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $orders = Order::with(['items', 'payment'])
-            ->where('user_id', Auth::id())
-            ->latest()
-            ->paginate(10);
+        $query = Order::with(['items.product', 'payment', 'shipment'])
+            ->where('user_id', Auth::id());
+
+        if ($q = $request->string('q')->trim()->value()) {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('order_number', 'like', "%{$q}%")
+                    ->orWhere('destination_country', 'like', "%{$q}%")
+                    ->orWhereHas('shipment', fn ($s) => $s->where('reference', 'like', "%{$q}%"));
+            });
+        }
+
+        if ($status = $request->string('status')->value()) {
+            $query->where('status', $status);
+        }
+
+        if ($payStatus = $request->string('payment_status')->value()) {
+            $query->where(function ($sub) use ($payStatus) {
+                $sub->where('payment_status', $payStatus)
+                    ->orWhereHas('payment', fn ($p) => $p->where('status', $payStatus));
+            });
+        }
+
+        if ($dateFrom = $request->string('date_from')->value()) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+        if ($dateTo = $request->string('date_to')->value()) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        $orders = $query->latest()->paginate(10)->withQueryString();
 
         return view('orders.index', compact('orders'));
+    }
+
+    public function printOrder(Order $order): View
+    {
+        abort_unless($order->user_id === Auth::id() || Auth::user()->isStaff(), 403);
+        $order->load(['user', 'items.product', 'payment.verifier', 'shipment.origin', 'shipment.destination', 'shipment.carrier']);
+
+        return view('orders.print', compact('order'));
+    }
+
+    public function printPayment(Order $order): View
+    {
+        abort_unless($order->user_id === Auth::id() || Auth::user()->isStaff(), 403);
+        $order->load(['user', 'payment.verifier']);
+
+        return view('orders.payment_receipt', compact('order'));
     }
 
     public function show(Order $order): View

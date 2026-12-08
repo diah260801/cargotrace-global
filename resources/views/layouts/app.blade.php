@@ -99,14 +99,64 @@
         }
 
         html.light {
-            --bg: #D6DCEB;
-            --surface: #E6EAF5;
-            --border: #C8D1E6;
-            --ink: #141F3D;
-            --brand: #1F2C62;
-            --accent: #D2A545;
-            --sea: #2F86C8;
+            --bg: #f1f5f9;
+            --bg-0: #f1f5f9;
+            --bg-1: #f8fafc;
+            --bg-2: #e2e8f0;
+            --surface: #ffffff;
+            --border: #cbd5e1;
+            --ink: #0f172a;
+            --brand: #0284c7;
+            --accent: #b45309;
+            --sea: #0369a1;
+            color-scheme: light;
         }
+
+        html.light body {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.06), transparent 40%), linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #0f172a;
+        }
+        html.light #animated-bg { opacity: 0.08 !important; }
+        html.light .bg-surface,
+        html.light .bg-surface\/90,
+        html.light .bg-surface\/80 { background-color: #ffffff !important; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
+        html.light .bg-darkBg,
+        html.light .bg-darkBg\/40,
+        html.light .bg-darkBg\/50,
+        html.light .bg-darkBg\/60,
+        html.light .bg-darkBg\/70,
+        html.light .bg-darkBg\/90,
+        html.light .bg-slate-800 { background-color: #f8fafc !important; }
+        html.light .text-white,
+        html.light .text-gray-100,
+        html.light .text-gray-200,
+        html.light .text-slate-200 { color: #0f172a !important; }
+        html.light .text-gray-300,
+        html.light .text-slate-300 { color: #334155 !important; }
+        html.light .text-gray-400,
+        html.light .text-gray-500,
+        html.light .text-slate-400 { color: #64748b !important; }
+        html.light .text-brandBlue { color: #0284c7 !important; }
+        html.light .text-cyan-300,
+        html.light .text-cyan-400 { color: #0369a1 !important; }
+        html.light .text-accentGold,
+        html.light .text-amber-300 { color: #b45309 !important; }
+        html.light .text-emerald-300,
+        html.light .text-emerald-400 { color: #047857 !important; }
+        html.light .text-rose-300,
+        html.light .text-rose-400 { color: #be123c !important; }
+        html.light .bg-brandBlue { background-color: #0284c7 !important; color: #ffffff !important; }
+        html.light .bg-brandBlue.text-darkBg { color: #ffffff !important; }
+        html.light .border-theme { border-color: #cbd5e1 !important; }
+        html.light input,
+        html.light select,
+        html.light textarea {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
+        }
+        html.light .nav-rail { background-color: #ffffff !important; }
 
         body {
             background-color: var(--bg-0);
@@ -419,6 +469,7 @@
                 html.classList.add('dark');
                 localStorage.setItem('theme', 'dark');
             }
+            window.dispatchEvent(new CustomEvent('cargotrace:theme-changed'));
         }
 
         // Apply saved theme

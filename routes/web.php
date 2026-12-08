@@ -92,6 +92,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/checkout', [OrderWebController::class, 'checkout'])->name('checkout.store');
     Route::post('/orders/quote', [OrderWebController::class, 'requestQuote'])->name('orders.quote');
     Route::get('/orders/{order}', [OrderWebController::class, 'show'])->name('orders.show');
+    Route::get('/orders/{order}/print', [OrderWebController::class, 'printOrder'])->name('orders.print');
+    Route::get('/orders/{order}/payment-receipt', [OrderWebController::class, 'printPayment'])->name('orders.payment-receipt');
     Route::post('/orders/{order}/respond-quote', [OrderWebController::class, 'respondQuote'])->name('orders.respond-quote');
     Route::post('/orders/{order}/confirm-payment', [OrderWebController::class, 'confirmPayment'])->name('orders.confirm-payment');
 

@@ -14,9 +14,51 @@
                 </span>
             </h1>
         </div>
-        <span class="px-3 py-1 rounded-full bg-brandBlue/15 text-brandBlue border border-brandBlue/30 text-xs font-mono font-bold">
-            {{ $order->status_label }}
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('orders.print', $order) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-xs text-gray-200 hover:border-brandBlue transition">
+                Cetak Pesanan
+            </a>
+            <a href="{{ route('orders.payment-receipt', $order) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-xs text-cyan-300 hover:border-cyan-400 transition">
+                Cetak Bukti Pembayaran
+            </a>
+            <span class="px-3 py-1 rounded-full bg-brandBlue/15 text-brandBlue border border-brandBlue/30 text-xs font-mono font-bold">
+                {{ $order->status_label }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Real DB-driven Order Timeline -->
+    @php
+        $isCancelled = in_array($order->status, ['CANCELLED', 'DIBATALKAN']);
+        $isPaid = $order->payment?->status === 'VERIFIED' || $order->payment_status === 'VERIFIED' || in_array($order->status, ['PAID', 'PEMBAYARAN_DIVERIFIKASI', 'PROCESSING', 'PERSIAPAN_BARANG', 'SIAP_DIKIRIM', 'SHIPPED', 'DALAM_PENGIRIMAN', 'TERKIRIM', 'COMPLETED', 'SELESAI']);
+        $isPreparing = in_array($order->preparation_status, ['PREPARING', 'READY_TO_SHIP', 'HANDED_OVER']) || in_array($order->status, ['PROCESSING', 'PERSIAPAN_BARANG', 'SIAP_DIKIRIM', 'SHIPPED', 'DALAM_PENGIRIMAN', 'TERKIRIM', 'COMPLETED', 'SELESAI']);
+        $hasShipment = (bool) $order->shipment;
+        $isCompleted = ($order->shipment && $order->shipment->status === 'DELIVERED') || in_array($order->status, ['TERKIRIM', 'COMPLETED', 'SELESAI']);
+
+        $steps = [
+            ['label' => 'Pesanan Dibuat', 'done' => true, 'time' => $order->created_at?->format('d M Y H:i')],
+            ['label' => $order->order_type === 'QUOTE' ? 'Penawaran Disetujui' : 'Konfirmasi Order', 'done' => $order->order_type !== 'QUOTE' || (bool) $order->customer_approved_at, 'time' => $order->customer_approved_at?->format('d M Y H:i')],
+            ['label' => 'Pembayaran Diverifikasi', 'done' => $isPaid, 'time' => $order->payment?->verified_at?->format('d M Y H:i')],
+            ['label' => 'Persiapan Barang', 'done' => $isPreparing, 'time' => null],
+            ['label' => 'Shipment & Resi Terbit', 'done' => $hasShipment, 'time' => $order->shipment?->created_at?->format('d M Y H:i')],
+            ['label' => 'Selesai / Terkirim', 'done' => $isCompleted, 'time' => $order->shipment?->actual_arrival?->format('d M Y H:i')],
+        ];
+    @endphp
+    <div class="bg-surface border border-theme rounded-2xl p-4">
+        <div class="text-[10px] font-mono uppercase text-gray-400 mb-3">
+            Timeline Proses Pesanan {{ $isCancelled ? '(Pesanan Dibatalkan)' : '' }}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+            @foreach($steps as $idx => $step)
+            <div class="p-2.5 rounded-xl border {{ $step['done'] ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200' : 'bg-darkBg/50 border-theme text-gray-500' }}">
+                <div class="font-mono text-[10px]">{{ $idx + 1 }}. {{ $step['done'] ? 'Tercatat' : 'Menunggu' }}</div>
+                <div class="font-semibold mt-0.5 {{ $step['done'] ? 'text-white' : 'text-gray-400' }}">{{ $step['label'] }}</div>
+                @if($step['time'])
+                <div class="text-[10px] font-mono text-gray-400 mt-0.5">{{ $step['time'] }}</div>
+                @endif
+            </div>
+            @endforeach
+        </div>
     </div>
 
     <!-- Clear 4-Stage Status Breakdown -->

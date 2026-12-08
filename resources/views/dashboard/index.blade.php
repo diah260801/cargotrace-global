@@ -122,6 +122,48 @@
                 <div class="text-lg font-bold text-emerald-300 mt-0.5">{{ $orderStats['active_processing'] }}</div>
             </div>
         </div>
+
+        @if(isset($recentOrders) && $recentOrders->isNotEmpty())
+        <div class="overflow-x-auto pt-2 border-t border-theme/60">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[10px] font-mono uppercase text-gray-400">
+                    <tr>
+                        <th class="py-2 pr-3">No. Pesanan</th>
+                        <th class="py-2 pr-3">Tujuan</th>
+                        <th class="py-2 pr-3">Total</th>
+                        <th class="py-2 pr-3">Status</th>
+                        <th class="py-2 pr-3">Resi Shipment</th>
+                        <th class="py-2 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme/40">
+                    @foreach($recentOrders as $ord)
+                    <tr>
+                        <td class="py-2 pr-3 font-mono font-bold text-brandBlue">{{ $ord->order_number }}</td>
+                        <td class="py-2 pr-3 text-gray-300">{{ $ord->destination_country }}</td>
+                        <td class="py-2 pr-3 font-mono text-accentGold">Rp {{ number_format($ord->total_amount, 0, ',', '.') }}</td>
+                        <td class="py-2 pr-3 font-mono text-[11px] text-white">{{ $ord->status_label }}</td>
+                        <td class="py-2 pr-3 font-mono text-[11px]">
+                            @if($ord->shipment)
+                                <a href="{{ route('shipments.show', $ord->shipment) }}" class="text-cyan-300 underline">{{ $ord->shipment->reference }}</a>
+                            @else
+                                <span class="text-gray-500">-</span>
+                            @endif
+                        </td>
+                        <td class="py-2 text-right">
+                            <a href="{{ route('orders.show', $ord) }}" class="text-brandBlue hover:underline font-semibold">Detail</a>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @elseif(isset($recentOrders))
+        <div class="text-xs text-gray-400 pt-2 border-t border-theme/60 flex flex-wrap items-center justify-between gap-2">
+            <span>Belum ada pesanan ekspor tercatat.</span>
+            <a href="{{ route('products.index') }}" class="text-brandBlue hover:underline font-semibold">Mulai dari Katalog Produk &rarr;</a>
+        </div>
+        @endif
     </div>
     @endif
 

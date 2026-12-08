@@ -24,7 +24,8 @@ class ShipmentService
             $shipment = new Shipment([
                 'reference' => $reference,
                 'customer_id' => $data['customer_id'] ?? $actor->id,
-                'handler_id' => $data['handler_id'] ?? null,
+                'order_id' => $data['order_id'] ?? null,
+                'handler_id' => $data['handler_id'] ?? ($actor->isStaff() ? $actor->id : null),
                 'carrier_id' => $data['carrier_id'],
                 'origin_id' => $data['origin_id'],
                 'destination_id' => $data['destination_id'],
@@ -34,11 +35,26 @@ class ShipmentService
                 'expected_departure' => $data['expected_departure'],
                 'expected_arrival' => $data['expected_arrival'],
                 'manual_shift_hours' => $data['manual_shift_hours'] ?? 0,
+                'share_token' => $data['share_token'] ?? Str::random(24),
             ]);
 
-            // Set initial status
-            $shipment->status = 'CREATED';
+            // Set initial status (CREATED or BOOKED; never IN_TRANSIT before handover)
+            $initialStatus = in_array($data['status'] ?? '', ['CREATED', 'BOOKED'], true)
+                ? $data['status']
+                : 'CREATED';
+            $shipment->status = $initialStatus;
             $shipment->save();
+
+            if (!empty($data['order_id'])) {
+                $linkedOrder = \App\Models\Order::find($data['order_id']);
+                if ($linkedOrder) {
+                    $linkedOrder->update([
+                        'shipment_id' => $linkedOrder->shipment_id ?? $shipment->id,
+                        'status' => 'SIAP_DIKIRIM',
+                        'preparation_status' => 'READY_TO_SHIP',
+                    ]);
+                }
+            }
 
             // Save items if provided
             if (!empty($data['items']) && is_array($data['items'])) {

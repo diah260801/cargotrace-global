@@ -50,6 +50,10 @@
                         &bull; Ref: <span class="font-mono text-cyan-300">{{ $order->payment->reference_code }}</span>
                         @endif
                     </div>
+                    <div class="flex flex-wrap justify-end gap-1.5 pt-1">
+                        <a href="{{ route('orders.print', $order) }}" target="_blank" class="px-2.5 py-1 rounded bg-darkBg border border-theme text-gray-200 hover:border-brandBlue">Cetak Order</a>
+                        <a href="{{ route('orders.payment-receipt', $order) }}" target="_blank" class="px-2.5 py-1 rounded bg-darkBg border border-theme text-cyan-300 hover:border-cyan-400">Bukti Bayar</a>
+                    </div>
                 </div>
             </div>
 

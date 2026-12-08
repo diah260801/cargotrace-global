@@ -197,7 +197,7 @@ class OperatorOrderController extends Controller
                 'volume_m3' => max(0.2, round($totalWeight / 350, 2)),
                 'expected_departure' => $validated['expected_departure'],
                 'expected_arrival' => $validated['expected_arrival'],
-                'share_token' => $reference,
+                'share_token' => Str::random(24),
             ]);
             $shipment->status = 'BOOKED';
             $shipment->save();
@@ -205,7 +205,7 @@ class OperatorOrderController extends Controller
             $originLoc = Location::find($validated['origin_id']);
             TrackingEvent::create([
                 'shipment_id' => $shipment->id,
-                'kind' => 'MILESTONE',
+                'kind' => 'NORMAL',
                 'status_at_time' => 'BOOKED',
                 'location_name' => $originLoc?->name ?? 'Pelabuhan Asal Indonesia',
                 'latitude' => $originLoc?->latitude,

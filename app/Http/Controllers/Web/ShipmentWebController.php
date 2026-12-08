@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Carrier;
 use App\Models\Location;
+use App\Models\Order;
 use App\Models\Shipment;
+use App\Models\User;
+use App\Models\UserNotification;
 use App\Services\CarbonFootprintService;
 use App\Services\EtaService;
 use App\Services\MaritimeRoutingService;
@@ -114,11 +117,15 @@ class ShipmentWebController extends Controller
     {
         Gate::authorize('create', Shipment::class);
 
-        $origins = Location::where('is_origin', true)->get();
-        $destinations = Location::where('is_origin', false)->get();
-        $carriers = Carrier::where('active', true)->get();
+        $origins = Location::where('is_origin', true)->orderBy('name')->get();
+        $destinations = Location::where('is_origin', false)->orderBy('name')->get();
+        $carriers = Carrier::where('active', true)->orderBy('name')->get();
+        $customers = User::where('role', 'customer')->orderBy('name')->get();
+        $orders = Auth::user()->isStaff()
+            ? Order::with('user')->whereNull('shipment_id')->latest()->take(50)->get()
+            : Order::where('user_id', Auth::id())->whereNull('shipment_id')->latest()->get();
 
-        return view('shipments.create', compact('origins', 'destinations', 'carriers'));
+        return view('shipments.create', compact('origins', 'destinations', 'carriers', 'customers', 'orders'));
     }
 
     public function store(Request $request)
@@ -126,6 +133,8 @@ class ShipmentWebController extends Controller
         Gate::authorize('create', Shipment::class);
 
         $validated = $request->validate([
+            'customer_id' => 'nullable|exists:users,id',
+            'order_id' => 'nullable|exists:orders,id',
             'carrier_id' => 'required|exists:carriers,id',
             'origin_id' => 'required|exists:locations,id',
             'destination_id' => 'required|exists:locations,id|different:origin_id',
@@ -134,12 +143,22 @@ class ShipmentWebController extends Controller
             'volume_m3' => 'required|numeric|min:0.1',
             'expected_departure' => 'required|date',
             'expected_arrival' => 'required|date|after_or_equal:expected_departure',
+            'initial_status' => 'nullable|in:CREATED,BOOKED',
             'item_description' => 'nullable|string|max:200',
             'hs_code' => 'nullable|string|max:20',
             'quantity' => 'nullable|integer|min:1',
             'unit' => 'nullable|string|max:20',
             'unit_value' => 'nullable|numeric|min:0',
         ]);
+
+        $actor = Auth::user();
+        if (! $actor->isStaff()) {
+            $validated['customer_id'] = $actor->id;
+        } elseif (empty($validated['customer_id']) && ! empty($validated['order_id'])) {
+            $validated['customer_id'] = Order::find($validated['order_id'])?->user_id;
+        }
+
+        $validated['status'] = $validated['initial_status'] ?? 'CREATED';
 
         $items = [];
         if (!empty($validated['item_description'])) {
@@ -153,10 +172,19 @@ class ShipmentWebController extends Controller
         }
 
         $validated['items'] = $items;
-        $shipment = $this->shipmentService->createShipment($validated, Auth::user());
+        $shipment = $this->shipmentService->createShipment($validated, $actor);
+
+        if ($shipment->customer_id) {
+            UserNotification::create([
+                'user_id' => $shipment->customer_id,
+                'title' => "Pengiriman Baru {$shipment->reference}",
+                'message' => "Data pengiriman ekspor {$shipment->reference} ({$shipment->cargo_type}) telah dibuat dan siap dipantau.",
+                'type' => 'SHIPMENT_CREATED',
+            ]);
+        }
 
         return redirect()->route('shipments.show', $shipment->id)
-            ->with('success', "Shipment {$shipment->reference} successfully created!");
+            ->with('success', "Pengiriman {$shipment->reference} berhasil dibuat dan disimpan!");
     }
 
     public function shareToken(Shipment $shipment)

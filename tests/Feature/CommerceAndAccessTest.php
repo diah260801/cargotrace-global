@@ -243,4 +243,49 @@ class CommerceAndAccessTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'opbaru@cargotrace.test', 'role' => 'operator']);
     }
+
+    public function test_order_history_filters_and_printable_order_and_payment_receipt_respect_access_and_verification(): void
+    {
+        $this->seed(ProductSeeder::class);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $otherCustomer = User::factory()->create(['role' => 'customer']);
+        $operator = User::factory()->create(['role' => 'operator']);
+        $product = Product::firstOrFail();
+
+        $this->actingAs($customer)->post("/cart/add/{$product->id}", ['quantity' => 1]);
+        $this->actingAs($customer)->post('/checkout', [
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0812999888',
+            'destination_country' => 'Germany',
+            'shipping_address' => 'Hamburg Port Terminal 2',
+            'payment_method' => 'BANK_TRANSFER',
+        ]);
+
+        $order = Order::where('user_id', $customer->id)->firstOrFail();
+
+        // Filter orders by order_number
+        $this->actingAs($customer)
+            ->get('/orders?q=' . $order->order_number)
+            ->assertStatus(200)
+            ->assertSee($order->order_number)
+            ->assertSee($product->name);
+
+        // Print order works for owner, forbidden for other customer
+        $this->actingAs($customer)->get("/orders/{$order->id}/print")->assertStatus(200)->assertSee($order->order_number);
+        $this->actingAs($otherCustomer)->get("/orders/{$order->id}/print")->assertStatus(403);
+
+        // Unverified payment receipt must NOT claim LUNAS
+        $this->actingAs($customer)
+            ->get("/orders/{$order->id}/payment-receipt")
+            ->assertStatus(200)
+            ->assertSee('BELUM TERVERIFIKASI')
+            ->assertDontSee('LUNAS / TERVERIFIKASI');
+
+        // After operator verifies, payment receipt shows LUNAS / TERVERIFIKASI
+        $this->actingAs($operator)->post("/operator/orders/{$order->id}/verify-payment", ['action' => 'VERIFY']);
+        $this->actingAs($customer)
+            ->get("/orders/{$order->id}/payment-receipt")
+            ->assertStatus(200)
+            ->assertSee('LUNAS / TERVERIFIKASI');
+    }
 }
