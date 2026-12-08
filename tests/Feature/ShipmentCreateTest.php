@@ -123,4 +123,49 @@ class ShipmentCreateTest extends TestCase
         $this->assertSame('TRUCK', $point['properties']['mode']);
         $this->assertSame('truck', $point['properties']['icon']);
     }
+
+    public function test_operator_can_record_tracking_event_via_web_and_customer_is_forbidden(): void
+    {
+        $this->seed(CargoTraceSeeder::class);
+        $operator = User::where('role', 'operator')->firstOrFail();
+        $customer = User::where('role', 'customer')->firstOrFail();
+        $origin = Location::where('is_origin', true)->firstOrFail();
+        $destination = Location::where('is_origin', false)->firstOrFail();
+        $carrier = Carrier::where('mode', 'TRUCK')->firstOrFail();
+
+        $this->actingAs($operator)->post('/shipments', [
+            'customer_id' => $customer->id,
+            'origin_id' => $origin->id,
+            'destination_id' => $destination->id,
+            'carrier_id' => $carrier->id,
+            'initial_status' => 'BOOKED',
+            'cargo_type' => 'Kopi Gayo Darat',
+            'weight_kg' => 800,
+            'volume_m3' => 3.0,
+            'expected_departure' => now()->addDay()->format('Y-m-d\TH:i'),
+            'expected_arrival' => now()->addDays(5)->format('Y-m-d\TH:i'),
+        ]);
+
+        $shipment = Shipment::latest('id')->firstOrFail();
+
+        // Customer cannot record tracking event
+        $this->actingAs($customer)
+            ->post("/shipments/{$shipment->id}/tracking", [
+                'status_at_time' => 'PICKED_UP',
+                'location_name' => 'Jakarta',
+                'description' => 'Should fail',
+            ])
+            ->assertStatus(403);
+
+        // Assigned Operator advances status BOOKED -> PICKED_UP
+        $this->actingAs($operator)
+            ->post("/shipments/{$shipment->id}/tracking", [
+                'status_at_time' => 'PICKED_UP',
+                'location_name' => 'Terminal Kargo Jakarta',
+                'description' => 'Barang diambil oleh armada truk NTR.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('PICKED_UP', $shipment->fresh()->status);
+    }
 }

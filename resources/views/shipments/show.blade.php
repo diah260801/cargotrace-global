@@ -51,7 +51,7 @@
                         📦 Export Packing List
                     </a>
                     <a href="{{ route('documents.bill-of-lading', $shipment->id) }}" target="_blank" class="block px-3 py-2 rounded hover:bg-brandBlue/15 text-gray-200">
-                        📑 {{ $shipment->carrier?->mode === 'AIR' ? 'Air Waybill (AWB)' : 'Ocean Bill of Lading (B/L)' }}
+                        📑 {{ $shipment->carrier?->mode === 'AIR' ? 'Air Waybill (AWB)' : ($shipment->carrier?->mode === 'TRUCK' ? 'Road Waybill (CMR)' : 'Ocean Bill of Lading (B/L)') }}
                     </a>
                     <a href="{{ route('documents.customs-checklist', $shipment->id) }}" target="_blank" class="block px-3 py-2 rounded hover:bg-brandBlue/15 text-accentGold">
                         📋 Customs Clearance Checklist
@@ -121,7 +121,7 @@
                 <div class="flex items-center justify-between border-b border-theme pb-2">
                     <div class="flex items-center gap-2">
                         <span class="text-sm font-bold text-white font-mono uppercase">
-                            {{ $shipment->carrier?->mode === 'AIR' ? '✈️ Aviation Flight Route' : '🚢 Maritime Shipping Corridor' }}
+                            {{ $shipment->carrier?->mode === 'AIR' ? '✈️ Aviation Flight Route' : ($shipment->carrier?->mode === 'TRUCK' ? '🚚 Overland Trucking Corridor' : '🚢 Maritime Shipping Corridor') }}
                         </span>
                         <span class="text-[10px] px-2 py-0.5 rounded bg-darkBg border border-theme mono-font text-brandBlue">
                             {{ $shipment->origin?->city }} &rarr; {{ $shipment->destination?->city }}
@@ -168,6 +168,36 @@
                     </h3>
                     <span class="text-xs text-gray-400 font-mono">{{ $shipment->trackingEvents->count() }} Events</span>
                 </div>
+
+                @can('update', $shipment)
+                @if(!$shipment->isTerminal())
+                @php
+                    $nextStatuses = match($shipment->status) {
+                        'CREATED' => ['CREATED', 'BOOKED', 'CANCELLED'],
+                        'BOOKED' => ['BOOKED', 'PICKED_UP', 'CANCELLED'],
+                        'PICKED_UP' => ['PICKED_UP', 'IN_TRANSIT'],
+                        'IN_TRANSIT' => ['IN_TRANSIT', 'DELIVERED'],
+                        default => [$shipment->status],
+                    };
+                @endphp
+                <form method="POST" action="{{ route('shipments.tracking', $shipment->id) }}" class="p-3.5 rounded-xl bg-darkBg/60 border border-theme space-y-2.5 text-xs">
+                    @csrf
+                    <div class="font-mono text-[10px] uppercase text-cyan-300 font-bold">Perbarui Status &amp; Catat Peristiwa Perjalanan</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <select name="status_at_time" required class="px-2.5 py-2 rounded-lg bg-darkBg border border-theme text-white font-mono">
+                            @foreach($nextStatuses as $ns)
+                            <option value="{{ $ns }}" {{ $ns === $shipment->status ? 'selected' : '' }}>{{ $ns }}</option>
+                            @endforeach
+                        </select>
+                        <input type="text" name="location_name" placeholder="Lokasi saat ini (mis. Pelabuhan Tanjung Priok)" required class="sm:col-span-2 px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" name="description" placeholder="Catatan perjalanan / serah terima logistik..." required class="flex-1 px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 transition shrink-0">Catat Event</button>
+                    </div>
+                </form>
+                @endif
+                @endcan
 
                 <div class="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-darkBorder">
                     @forelse($shipment->trackingEvents as $ev)

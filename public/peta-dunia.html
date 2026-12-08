@@ -795,6 +795,51 @@ document.getElementById('bSel').onclick = () => {
 renderList(false);
 updateAll();
 setInterval(updateAll, 2000);
+
+// Sync live database shipments from /api/map/shipments onto Leaflet 2D map
+(async function loadDatabaseShipmentsOnLeaflet() {
+  try {
+    const res = await fetch('/api/map/shipments', { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) return;
+    const fc = await res.json();
+    if (!fc || !Array.isArray(fc.features)) return;
+
+    const dbLayer = L.layerGroup().addTo(map);
+    const truckSvg = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" fill="#34D399" stroke="#0A0F20" stroke-width="1"/></svg>';
+
+    fc.features.forEach(f => {
+      if (!f.geometry) return;
+      if (f.geometry.type === 'LineString' && Array.isArray(f.geometry.coordinates)) {
+        const latlngs = f.geometry.coordinates.map(c => [c[1], c[0]]);
+        const isDone = f.properties && f.properties.segment === 'completed';
+        L.polyline(latlngs, {
+          color: isDone ? (f.properties.color || '#22d3ee') : '#64748b',
+          weight: isDone ? 2.5 : 1.5,
+          dashArray: isDone ? null : '5 5',
+          opacity: isDone ? 0.85 : 0.55
+        }).addTo(dbLayer);
+      } else if (f.geometry.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
+        const p = f.properties || {};
+        const latlng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
+        const iconHtml = p.icon === 'plane' ? PLANE_SVG : (p.icon === 'truck' ? truckSvg : SHIP_SVG);
+        const m = L.marker(latlng, {
+          icon: L.divIcon({ className: 'db-ship-pin', html: `<div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">${iconHtml}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] })
+        }).addTo(dbLayer);
+
+        m.bindPopup(`
+          <div style="min-width:210px;font-size:12px;line-height:1.45">
+            <div style="font-weight:700;font-family:monospace">${esc(p.reference)} ${p.order_number ? '&bull; ' + esc(p.order_number) : ''}</div>
+            <div><b>Komoditas:</b> ${esc(p.cargo || '-')}</div>
+            <div><b>Rute:</b> ${esc(p.origin_city || '-')} &rarr; ${esc(p.destination_city || '-')}</div>
+            <div><b>Moda:</b> ${esc(p.mode || 'SEA')} &bull; <b>Status:</b> ${esc(p.status || '-')}</div>
+            <div style="font-size:10px;color:#64748b;margin-top:4px">${esc(p.route_note || '')}</div>
+            ${p.detail_url ? `<a href="${esc(p.detail_url)}" style="display:inline-block;margin-top:6px;color:#0284c7;font-weight:700;text-decoration:underline">Detail Pengiriman &rarr;</a>` : ''}
+          </div>
+        `);
+      }
+    });
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>

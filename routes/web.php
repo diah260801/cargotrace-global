@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/shipments/create', [ShipmentWebController::class, 'create'])->name('shipments.create');
     Route::post('/shipments', [ShipmentWebController::class, 'store'])->name('shipments.store');
     Route::get('/shipments/{shipment}', [ShipmentWebController::class, 'show'])->name('shipments.show');
+    Route::post('/shipments/{shipment}/tracking', [ShipmentWebController::class, 'recordTracking'])->name('shipments.tracking');
     Route::post('/shipments/{shipment}/share', [ShipmentWebController::class, 'shareToken'])->name('shipments.share');
     Route::post('/shipments/{shipment}/revoke', [ShipmentWebController::class, 'revokeToken'])->name('shipments.revoke');
 

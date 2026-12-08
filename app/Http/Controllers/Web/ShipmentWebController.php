@@ -13,6 +13,7 @@ use App\Services\CarbonFootprintService;
 use App\Services\EtaService;
 use App\Services\MaritimeRoutingService;
 use App\Services\ShipmentService;
+use App\Services\TrackingService;
 use App\Services\WeatherService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,8 @@ class ShipmentWebController extends Controller
         protected EtaService $etaService,
         protected WeatherService $weatherService,
         protected CarbonFootprintService $carbonService,
-        protected MaritimeRoutingService $routingService
+        protected MaritimeRoutingService $routingService,
+        protected TrackingService $trackingService
     ) {}
 
     public function index(Request $request)
@@ -203,5 +205,53 @@ class ShipmentWebController extends Controller
         $this->shipmentService->revokeShareToken($shipment, Auth::user());
 
         return back()->with('success', 'Public share token has been revoked.');
+    }
+
+    public function recordTracking(Request $request, Shipment $shipment)
+    {
+        Gate::authorize('update', $shipment);
+
+        $validated = $request->validate([
+            'status_at_time' => ['required', 'in:CREATED,BOOKED,PICKED_UP,IN_TRANSIT,DELIVERED,CANCELLED'],
+            'location_name' => ['required', 'string', 'max:150'],
+            'description' => ['required', 'string', 'max:500'],
+            'milestone_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ]);
+
+        try {
+            $this->trackingService->recordEvent($shipment, [
+                'kind' => 'NORMAL',
+                'status_at_time' => $validated['status_at_time'],
+                'location_name' => $validated['location_name'],
+                'description' => $validated['description'],
+                'milestone_percentage' => $validated['milestone_percentage'] ?? match ($validated['status_at_time']) {
+                    'CREATED' => 0,
+                    'BOOKED' => 15,
+                    'PICKED_UP' => 35,
+                    'IN_TRANSIT' => 65,
+                    'DELIVERED' => 100,
+                    default => 50,
+                },
+                'recorded_at' => now(),
+            ], Auth::user());
+
+            $shipment->refresh();
+            if ($shipment->order) {
+                $orderStatusMap = [
+                    'BOOKED' => 'SIAP_DIKIRIM',
+                    'PICKED_UP' => 'SIAP_DIKIRIM',
+                    'IN_TRANSIT' => 'DALAM_PENGIRIMAN',
+                    'DELIVERED' => 'TERKIRIM',
+                    'CANCELLED' => 'DIBATALKAN',
+                ];
+                if (isset($orderStatusMap[$shipment->status])) {
+                    $shipment->order->update(['status' => $orderStatusMap[$shipment->status]]);
+                }
+            }
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['tracking' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "Tracking event untuk {$shipment->reference} berhasil dicatat ({$shipment->status}).");
     }
 }

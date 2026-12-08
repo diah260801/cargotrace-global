@@ -15,6 +15,14 @@ class NewsWebController extends Controller
 
     public function index(Request $request)
     {
+        if (NewsItem::count() === 0 && ! app()->runningUnitTests()) {
+            try {
+                $this->newsService->refreshFeeds();
+            } catch (\Throwable $e) {
+                // Keep page usable with empty state & retry button if RSS feeds fail
+            }
+        }
+
         $region = $request->query('region');
         $search = $request->query('q');
 
