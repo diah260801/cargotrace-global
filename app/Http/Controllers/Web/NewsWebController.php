@@ -59,12 +59,19 @@ class NewsWebController extends Controller
         $benchmarks = $this->newsService->getMarketBenchmarks();
 
         $categories = [
-            'Tarif Laut',
-            'Kargo Udara',
-            'Pelabuhan',
-            'Risiko Jalur',
-            'Regulasi',
-            'Ekspor Indonesia',
+            'Politik Indonesia',
+            'Politik Dunia',
+            'Artis dan Selebriti',
+            'Entertainment',
+            'Ekonomi dan Bisnis',
+            'Teknologi dan AI',
+            'Olahraga',
+            'Kriminal dan Hukum',
+            'Sosial dan Masyarakat',
+            'Transportasi dan Logistik',
+            'Berita Dunia dan Peristiwa Penting',
+            'Indonesia',
+            'Internasional',
         ];
 
         return view('news.index', compact(
@@ -78,6 +85,26 @@ class NewsWebController extends Controller
             'benchmarks',
             'categories'
         ));
+    }
+
+    public function trending(Request $request)
+    {
+        $region = $request->query('region');
+        $category = $request->query('category');
+        $topics = $this->newsService->getTrendingTopics($region, $category, 15);
+
+        $trendingCategories = [
+            'Politik Indonesia',
+            'Politik Dunia',
+            'Artis dan Selebriti',
+            'Entertainment',
+            'Teknologi dan AI',
+            'Olahraga',
+            'Sosial dan Masyarakat',
+            'Ekonomi dan Bisnis',
+        ];
+
+        return view('news.trending', compact('topics', 'region', 'category', 'trendingCategories'));
     }
 
     public function refresh()

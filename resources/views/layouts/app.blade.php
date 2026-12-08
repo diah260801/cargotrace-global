@@ -50,12 +50,52 @@
     <style>
         :root {
             --bg: #0A0F20;
+            --bg-0: #0a0d1c;
+            --bg-1: #1a2140;
+            --bg-2: #0f1630;
             --surface: #121A34;
             --border: #1E294B;
             --ink: #E9EDF8;
             --brand: #9DB0FF;
             --accent: #E3B95F;
             --sea: #12498F;
+            --lavender: #a5b4fc;
+            --gold: #facc15;
+            --teal: #2dd4bf;
+            --rose: #f472b6;
+            --violet: #818cf8;
+            --sky: #38bdf8;
+        }
+
+        .grad-text {
+            color: var(--lavender);
+            background: linear-gradient(90deg, var(--lavender), var(--sky), var(--teal));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .grad-badge-viral {
+            background: var(--gold);
+            background: linear-gradient(90deg, var(--gold), var(--rose));
+            color: #0a0d1c;
+        }
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.28;
+            will-change: transform;
+        }
+        @keyframes auroraFloat1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(60px, 40px) scale(1.12); }
+        }
+        @keyframes auroraFloat2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-50px, -30px) scale(1.08); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .aurora-blob { animation: none !important; }
         }
 
         html.light {
@@ -69,7 +109,8 @@
         }
 
         body {
-            background-color: var(--bg);
+            background-color: var(--bg-0);
+            background-image: linear-gradient(160deg, var(--bg-0), var(--bg-2) 45%, var(--bg-1));
             color: var(--ink);
             font-family: 'IBM Plex Sans', sans-serif;
             min-height: 100vh;
@@ -128,6 +169,16 @@
 </head>
 <body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
 
+    <!-- Aesthetic Animated Background (Fixed, Non-Interactive) -->
+    <div id="animated-bg" data-variant="{{ request()->routeIs('dashboard') ? 'stars' : 'aurora' }}" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
+        @if(!request()->routeIs('dashboard'))
+        <div class="aurora-blob" style="width:420px;height:420px;background:var(--lavender);top:-10%;left:-5%;animation:auroraFloat1 30s ease-in-out infinite;"></div>
+        <div class="aurora-blob" style="width:380px;height:380px;background:var(--teal);bottom:-10%;right:-5%;animation:auroraFloat2 36s ease-in-out infinite;"></div>
+        <div class="aurora-blob" style="width:320px;height:320px;background:var(--rose);top:35%;left:55%;opacity:0.20;animation:auroraFloat1 26s ease-in-out infinite reverse;"></div>
+        @endif
+        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.35' : '0.75' }};"></canvas>
+    </div>
+
     <!-- Top Status & Ticker Bar -->
     <header class="border-b border-theme bg-surface/80 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs sticky top-0 z-40">
         <div class="flex items-center gap-3">
@@ -165,6 +216,11 @@
                 <a href="{{ route('locale.switch', 'en') }}" class="px-2 py-1 {{ app()->getLocale() == 'en' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">EN</a>
                 <a href="{{ route('locale.switch', 'id') }}" class="px-2 py-1 {{ app()->getLocale() == 'id' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">ID</a>
             </div>
+
+            <!-- Animation Toggle -->
+            <button id="btn-anim-toggle" onclick="toggleBgAnimation()" class="px-2 py-1 rounded-md border border-theme text-[11px] font-mono text-gray-300 hover:text-white hover:border-brandBlue transition" title="Toggle Background Animation">
+                Animasi: Nyala
+            </button>
 
             <!-- Theme Toggle -->
             <button onclick="toggleTheme()" class="p-1.5 rounded-md border border-theme text-gray-400 hover:text-accentGold transition" title="Toggle Dark/Light Mode">
@@ -349,6 +405,75 @@
                 document.getElementById('command-palette').classList.add('hidden');
             }
         });
+    </script>
+    <script>
+    (() => {
+        const ANIM_KEY = 'cargotrace_bg_anim';
+        const bgEl = document.getElementById('animated-bg');
+        const btn = document.getElementById('btn-anim-toggle');
+        const canvas = document.getElementById('bg-stars-canvas');
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let animOn = true;
+        try {
+            const saved = localStorage.getItem(ANIM_KEY);
+            if (saved === 'off') animOn = false;
+        } catch (e) {}
+        if (reduceMotion) animOn = false;
+
+        function updateAnimUI() {
+            if (bgEl) bgEl.style.display = animOn ? 'block' : 'none';
+            if (btn) btn.textContent = animOn ? 'Animasi: Nyala' : 'Animasi: Mati';
+        }
+        window.toggleBgAnimation = function () {
+            animOn = !animOn;
+            try { localStorage.setItem(ANIM_KEY, animOn ? 'on' : 'off'); } catch (e) {}
+            updateAnimUI();
+        };
+        updateAnimUI();
+
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let rafId = null;
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const count = w < 640 ? 90 : 150;
+            stars = Array.from({ length: count }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: 0.6 + Math.random() * 1.2,
+                a: Math.random(),
+                da: (0.004 + Math.random() * 0.008) * (Math.random() < 0.5 ? 1 : -1)
+            }));
+        }
+
+        function draw() {
+            if (animOn && !document.hidden) {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                ctx.clearRect(0, 0, w, h);
+                for (const s of stars) {
+                    s.a += s.da;
+                    if (s.a <= 0.1 || s.a >= 0.9) s.da *= -1;
+                    ctx.fillStyle = `rgba(226, 232, 240, ${s.a.toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            rafId = requestAnimationFrame(draw);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        if (!reduceMotion) rafId = requestAnimationFrame(draw);
+    })();
     </script>
     @stack('scripts')
 </body>

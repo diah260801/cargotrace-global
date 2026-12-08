@@ -17,12 +17,16 @@ class NewsService
      * Categories mapped by keyword patterns
      */
     protected const CATEGORY_MAP = [
-        'Tarif Laut' => ['freight rate', 'container rate', 'spot rate', 'wci', 'drewry', 'scfi', 'bunker', 'surcharge'],
-        'Kargo Udara' => ['air cargo', 'air freight', 'iata', 'belly capacity', 'freighter', 'cargo flight', 'aviation'],
-        'Pelabuhan' => ['port congestion', 'terminal', 'berth', 'dwelling time', 'priok', 'belawan', 'rotterdam', 'los angeles', 'strike'],
-        'Risiko Jalur' => ['red sea', 'suez', 'bab-el-mandeb', 'houthi', 'malacca', 'hormuz', 'panama', 'piracy', 'divert', 'chokepoint'],
-        'Regulasi' => ['customs', 'eudr', 'tariff', 'bea cukai', 'deforestation', 'tax', 'fda', 'fta', 'compliance'],
-        'Ekspor Indonesia' => ['kopi', 'batik', 'sawit', 'rempah', 'kakao', 'furnitur', 'ekspor', 'kemendag', 'nle', 'inaportnet'],
+        'Transportasi dan Logistik' => ['freight rate', 'container rate', 'air cargo', 'air freight', 'port congestion', 'red sea', 'suez', 'malacca', 'hormuz', 'panama', 'pelabuhan', 'ekspor', 'kapal', 'logistik', 'kontainer', 'shipping'],
+        'Politik Indonesia' => ['dpr', 'presiden', 'kpk', 'pemilu', 'pilkada', 'menteri', 'istana', 'kementerian', 'parlemen', 'koalisi'],
+        'Politik Dunia' => ['election', 'parliament', 'diplomacy', 'sanctions', 'nato', 'un ', 'summit', 'geopolitik', 'ceasefire', 'white house'],
+        'Artis dan Selebriti' => ['artis', 'selebriti', 'aktor', 'aktris', 'penyanyi', 'konser', 'nikah', 'viral artis', 'sinetron', 'celebrity'],
+        'Entertainment' => ['film', 'movie', 'music', 'festival', 'hollywood', 'k-pop', 'drama', 'netflix', 'cinema', 'album'],
+        'Ekonomi dan Bisnis' => ['ihsg', 'rupiah', 'inflasi', 'bank indonesia', 'saham', 'investasi', 'economy', 'market', 'gdp', 'trade', 'bisnis'],
+        'Teknologi dan AI' => ['ai ', 'artificial intelligence', 'kecerdasan buatan', 'startup', 'cyber', 'chip', 'apple', 'google', 'openai', 'teknologi', 'robot'],
+        'Olahraga' => ['sepak bola', 'timnas', 'liga', 'badminton', 'motogp', 'f1', 'olympic', 'football', 'champions', 'piala'],
+        'Kriminal dan Hukum' => ['polisi', 'polri', 'kejaksaan', 'pengadilan', 'tersangka', 'korupsi', 'kasus', 'hukum', 'crime', 'court'],
+        'Sosial dan Masyarakat' => ['pendidikan', 'kesehatan', 'bansos', 'masyarakat', 'bencana', 'cuaca ekstrem', 'komunitas', 'sosial'],
     ];
 
     /**
@@ -114,7 +118,14 @@ class NewsService
                     }
 
                     $pubDateStr = (string) ($item->pubDate ?? $item->published ?? $item->updated ?? '');
-                    $pubDate = !empty($pubDateStr) ? Carbon::parse($pubDateStr) : now();
+                    $pubDate = null;
+                    if (!empty($pubDateStr)) {
+                        try {
+                            $pubDate = Carbon::parse($pubDateStr)->setTimezone('Asia/Jakarta');
+                        } catch (\Throwable) {
+                            $pubDate = null;
+                        }
+                    }
 
                     NewsItem::updateOrCreate(
                         ['url' => $link],
@@ -325,5 +336,86 @@ class NewsService
     public function getMarketBenchmarks(): array
     {
         return config('cargotrace.market_benchmarks', []);
+    }
+
+    /**
+     * Group articles into trending/viral topics using normalized Jaccard title similarity
+     * and popularity signals (unique media source count + recency decay).
+     */
+    public function getTrendingTopics(?string $region = null, ?string $category = null, int $limit = 15): array
+    {
+        $query = NewsItem::whereNotNull('published_at')->orderBy('published_at', 'desc');
+        if ($region && in_array($region, ['id', 'intl'], true)) {
+            $query->where('region', $region);
+        }
+        if ($category && $category !== 'ALL') {
+            $query->where('category', $category);
+        }
+
+        $articles = $query->take(120)->get();
+        $stopwords = ['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'ini', 'itu', 'the', 'and', 'for', 'with', 'in', 'on', 'of', 'to', 'a', 'is'];
+
+        $tokenize = function (string $title) use ($stopwords): array {
+            $clean = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', mb_strtolower($title));
+            $words = array_filter(explode(' ', $clean), fn ($w) => mb_strlen($w) >= 3 && !in_array($w, $stopwords, true));
+            return array_values(array_unique($words));
+        };
+
+        $clusters = [];
+        foreach ($articles as $article) {
+            $tokens = $tokenize($article->title);
+            if (empty($tokens)) {
+                continue;
+            }
+
+            $matchedIdx = null;
+            foreach ($clusters as $idx => $cluster) {
+                $inter = count(array_intersect($tokens, $cluster['tokens']));
+                $union = count(array_unique(array_merge($tokens, $cluster['tokens'])));
+                $jaccard = $union > 0 ? $inter / $union : 0;
+                if ($jaccard >= 0.35) {
+                    $matchedIdx = $idx;
+                    break;
+                }
+            }
+
+            if ($matchedIdx !== null) {
+                $clusters[$matchedIdx]['articles'][] = $article;
+                $clusters[$matchedIdx]['sources'][$article->source] = true;
+            } else {
+                $clusters[] = [
+                    'headline' => $article->title,
+                    'category' => $article->category,
+                    'region' => $article->region,
+                    'published_at' => $article->published_at,
+                    'tokens' => $tokens,
+                    'sources' => [$article->source => true],
+                    'articles' => [$article],
+                ];
+            }
+        }
+
+        $now = now();
+        $scored = array_map(function (array $c) use ($now) {
+            $uniqueSources = count($c['sources']);
+            $hoursOld = $c['published_at'] ? max(0, $c['published_at']->diffInHours($now)) : 48;
+            $recencyWeight = max(0.2, 6.0 - ($hoursOld * 0.15));
+            $score = round(($uniqueSources * 2.5) + $recencyWeight, 2);
+
+            return [
+                'headline' => $c['headline'],
+                'category' => $c['category'],
+                'region' => $c['region'],
+                'published_at' => $c['published_at'],
+                'source_count' => $uniqueSources,
+                'sources' => array_keys($c['sources']),
+                'score' => $score,
+                'articles' => $c['articles'],
+            ];
+        }, $clusters);
+
+        usort($scored, fn ($a, $b) => $b['score'] <=> $a['score']);
+
+        return array_slice($scored, 0, $limit);
     }
 }

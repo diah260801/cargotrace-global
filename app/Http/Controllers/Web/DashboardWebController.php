@@ -25,16 +25,20 @@ class DashboardWebController extends Controller
         $user = Auth::user();
         $query = Shipment::with(['origin', 'destination', 'carrier', 'customer', 'exceptions']);
 
+        // Strict role filtering: Customer only sees their own shipments
         if ($user && $user->isCustomer()) {
             $query->where('customer_id', $user->id);
         }
 
         $allShipments = $query->get();
 
-        // 4 KPI Cards
+        // Core KPI Statistics (Counted from real DB data)
         $totalShipments = $allShipments->count();
         $inTransitCount = $allShipments->where('status', 'IN_TRANSIT')->count();
-        
+        $deliveredCount = $allShipments->where('status', 'DELIVERED')->count();
+        $pendingCount = $allShipments->whereIn('status', ['CREATED', 'BOOKED'])->count();
+
+        // Open Exceptions (filtered by customer ownership if user is customer)
         $openExceptionsQuery = ShipmentException::with(['shipment.origin', 'shipment.destination', 'shipment.carrier'])
             ->whereIn('status', ['OPEN', 'INVESTIGATING']);
         if ($user && $user->isCustomer()) {
@@ -71,7 +75,7 @@ class DashboardWebController extends Controller
         arsort($destinationCounts);
         $topDestinations = array_slice($destinationCounts, 0, 7, true);
 
-        // Chart 3: Delay Severity breakdown
+        // Chart 3: Delay Severity & Delayed Shipments breakdown
         $delayedShipments = [];
         $severityCounts = ['ON_TIME' => 0, 'LOW' => 0, 'MEDIUM' => 0, 'HIGH' => 0];
 
@@ -84,6 +88,7 @@ class DashboardWebController extends Controller
                 $delayedShipments[] = $s;
             }
         }
+        $delayedCount = count($delayedShipments);
 
         // Chokepoint Maritime Status
         $chokepoints = [
@@ -128,15 +133,19 @@ class DashboardWebController extends Controller
             ],
         ];
 
-        // Recent Live Milestone Events Feed
-        $recentEvents = TrackingEvent::with(['shipment.origin', 'shipment.destination', 'shipment.carrier'])
-            ->orderBy('recorded_at', 'desc')
-            ->take(6)
-            ->get();
+        // Recent Live Milestone Events Feed (Strictly scoped by role to prevent data leakage)
+        $recentEventsQuery = TrackingEvent::with(['shipment.origin', 'shipment.destination', 'shipment.carrier']);
+        if ($user && $user->isCustomer()) {
+            $recentEventsQuery->whereHas('shipment', fn($q) => $q->where('customer_id', $user->id));
+        }
+        $recentEvents = $recentEventsQuery->orderBy('recorded_at', 'desc')->take(6)->get();
 
         return view('dashboard.index', compact(
             'totalShipments',
             'inTransitCount',
+            'deliveredCount',
+            'delayedCount',
+            'pendingCount',
             'activeExceptionsCount',
             'openExceptions',
             'totalCo2Kg',
@@ -148,7 +157,8 @@ class DashboardWebController extends Controller
             'chokepoints',
             'ruleRecommendations',
             'recentEvents',
-            'allShipments'
+            'allShipments',
+            'user'
         ));
     }
 }

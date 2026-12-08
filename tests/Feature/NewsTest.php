@@ -38,11 +38,8 @@ XML;
 
         // Fake all HTTP requests
         Http::fake([
-            'https://www.antaranews.com/*' => Http::response($mockRss, 200),
-            'https://www.cnbcindonesia.com/*' => Http::response('', 500),
-            'https://feeds.bbci.co.uk/*' => Http::response('', 500),
-            'https://www.freightwaves.com/*' => Http::response('', 500),
-            'https://www.supplychaindive.com/*' => Http::response('', 500), // Failing feed does not break others
+            'https://www.antaranews.com/rss/ekonomi.xml' => Http::response($mockRss, 200),
+            '*' => Http::response('', 500),
         ]);
 
         $service = app(NewsService::class);
@@ -58,5 +55,36 @@ XML;
         $this->assertDatabaseMissing('news_items', [
             'url' => 'https://example.com/news/football-match',
         ]);
+    }
+
+    public function test_trending_now_page_loads_and_clusters_topics(): void
+    {
+        $user = \App\Models\User::factory()->create();
+
+        NewsItem::create([
+            'url' => 'https://example.com/1',
+            'title' => 'Ekspor Kopi Gayo Meningkat Pesat di Pasar Eropa',
+            'source' => 'Antara Ekonomi',
+            'region' => 'id',
+            'category' => 'Ekonomi dan Bisnis',
+            'summary' => 'Ekspor kopi meningkat.',
+            'published_at' => now(),
+        ]);
+
+        NewsItem::create([
+            'url' => 'https://example.com/2',
+            'title' => 'Ekspor Kopi Gayo Meningkat di Pasar Eropa Tahun Ini',
+            'source' => 'CNBC Indonesia',
+            'region' => 'id',
+            'category' => 'Ekonomi dan Bisnis',
+            'summary' => 'Permintaan kopi Eropa naik.',
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get('/news/trending')
+            ->assertStatus(200)
+            ->assertSee('Trending Now')
+            ->assertSee('2 Sumber Media');
     }
 }

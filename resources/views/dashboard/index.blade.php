@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Executive Mission Control & Fleet Radar')
+@section('title', $user && $user->isCustomer() ? 'Portal Konsinyasi Eksportir' : 'Executive Mission Control & Fleet Radar')
 
 @section('content')
 <div class="space-y-6">
@@ -9,20 +9,41 @@
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-theme pb-4">
         <div>
             <div class="flex items-center gap-2 flex-wrap">
+                @if($user && $user->isCustomer())
+                <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow">
+                    📦 PORTAL MITRA EKSPORTIR
+                </span>
+                <span class="text-xs text-gray-400 font-mono">{{ $user->company_name ?? 'Pelanggan Terdaftar' }} &bull; Akun ID #{{ $user->id }}</span>
+                @else
                 <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-accentGold text-darkBg shadow">
                     🛰️ MISSION CONTROL COCKPIT
                 </span>
                 <span class="text-xs text-gray-400 font-mono">Ekspor Indonesia Global Visibility &bull; Global Fleet Telemetry 24/7</span>
+                @endif
             </div>
+
             <h1 class="text-2xl lg:text-3xl font-bold heading-font text-white mt-1 flex flex-wrap items-center gap-3">
+                @if($user && $user->isCustomer())
+                <span>Selamat Datang, {{ $user->name }}</span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    {{ $totalShipments }} Konsinyasi Anda ({{ $inTransitCount }} Dalam Perjalanan)
+                </span>
+                @else
                 <span>CargoTrace Global Mission Control</span>
                 <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                     {{ $totalShipments }} Active Consignments ({{ $inTransitCount }} Berlayar/Terbang)
                 </span>
+                @endif
             </h1>
+
             <p class="text-xs text-gray-400 mt-1">
-                Pusat visualisasi komando: Peta telemetri armada ekspor, radar 5 selat strategis, jam dunia, analitik Chart.js, dan triage insiden.
+                @if($user && $user->isCustomer())
+                Pantau status pengiriman barang ekspor Anda ke pelabuhan dunia secara transparan, unduh dokumen pabean resmi, dan periksa estimasi waktu tiba (ETA).
+                @else
+                Pusat visualisasi komando: Peta telemetri armada ekspor, radar 5 selat strategis, jam dunia, analitik Chart.js, dan triage insiden operasional.
+                @endif
             </p>
         </div>
 
@@ -41,15 +62,15 @@
             </a>
 
             <!-- Export CSV -->
-            <button onclick="exportShipmentsToCSV()" class="px-3 py-2 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white font-mono flex items-center gap-1.5 transition">
+            <button onclick="exportShipmentsToCSV()" class="px-3 py-2 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white font-mono flex items-center gap-1.5 transition" title="Unduh data konsinyasi ke format CSV">
                 <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <span>CSV</span>
+                <span>Ekspor CSV</span>
             </button>
 
             <!-- Book Export -->
             <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span>Book Export</span>
+                <span>Buat Pengiriman Baru</span>
             </a>
         </div>
     </div>
@@ -112,6 +133,210 @@
             @endforeach
         </div>
     </div>
+
+    <!-- ========================================================================= -->
+    <!-- 5 CORE KPI HERO STAT CARDS (REAL DATABASE COMPUTATION)                    -->
+    <!-- ========================================================================= -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <!-- Card 1: Total Shipments -->
+        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
+            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
+                <span>Total Konsinyasi</span>
+                <span class="p-1.5 rounded-lg bg-brandBlue/15 text-brandBlue">📦</span>
+            </div>
+            <div class="mt-2 text-3xl font-bold font-mono text-white flex items-baseline gap-1">
+                <span class="count-up" data-target="{{ $totalShipments }}">{{ $totalShipments }}</span>
+                <span class="text-xs font-normal text-gray-400">lot</span>
+            </div>
+            <div class="mt-1 text-xs text-gray-400 truncate">
+                <span class="text-emerald-400 font-medium">100% Tercatat Resmi</span>
+            </div>
+        </div>
+
+        <!-- Card 2: In-Transit -->
+        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
+            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
+                <span>Dalam Perjalanan</span>
+                <span class="p-1.5 rounded-lg bg-sky-500/15 text-sky-400">🌊</span>
+            </div>
+            <div class="mt-2 text-3xl font-bold font-mono text-sky-300 flex items-baseline gap-1">
+                <span class="count-up" data-target="{{ $inTransitCount }}">{{ $inTransitCount }}</span>
+                <span class="text-xs font-normal text-gray-400">armada</span>
+            </div>
+            <div class="mt-1 text-xs text-gray-400 truncate">
+                Laut & udara sedang bergerak
+            </div>
+        </div>
+
+        <!-- Card 3: Delivered -->
+        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
+            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
+                <span>Berhasil Tiba</span>
+                <span class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">✅</span>
+            </div>
+            <div class="mt-2 text-3xl font-bold font-mono text-emerald-300 flex items-baseline gap-1">
+                <span class="count-up" data-target="{{ $deliveredCount }}">{{ $deliveredCount }}</span>
+                <span class="text-xs font-normal text-gray-400">selesai</span>
+            </div>
+            <div class="mt-1 text-xs text-gray-400 truncate">
+                Tuntas dibongkar di tujuan
+            </div>
+        </div>
+
+        <!-- Card 4: Delayed / Exceptions -->
+        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
+            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
+                <span>Terlambat / Kendala</span>
+                <span class="p-1.5 rounded-lg bg-rose-500/15 text-rose-400">⚠️</span>
+            </div>
+            <div class="mt-2 text-3xl font-bold font-mono text-rose-300 flex items-baseline gap-1">
+                <span class="count-up" data-target="{{ $delayedCount }}">{{ $delayedCount }}</span>
+                <span class="text-xs font-normal text-rose-400">perlu atensi</span>
+            </div>
+            <div class="mt-1 text-xs text-gray-400 truncate">
+                {{ $activeExceptionsCount }} exception aktif
+            </div>
+        </div>
+
+        <!-- Card 5: Pending / Booked -->
+        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
+            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
+                <span>Menunggu Pemuatan</span>
+                <span class="p-1.5 rounded-lg bg-indigo-500/15 text-indigo-400">📋</span>
+            </div>
+            <div class="mt-2 text-3xl font-bold font-mono text-indigo-300 flex items-baseline gap-1">
+                <span class="count-up" data-target="{{ $pendingCount }}">{{ $pendingCount }}</span>
+                <span class="text-xs font-normal text-gray-400">lot</span>
+            </div>
+            <div class="mt-1 text-xs text-gray-400 truncate">
+                Tahap verifikasi & stuffing
+            </div>
+        </div>
+    </div>
+
+    <!-- Green Logistics ESG Metric Banner -->
+    <div class="bg-surface/80 border border-theme rounded-2xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg shrink-0">
+                🌱
+            </span>
+            <div>
+                <span class="font-bold text-white flex items-center gap-2">
+                    <span>Estimasi Jejak Karbon ESG Ekspor: <strong class="text-emerald-400 font-mono">{{ number_format($totalCo2Kg / 1000, 1) }} Ton CO2e</strong></span>
+                    <span class="px-2 py-0.2 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Grade A (Maritime Efficiency)</span>
+                </span>
+                <p class="text-[11px] text-gray-400">
+                    Dihitung berdasarkan koefisien standar IMO (16g CO2/ton.km untuk kapal laut vs 500g CO2/ton.km untuk pesawat udara).
+                </p>
+            </div>
+        </div>
+        <a href="{{ route('calculator.index') }}" class="px-3 py-1.5 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-mono text-[11px] shrink-0 text-center transition">
+            Hitung Simulasi Emisi &rarr;
+        </a>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- CUSTOMER ROLE: EXCLUSIVE CONSIGNMENT & DOCUMENT QUICK ACCESS BAR          -->
+    <!-- ========================================================================= -->
+    @if($user && $user->isCustomer())
+    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-3">
+            <div>
+                <h3 class="text-base font-bold text-white heading-font flex items-center gap-2">
+                    <span>📑 Dokumen Ekspor & Konsinyasi Aktif Anda</span>
+                    <span class="px-2.5 py-0.5 rounded text-[10px] font-mono bg-brandBlue/20 text-brandBlue font-bold border border-brandBlue/30">
+                        {{ $allShipments->count() }} Terdaftar
+                    </span>
+                </h3>
+                <p class="text-xs text-gray-400 mt-0.5">
+                    Akses instan cetak dokumen ekspor resmi untuk pengurusan pabean dan perbankan (L/C).
+                </p>
+            </div>
+            <a href="{{ route('shipments.index') }}" class="text-xs font-mono text-brandBlue hover:underline flex items-center gap-1">
+                <span>Lihat Semua Konsinyasi</span>
+                <span>&rarr;</span>
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-gray-400 font-mono uppercase bg-darkBg/60 border-b border-theme text-[11px]">
+                    <tr>
+                        <th class="p-3">No. Referensi</th>
+                        <th class="p-3">Komoditas & Rute</th>
+                        <th class="p-3">Carrier / Moda</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3">Dokumen Siap Cetak</th>
+                        <th class="p-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme/60 text-gray-200">
+                    @forelse($allShipments->take(5) as $s)
+                    @php
+                        $statusBadge = match($s->status) {
+                            'CREATED' => 'bg-slate-500/20 text-slate-300 border-slate-500/40',
+                            'BOOKED' => 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                            'PICKED_UP' => 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+                            'IN_TRANSIT' => 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                            'DELIVERED' => 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                            default => 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+                        };
+                    @endphp
+                    <tr class="hover:bg-darkBg/30 transition">
+                        <td class="p-3 font-mono font-bold text-brandBlue">
+                            <a href="{{ route('shipments.show', $s->id) }}" class="hover:underline">
+                                {{ $s->reference }}
+                            </a>
+                        </td>
+                        <td class="p-3">
+                            <div class="font-medium text-white">{{ $s->cargo_type }}</div>
+                            <div class="text-[10px] text-gray-400">
+                                {{ $s->origin?->city }} &rarr; {{ $s->destination?->city }} ({{ $s->destination?->country_name }})
+                            </div>
+                        </td>
+                        <td class="p-3 font-mono text-[11px]">
+                            <span>{{ $s->carrier?->mode === 'AIR' ? '✈️' : '🚢' }}</span>
+                            <span>{{ $s->carrier?->name }}</span>
+                        </td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono border font-bold {{ $statusBadge }}">
+                                {{ $s->status }}
+                            </span>
+                        </td>
+                        <td class="p-3">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <a href="{{ route('documents.invoice', $s->id) }}" target="_blank" class="px-2 py-1 rounded bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white text-[10px] font-mono" title="Commercial Invoice">
+                                    📄 Invoice
+                                </a>
+                                <a href="{{ route('documents.packing-list', $s->id) }}" target="_blank" class="px-2 py-1 rounded bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white text-[10px] font-mono" title="Packing List">
+                                    📦 Packing List
+                                </a>
+                                <a href="{{ route('documents.bill-of-lading', $s->id) }}" target="_blank" class="px-2 py-1 rounded bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white text-[10px] font-mono" title="Bill of Lading / AWB">
+                                    📑 B/L
+                                </a>
+                                <a href="{{ route('documents.customs-checklist', $s->id) }}" target="_blank" class="px-2 py-1 rounded bg-darkBg border border-theme hover:border-brandBlue text-accentGold text-[10px] font-mono" title="Checklist Bea Cukai">
+                                    📋 BC 3.0
+                                </a>
+                            </div>
+                        </td>
+                        <td class="p-3 text-right">
+                            <a href="{{ route('shipments.show', $s->id) }}" class="px-2.5 py-1 rounded bg-brandBlue/15 text-brandBlue hover:bg-brandBlue/25 font-bold font-mono text-[11px] transition">
+                                Detail &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="6" class="p-6 text-center text-gray-400 text-xs">
+                            Anda belum memiliki konsinyasi ekspor aktif. Klik tombol "Buat Pengiriman Baru" di atas untuk mendaftarkan ekspor Anda.
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
 
     <!-- ========================================================================= -->
     <!-- HERO FEATURE: EMBEDDED LIVE FLEET TELEMETRY & WORLD CORRIDOR RADAR MAP   -->
@@ -197,70 +422,6 @@
         </div>
     </div>
 
-    <!-- 4 Animated KPI Hero Stat Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Card 1: Total Shipments -->
-        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
-            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
-                <span>{{ __('ui.total_shipments') }}</span>
-                <span class="p-1.5 rounded-lg bg-brandBlue/15 text-brandBlue">🚢</span>
-            </div>
-            <div class="mt-2 text-3xl font-bold font-mono text-white flex items-baseline gap-1">
-                <span class="count-up" data-target="{{ $totalShipments }}">{{ $totalShipments }}</span>
-                <span class="text-xs font-normal text-gray-400">consignments</span>
-            </div>
-            <div class="mt-1 text-xs text-gray-400 flex items-center gap-1">
-                <span class="text-emerald-400 font-medium">100% Ekspor Indonesia</span>
-                <span>(Priok, Belawan, Surabaya)</span>
-            </div>
-        </div>
-
-        <!-- Card 2: In Transit -->
-        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
-            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
-                <span>{{ __('ui.in_transit') }}</span>
-                <span class="p-1.5 rounded-lg bg-sky-500/15 text-sky-400">🌊</span>
-            </div>
-            <div class="mt-2 text-3xl font-bold font-mono text-sky-300 flex items-baseline gap-1">
-                <span class="count-up" data-target="{{ $inTransitCount }}">{{ $inTransitCount }}</span>
-                <span class="text-xs font-normal text-gray-400">vessels & flights</span>
-            </div>
-            <div class="mt-1 text-xs text-gray-400">
-                Koridor laut & udara aktif bergerak
-            </div>
-        </div>
-
-        <!-- Card 3: Exceptions Open -->
-        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
-            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
-                <span>{{ __('ui.exceptions_open') }}</span>
-                <span class="p-1.5 rounded-lg bg-rose-500/15 text-rose-400">⚠️</span>
-            </div>
-            <div class="mt-2 text-3xl font-bold font-mono text-rose-300 flex items-baseline gap-1">
-                <span class="count-up" data-target="{{ $activeExceptionsCount }}">{{ $activeExceptionsCount }}</span>
-                <span class="text-xs font-normal text-rose-400">active alerts</span>
-            </div>
-            <div class="mt-1 text-xs text-gray-400">
-                Pabean, cuaca & keterlambatan
-            </div>
-        </div>
-
-        <!-- Card 4: ESG Carbon Footprint Metric -->
-        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
-            <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
-                <span>{{ __('ui.co2_saved') }}</span>
-                <span class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">🌱</span>
-            </div>
-            <div class="mt-2 text-3xl font-bold font-mono text-emerald-300 flex items-baseline gap-1">
-                <span>{{ number_format($totalCo2Kg / 1000, 1) }}</span>
-                <span class="text-xs font-normal text-gray-400">tons CO2e</span>
-            </div>
-            <div class="mt-1 text-xs text-gray-400">
-                Green Logistics Rating: <span class="text-emerald-400 font-bold">Grade A (Maritime Efficiency)</span>
-            </div>
-        </div>
-    </div>
-
     <!-- 4 Chart.js Visualizers Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- Chart 1: Status Distribution -->
@@ -336,7 +497,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             @forelse($openExceptions as $exc)
             @php
-                $rec = $ruleRecommendations[$exc->exception_type] ?? [
+                $rec = $ruleRecommendations[$exc->type] ?? [
                     'action' => 'Inspeksi Dokumen & Koordinasi Carrier',
                     'steps' => 'Hubungi operator kapal untuk konfirmasi status kargo.',
                     'priority' => 'HIGH'
@@ -356,7 +517,7 @@
 
                     <div class="text-xs font-bold text-white flex items-center gap-1.5">
                         <span class="text-rose-400">⚠️</span>
-                        <span>{{ str_replace('_', ' ', $exc->exception_type) }}</span>
+                        <span>{{ str_replace('_', ' ', $exc->type) }}</span>
                     </div>
 
                     <p class="text-xs text-gray-300 leading-relaxed">

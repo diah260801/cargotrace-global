@@ -63,14 +63,18 @@
   .leaflet-tooltip:before{display:none}
   .leaflet-popup-content-wrapper{background:var(--surface);color:var(--ink);border-radius:12px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .leaflet-popup-tip{background:var(--surface)}
-  @media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:45vh 1fr}#side{order:2;border-right:0;border-top:1px solid var(--line)}#wrap{order:1}#profile{width:calc(100% - 24px);left:12px;right:12px}}
+  #legend{position:absolute;z-index:500;right:12px;bottom:28px;background:rgba(18,26,52,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11px;display:flex;flex-direction:column;gap:5px;backdrop-filter:blur(6px)}
+  #legend .leg-row{display:flex;align-items:center;gap:7px}
+  #legend img{width:16px;height:16px}
+  #tile-alert{position:absolute;z-index:700;left:50%;bottom:24px;transform:translateX(-50%);background:#7f1d1d;color:#fecaca;border:1px solid #f87171;padding:6px 14px;border-radius:99px;font-size:12px;display:none}
+  @media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:45vh 1fr}#side{order:2;border-right:0;border-top:1px solid var(--line)}#wrap{order:1}#profile{width:calc(100% - 24px);left:12px;right:12px}#legend{display:none}}
 </style>
 </head>
 <body>
 <aside id="side">
   <div class="brand">
     <a href="/">Cargo<b>Trace</b> Global</a>
-    <span class="live">LIVE PELACAKAN</span>
+    <span class="live" title="Posisi dihitung dari jadwal berangkat dan ETA">SIMULASI JADWAL</span>
   </div>
   <div id="searchbox">
     <input id="q" type="search" placeholder="Cari negara (Belanda, Jepang, Jerman, Brazil...)" autocomplete="off" aria-label="Cari negara">
@@ -88,12 +92,22 @@
 <div id="wrap">
   <div id="map"></div>
   <div id="quick">
-    <button id="bWorld">Seluruh dunia</button>
-    <button id="bId">Indonesia</button>
-    <button id="bFollow">Ikuti kapal</button>
-    <button id="bWx">Cuaca</button>
+    <button id="bWorld" type="button">Seluruh dunia</button>
+    <button id="bId" type="button">Indonesia</button>
+    <button id="bSel" type="button">Ke Shipment Terpilih</button>
+    <button id="bFollow" type="button">Ikuti kapal</button>
+    <button id="bWx" type="button">Cuaca</button>
     <a href="/map" title="Buka Proyeksi Globe 3D MapLibre">Mode 3D Globe</a>
   </div>
+  <div id="legend" aria-label="Legenda Peta">
+    <div style="font-weight:700;color:var(--accent);margin-bottom:2px">Legenda Peta</div>
+    <div class="leg-row"><img src="/assets/icons/ship.svg" alt="Kapal"> Kapal Laut (Simulasi)</div>
+    <div class="leg-row"><img src="/assets/icons/plane.svg" alt="Pesawat"> Pesawat Kargo (Simulasi)</div>
+    <div class="leg-row"><img src="/assets/icons/port.svg" alt="Pelabuhan"> Pelabuhan Asal / Transit</div>
+    <div class="leg-row"><span style="width:16px;height:3px;background:#E3B95F;display:inline-block"></span> Rute Ditempuh</div>
+    <div class="leg-row"><span style="width:16px;height:0;border-top:2px dashed #7FD0FF;display:inline-block"></span> Sisa Rute Udara</div>
+  </div>
+  <div id="tile-alert" role="status">Sebagian tile peta gagal dimuat. Coba ganti layer di pojok kanan atas.</div>
   <aside id="profile" hidden></aside>
 </div>
 
@@ -346,6 +360,10 @@ const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}
   maxZoom: 19,
   attribution: '&copy; OpenStreetMap &copy; CARTO'
 });
+const terrain = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+  maxZoom: 17,
+  attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap'
+});
 const sea = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
   maxZoom: 18,
   attribution: 'Marine marks &copy; OpenSeaMap contributors'
@@ -354,8 +372,19 @@ const sea = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', 
 esriImg.addTo(map);
 esriLbl.addTo(map);
 
+[esriImg, osm, dark, terrain].forEach(layer => {
+  layer.on('tileerror', () => {
+    const alertEl = document.getElementById('tile-alert');
+    if (alertEl) alertEl.style.display = 'block';
+  });
+  layer.on('load', () => {
+    const alertEl = document.getElementById('tile-alert');
+    if (alertEl) alertEl.style.display = 'none';
+  });
+});
+
 L.control.layers(
-  {'Satelit (Esri)': esriImg, 'Peta Jalan (OSM)': osm, 'Gelap (Carto)': dark},
+  {'Satelit (Esri)': esriImg, 'Street (OSM)': osm, 'Terrain (Topo)': terrain, 'Dark (CARTO)': dark},
   {'Nama Negara & Kota': esriLbl, 'Rambu Laut (OpenSeaMap)': sea},
   {position: 'topright', collapsed: true}
 ).addTo(map);
@@ -373,6 +402,9 @@ map.whenReady(()=>{
   map.invalidateSize();
   fitWorld();
 });
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('wrap'));
+}
 addEventListener('resize',()=>{ map.invalidateSize(); });
 
 /* ============ TITIK PELABUHAN & CUACA OPEN-METEO ============ */
@@ -743,12 +775,22 @@ document.getElementById('chips').addEventListener('click', e => {
     const show = state.filter === 'ALL' || s.mode === state.filter;
     [s.marker, s.layerDone, s.layerRest].forEach(l => show ? l.addTo(map) : map.removeLayer(l));
   });
-  renderList(false);
+  document.getElementById('bSel').onclick = () => {
+  const target = state.items.find(x => x.ref === state.sel) || state.items[0];
+  if (target) select(target.ref, true);
+};
+
+renderList(false);
 });
 
 map.on('zoomend', () => {
   document.getElementById('map').classList.toggle('show-pct', map.getZoom() >= 5 || wxOn);
 });
+
+document.getElementById('bSel').onclick = () => {
+  const target = state.items.find(x => x.ref === state.sel) || state.items[0];
+  if (target) select(target.ref, true);
+};
 
 renderList(false);
 updateAll();

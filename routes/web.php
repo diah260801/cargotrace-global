@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
 
     // Maritime & Trade News
     Route::get('/news', [NewsWebController::class, 'index'])->name('news.index');
+    Route::get('/news/trending', [NewsWebController::class, 'trending'])->name('news.trending');
     Route::post('/news/refresh', [NewsWebController::class, 'refresh'])->name('news.refresh');
     Route::get('/news/poll', [NewsWebController::class, 'pollLatest'])->name('news.poll');
 

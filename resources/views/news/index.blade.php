@@ -37,12 +37,18 @@
                 @endif
             </form>
 
+            <!-- Trending Now Link -->
+            <a href="{{ route('news.trending') }}" class="px-3.5 py-2 rounded-lg grad-badge-viral text-xs font-mono font-bold flex items-center gap-1.5 shadow hover:brightness-110 transition">
+                <span>🔥</span>
+                <span>Trending Now</span>
+            </a>
+
             <!-- Sync Button -->
             <form action="{{ route('news.refresh') }}" method="POST">
                 @csrf
                 <button type="submit" class="px-3.5 py-2 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-200 hover:text-white text-xs font-mono flex items-center gap-2 shadow transition">
                     <svg class="w-3.5 h-3.5 text-accentGold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                    <span>Sinkronisasi RSS</span>
+                    <span>Refresh News</span>
                 </button>
             </form>
         </div>
