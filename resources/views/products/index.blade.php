@@ -52,10 +52,15 @@
         <div class="bg-surface border border-theme rounded-2xl overflow-hidden flex flex-col justify-between hover:border-brandBlue/60 transition shadow-lg">
             <div>
                 <div class="h-44 bg-darkBg relative overflow-hidden">
-                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="w-full h-full object-cover" onerror="this.src='{{ asset('assets/images/products/kopi-gayo-bubuk.svg') }}'">
+                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" loading="lazy" class="w-full h-full object-cover" onerror="this.src='{{ asset('assets/images/products/kopi-gayo-bubuk.svg') }}'">
                     <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-darkBg/90 text-accentGold border border-accentGold/30">
                         {{ $product->category?->name }}
                     </span>
+                    @if($product->is_quote_only)
+                    <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/90 text-slate-950">
+                        Penawaran Ekspor
+                    </span>
+                    @endif
                 </div>
                 <div class="p-4 space-y-2">
                     <div class="flex items-center justify-between text-[11px] font-mono text-gray-400">
@@ -68,9 +73,19 @@
                         <a href="{{ route('products.show', $product) }}" class="hover:text-brandBlue transition">{{ $product->name }}</a>
                     </h2>
                     <p class="text-xs text-gray-400 line-clamp-2">{{ $product->description }}</p>
+                    <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>MOQ: <strong class="text-slate-200">{{ $product->moq ?? 1 }} {{ $product->unit }}</strong></span>
+                        @if($product->weight_kg)
+                        <span>{{ number_format($product->weight_kg, 2) }} kg/{{ $product->unit }}</span>
+                        @endif
+                    </div>
                     <div class="text-base font-bold font-mono text-accentGold pt-1">
-                        Rp {{ number_format($product->price, 0, ',', '.') }}
-                        <span class="text-[11px] text-gray-400 font-normal">/ {{ $product->unit }}</span>
+                        @if($product->is_quote_only)
+                            <span class="text-sm text-cyan-300">Harga Sesuai Penawaran (RFQ)</span>
+                        @else
+                            {{ $product->currency ?? 'IDR' }} {{ number_format($product->price, 0, ',', '.') }}
+                            <span class="text-[11px] text-gray-400 font-normal">/ {{ $product->unit }}</span>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -79,7 +94,7 @@
                 <a href="{{ route('products.show', $product) }}" class="px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-gray-200 hover:border-brandBlue transition">
                     Detail
                 </a>
-                @if($product->stock > 0)
+                @if($product->stock > 0 && !$product->is_quote_only)
                 <form method="POST" action="{{ route('cart.add', $product) }}" class="flex-1">
                     @csrf
                     <input type="hidden" name="quantity" value="1">
@@ -87,6 +102,10 @@
                         + Keranjang
                     </button>
                 </form>
+                @elseif($product->stock > 0 && $product->is_quote_only)
+                <a href="{{ route('products.show', $product) }}#rfq-form" class="flex-1 text-center py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs hover:brightness-110 transition">
+                    Minta Penawaran
+                </a>
                 @else
                 <span class="flex-1 py-2 rounded-lg bg-slate-700/40 text-gray-400 text-xs text-center">Habis</span>
                 @endif

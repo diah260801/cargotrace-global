@@ -118,4 +118,129 @@ class CommerceAndAccessTest extends TestCase
         $this->assertSame('PAID', $order->fresh()->status);
         $this->assertSame('VERIFIED', $order->payment->fresh()->status);
     }
+
+    public function test_landing_hero_and_public_catalog_render_properly(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('CargoTrace — Ekspor Nusantara ke Pasar Dunia')
+            ->assertSee('Ekspor Nusantara')
+            ->assertSee('Jelajahi Produk')
+            ->assertSee('Lacak Pengiriman')
+            ->assertSee('vanta.net.min.js')
+            ->assertSee('rough-notation')
+            ->assertSee('lottie.min.js');
+
+        $this->get('/products')
+            ->assertStatus(200)
+            ->assertSee('Set Keranjang & Dekorasi Anyaman Rotan Cirebon');
+    }
+
+    public function test_end_to_end_rfq_quote_payment_and_shipment_linking(): void
+    {
+        $this->seed(\Database\Seeders\CargoTraceSeeder::class);
+        $this->seed(ProductSeeder::class);
+
+        $customer = User::factory()->create(['role' => 'customer']);
+        $operator = User::factory()->create(['role' => 'operator']);
+        $product = Product::where('sku', 'CT-PROD-009')->firstOrFail();
+        $initialStock = $product->stock;
+
+        // 1. Customer submits RFQ respecting MOQ
+        $this->actingAs($customer)
+            ->post('/orders/quote', [
+                'product_id' => $product->id,
+                'quantity' => $product->moq,
+                'destination_country' => 'Japan',
+                'transport_mode' => 'SEA',
+                'incoterms' => 'FOB',
+                'recipient_name' => 'Tanaka Trading Co.',
+                'recipient_phone' => '+81-3-5555-1234',
+                'shipping_address' => 'Port of Tokyo, Koto City',
+            ])
+            ->assertRedirect();
+
+        $order = Order::where('user_id', $customer->id)->firstOrFail();
+        $this->assertSame('MENUNGGU_PENAWARAN', $order->status);
+        $this->assertSame($initialStock, $product->fresh()->stock);
+
+        // 2. Operator sends official quote
+        $this->actingAs($operator)
+            ->post("/operator/orders/{$order->id}/send-quote", [
+                'quoted_shipping_fee' => 500000,
+                'quote_notes' => 'FOB Tanjung Priok ke Tokyo',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('MENUNGGU_PERSETUJUAN_CUSTOMER', $order->fresh()->status);
+
+        // 3. Customer approves quote (stock decrements & payment created)
+        $this->actingAs($customer)
+            ->post("/orders/{$order->id}/respond-quote", ['decision' => 'APPROVE'])
+            ->assertRedirect();
+
+        $this->assertSame('MENUNGGU_PEMBAYARAN', $order->fresh()->status);
+        $this->assertSame($initialStock - $product->moq, $product->fresh()->stock);
+
+        // 4. Customer submits payment confirmation & Operator verifies
+        $this->actingAs($customer)
+            ->post("/orders/{$order->id}/confirm-payment", ['reference_code' => 'TRF-JPN-8899'])
+            ->assertRedirect();
+
+        $this->actingAs($operator)
+            ->post("/operator/orders/{$order->id}/verify-payment", ['action' => 'VERIFY'])
+            ->assertRedirect();
+
+        // 5. Operator creates & links real Shipment
+        $origin = \App\Models\Location::where('is_origin', true)->firstOrFail();
+        $dest = \App\Models\Location::where('is_origin', false)->firstOrFail();
+        $carrier = \App\Models\Carrier::firstOrFail();
+
+        $this->actingAs($operator)
+            ->post("/operator/orders/{$order->id}/create-shipment", [
+                'origin_id' => $origin->id,
+                'destination_id' => $dest->id,
+                'carrier_id' => $carrier->id,
+                'expected_departure' => now()->addDay()->format('Y-m-d'),
+                'expected_arrival' => now()->addDays(12)->format('Y-m-d'),
+            ])
+            ->assertRedirect();
+
+        $order->refresh();
+        $this->assertNotNull($order->shipment_id);
+        $this->assertSame('SIAP_DIKIRIM', $order->status);
+
+        $this->actingAs($customer)
+            ->get("/orders/{$order->id}")
+            ->assertStatus(200)
+            ->assertSee($order->shipment->reference);
+    }
+
+    public function test_admin_user_management_enforces_server_role_protection(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $operator = User::factory()->create(['role' => 'operator']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($customer)->get('/admin/users')->assertStatus(403);
+        $this->actingAs($operator)->get('/admin/users')->assertStatus(403);
+
+        $this->actingAs($admin)
+            ->get('/admin/users')
+            ->assertStatus(200)
+            ->assertSee($operator->email);
+
+        $this->actingAs($admin)
+            ->post('/admin/users', [
+                'name' => 'Operator Baru',
+                'email' => 'opbaru@cargotrace.test',
+                'password' => 'password123',
+                'role' => 'operator',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'opbaru@cargotrace.test', 'role' => 'operator']);
+    }
 }

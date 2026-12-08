@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\AdminUserController;
 use App\Http\Controllers\Web\AuthWebController;
 use App\Http\Controllers\Web\CalculatorWebController;
 use App\Http\Controllers\Web\DashboardWebController;
@@ -49,9 +50,11 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/track', [PublicTrackWebController::class, 'search'])->name('public.search');
 });
 
-// Public Landing Page
+// Public Landing Page & Export Product Catalog Preview
 Route::get('/', [\App\Http\Controllers\Web\LandingWebController::class, 'index'])->name('home');
 Route::get('/landing', [\App\Http\Controllers\Web\LandingWebController::class, 'index'])->name('landing');
+Route::get('/products', [ProductWebController::class, 'index'])->name('products.index');
+Route::get('/products/{product}', [ProductWebController::class, 'show'])->name('products.show');
 
 // Authenticated Application Routes
 Route::middleware('auth')->group(function () {
@@ -80,10 +83,6 @@ Route::middleware('auth')->group(function () {
     // Global Freight & Incoterms Calculator
     Route::get('/calculator', [CalculatorWebController::class, 'index'])->name('calculator.index');
 
-    // Indonesian Export Product Catalog, Cart & Orders
-    Route::get('/products', [ProductWebController::class, 'index'])->name('products.index');
-    Route::get('/products/{product}', [ProductWebController::class, 'show'])->name('products.show');
-
     Route::get('/cart', [CartWebController::class, 'index'])->name('cart.index');
     Route::post('/cart/add/{product}', [CartWebController::class, 'add'])->name('cart.add');
     Route::patch('/cart/items/{cartItem}', [CartWebController::class, 'update'])->name('cart.update');
@@ -91,7 +90,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/orders', [OrderWebController::class, 'index'])->name('orders.index');
     Route::post('/checkout', [OrderWebController::class, 'checkout'])->name('checkout.store');
+    Route::post('/orders/quote', [OrderWebController::class, 'requestQuote'])->name('orders.quote');
     Route::get('/orders/{order}', [OrderWebController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/respond-quote', [OrderWebController::class, 'respondQuote'])->name('orders.respond-quote');
     Route::post('/orders/{order}/confirm-payment', [OrderWebController::class, 'confirmPayment'])->name('orders.confirm-payment');
 
     // Operator Commerce Management
@@ -102,7 +103,16 @@ Route::middleware('auth')->group(function () {
         Route::delete('/products/{product}', [OperatorProductController::class, 'destroy'])->name('products.destroy');
 
         Route::get('/orders', [OperatorOrderController::class, 'index'])->name('orders.index');
+        Route::post('/orders/{order}/send-quote', [OperatorOrderController::class, 'sendQuote'])->name('orders.send-quote');
         Route::post('/orders/{order}/verify-payment', [OperatorOrderController::class, 'verifyPayment'])->name('orders.verify-payment');
         Route::patch('/orders/{order}/status', [OperatorOrderController::class, 'updateStatus'])->name('orders.status');
+        Route::post('/orders/{order}/create-shipment', [OperatorOrderController::class, 'createShipment'])->name('orders.create-shipment');
+    });
+
+    // Admin User & Role Management
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+        Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
     });
 });

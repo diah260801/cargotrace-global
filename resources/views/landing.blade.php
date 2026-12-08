@@ -96,7 +96,9 @@
             </a>
 
             <nav class="hidden md:flex items-center gap-6 text-sm">
+                <a href="{{ route('products.index') }}" class="muted-theme hover:underline">Katalog Produk</a>
                 <a href="{{ route('public.search') }}" class="muted-theme hover:underline" data-i18n="nav_track">Lacak Kiriman</a>
+                <a href="#fitur-utama" class="muted-theme hover:underline">Fitur</a>
                 <a href="#pricing" class="muted-theme hover:underline" data-i18n="nav_pricing">Harga</a>
                 <a href="#contact" class="muted-theme hover:underline" data-i18n="nav_contact">Kontak</a>
             </nav>
@@ -123,21 +125,41 @@
         </div>
     </header>
 
-    <!-- Simple Uncluttered Hero Section + 3D Globe -->
+    <!-- Hero Section with Vanta.js NET + Rough Notation + 3D Globe -->
     <main class="flex-1">
-        <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <!-- Left: Title, Short Description, Reference Search, Login CTA -->
-            <div class="lg:col-span-6 space-y-6">
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight" data-i18n="hero_title">
-                    Pelacakan Ekspor Indonesia yang Jelas dan Terukur
+        <section id="hero-vanta" class="relative overflow-hidden border-b" style="border-color: var(--border); background: radial-gradient(circle at 18% 20%, rgba(34, 211, 238, 0.14), transparent 48%), radial-gradient(circle at 82% 15%, rgba(14, 165, 233, 0.12), transparent 45%), var(--bg);">
+            <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, rgba(7, 13, 31, 0.52) 0%, rgba(7, 13, 31, 0.78) 100%); z-index: 1;"></div>
+            <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <!-- Left: Title, Short Description, Primary CTAs, Reference Search -->
+            <div class="lg:col-span-6 space-y-5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold" style="border-color: rgba(34, 211, 238, 0.4); background: rgba(15, 27, 56, 0.85); color: #22d3ee;">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <span>CargoTrace — Ekspor Nusantara ke Pasar Dunia</span>
+                </div>
+
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-white">
+                    <span id="rough-ekspor-nusantara" class="inline-block">Ekspor Nusantara</span>
+                    <span class="block text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-200 mt-1">untuk Perdagangan Global</span>
                 </h1>
 
-                <p class="text-base muted-theme leading-relaxed max-w-xl" data-i18n="hero_desc">
-                    Pantau pengiriman komoditas ekspor laut dan udara dari pelabuhan Indonesia ke tujuan global dalam satu tampilan sederhana.
+                <p class="text-base text-slate-300 leading-relaxed max-w-xl">
+                    Jelajahi produk unggulan Nusantara, ajukan pemesanan atau penawaran ekspor, dan pantau perjalanan pengiriman internasional Anda dalam satu platform terpadu.
                 </p>
 
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <a href="{{ route('products.index') }}" class="px-5 py-2.5 rounded-lg accent-btn font-semibold text-sm hover:opacity-90 transition shadow-lg">
+                        Jelajahi Produk
+                    </a>
+                    <a href="{{ route('public.search') }}" class="px-5 py-2.5 rounded-lg border font-semibold text-sm text-white hover:bg-white/10 transition" style="border-color: rgba(34, 211, 238, 0.45); background: rgba(15, 27, 56, 0.72);">
+                        Lacak Pengiriman
+                    </a>
+                    <a href="{{ route('login') }}" class="px-4 py-2.5 rounded-lg text-sm font-medium text-cyan-300 hover:underline">
+                        Masuk ke Portal &rarr;
+                    </a>
+                </div>
+
                 <!-- Reference Search -->
-                <form action="{{ route('public.search') }}" method="GET" class="flex flex-col sm:flex-row gap-2 max-w-lg">
+                <form action="{{ route('public.search') }}" method="GET" class="flex flex-col sm:flex-row gap-2 max-w-lg pt-1">
                     <input type="text" name="token" data-i18n-placeholder="track_placeholder" placeholder="Masukkan nomor referensi (contoh: EXP-2026-001)"
                         class="flex-1 px-4 py-2.5 rounded-lg border card-theme text-sm focus:outline-none">
                     <button type="submit" class="px-5 py-2.5 rounded-lg accent-btn font-semibold text-sm hover:opacity-90 transition" data-i18n="track_btn">
@@ -145,14 +167,10 @@
                     </button>
                 </form>
 
-                <div class="flex flex-wrap items-center gap-3 pt-1">
-                    <a href="{{ route('login') }}" class="px-5 py-2.5 rounded-lg accent-btn font-semibold text-sm hover:opacity-90 transition" data-i18n="btn_login_portal">
-                        Masuk ke Portal
-                    </a>
-                    <span class="text-xs muted-theme">
-                        <a href="/track/EXP-2026-001" class="underline">EXP-2026-001</a> &bull;
-                        <a href="/track/EXP-2026-005" class="underline">EXP-2026-005</a>
-                    </span>
+                <div class="text-xs text-slate-400">
+                    Contoh resi:
+                    <a href="/track/EXP-2026-001" class="text-cyan-300 underline">EXP-2026-001</a> &bull;
+                    <a href="/track/EXP-2026-005" class="text-cyan-300 underline">EXP-2026-005</a>
                 </div>
 
                 <!-- Selected Globe Shipment Card -->
@@ -181,6 +199,59 @@
                     <button id="btn-toggle-anim" type="button" class="px-3.5 py-1.5 rounded-lg border card-theme hover:opacity-80" data-i18n="globe_anim_off">
                         Matikan Animasi
                     </button>
+                </div>
+            </div>
+            </div>
+        </section>
+
+        <!-- Key Export Features Section with Lottie Animations -->
+        <section id="fitur-utama" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+            <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Ekosistem Ekspor Terpadu</span>
+                    <h2 class="text-2xl font-bold mt-1">Fitur Utama Platform CargoTrace</h2>
+                </div>
+                <p class="text-sm muted-theme max-w-md">Dirancang untuk menghubungkan produsen lokal Indonesia dengan pembeli global secara transparan.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm">
+                <div class="p-5 rounded-xl border card-theme space-y-3">
+                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
+                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/export-catalog.json" aria-hidden="true">
+                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        </div>
+                    </div>
+                    <h3 class="font-bold text-base">Katalog Produk Nusantara</h3>
+                    <p class="text-xs muted-theme leading-relaxed">Produk kopi, teh, rempah, batik, tenun, kerajinan rotan, hingga olahan makanan lokal lengkap dengan MOQ dan kemasan ekspor.</p>
+                </div>
+
+                <div class="p-5 rounded-xl border card-theme space-y-3">
+                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
+                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/export-order.json" aria-hidden="true">
+                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                    </div>
+                    <h3 class="font-bold text-base">Pemesanan &amp; Penawaran Ekspor</h3>
+                    <p class="text-xs muted-theme leading-relaxed">Ajukan pesanan langsung atau Minta Penawaran (RFQ) sesuai negara tujuan, Incoterms, dan moda pengiriman laut maupun udara.</p>
+                </div>
+
+                <div class="p-5 rounded-xl border card-theme space-y-3">
+                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
+                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/shipping-route.json" aria-hidden="true">
+                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg>
+                        </div>
+                    </div>
+                    <h3 class="font-bold text-base">Tracking Pengiriman Global</h3>
+                    <p class="text-xs muted-theme leading-relaxed">Pantau nomor resi, timeline perjalanan, peta 2D interaktif, dan globe 3D rute ekspor langsung dari order yang disetujui.</p>
+                </div>
+
+                <div class="p-5 rounded-xl border card-theme space-y-3">
+                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
+                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/order-management.json" aria-hidden="true">
+                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        </div>
+                    </div>
+                    <h3 class="font-bold text-base">Pengelolaan Pesanan Terpadu</h3>
+                    <p class="text-xs muted-theme leading-relaxed">Operator &amp; Admin meninjau pesanan, memverifikasi pembayaran, menyiapkan barang, dan memperbarui status pengiriman dalam satu alur.</p>
                 </div>
             </div>
         </section>
@@ -496,6 +567,95 @@
             renderer.render(scene, camera);
         }
         frame();
+    })();
+    </script>
+
+    <!-- Vanta.js NET, Rough Notation & Lottie Animations (Graceful Fallback + Reduced Motion) -->
+    <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
+    <script src="https://unpkg.com/rough-notation/lib/rough-notation.iife.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    <script>
+    (() => {
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isSmallScreen = window.innerWidth < 640;
+
+        // 1. Vanta.js NET on Hero (#hero-vanta)
+        let vantaEffect = null;
+        const heroEl = document.getElementById('hero-vanta');
+        if (heroEl && !prefersReduced && typeof VANTA !== 'undefined' && typeof VANTA.NET === 'function') {
+            try {
+                vantaEffect = VANTA.NET({
+                    el: heroEl,
+                    mouseControls: !isSmallScreen,
+                    touchControls: false,
+                    gyroControls: false,
+                    minHeight: 200.0,
+                    minWidth: 200.0,
+                    scale: 1.0,
+                    scaleMobile: 1.0,
+                    color: 0x22d3ee,
+                    backgroundColor: 0x070d1f,
+                    points: isSmallScreen ? 6.0 : 9.0,
+                    maxDistance: isSmallScreen ? 18.0 : 22.0,
+                    spacing: isSmallScreen ? 20.0 : 17.0,
+                    showDots: true
+                });
+            } catch (e) {
+                vantaEffect = null;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!vantaEffect) return;
+            if (document.hidden && typeof vantaEffect.pause === 'function') {
+                vantaEffect.pause();
+            } else if (!document.hidden && typeof vantaEffect.play === 'function') {
+                vantaEffect.play();
+            }
+        });
+
+        // 2. Rough Notation highlight on "Ekspor Nusantara" (single non-looping entrance)
+        const roughTarget = document.getElementById('rough-ekspor-nusantara');
+        if (roughTarget && typeof RoughNotation !== 'undefined' && typeof RoughNotation.annotate === 'function') {
+            try {
+                const annotation = RoughNotation.annotate(roughTarget, {
+                    type: 'underline',
+                    color: '#22d3ee',
+                    strokeWidth: 3,
+                    padding: 4,
+                    animate: !prefersReduced,
+                    animationDuration: 900
+                });
+                setTimeout(() => annotation.show(), prefersReduced ? 0 : 250);
+            } catch (e) {}
+        }
+
+        // 3. Lottie Animations on Feature Cards
+        if (typeof lottie !== 'undefined') {
+            document.querySelectorAll('.lottie-box[data-lottie]').forEach(box => {
+                const path = box.getAttribute('data-lottie');
+                const fallback = box.querySelector('.lottie-fallback');
+                try {
+                    const anim = lottie.loadAnimation({
+                        container: box,
+                        renderer: 'svg',
+                        loop: !prefersReduced,
+                        autoplay: !prefersReduced,
+                        path: path
+                    });
+                    anim.setSpeed(0.65);
+                    anim.addEventListener('DOMLoaded', () => {
+                        if (fallback) fallback.style.display = 'none';
+                        if (prefersReduced) anim.goToAndStop(15, true);
+                    });
+                    anim.addEventListener('data_failed', () => {
+                        if (fallback) fallback.style.display = '';
+                    });
+                } catch (e) {
+                    if (fallback) fallback.style.display = '';
+                }
+            });
+        }
     })();
     </script>
 </body>

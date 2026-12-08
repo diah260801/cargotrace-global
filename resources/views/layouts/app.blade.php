@@ -320,7 +320,16 @@
 
                 <a href="{{ route('operator.orders.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('operator.orders.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <span>💳</span>
-                    <span>Verifikasi Pesanan</span>
+                    <span>Kelola Pesanan Ekspor</span>
+                </a>
+                @endif
+
+                @if(auth()->user()->isAdmin())
+                <div class="pt-4 text-[10px] uppercase font-mono tracking-wider text-amber-300 px-3 py-1">Administrasi</div>
+
+                <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.users.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>👥</span>
+                    <span>Kelola Pengguna &amp; Peran</span>
                 </a>
                 @endif
                 @endauth

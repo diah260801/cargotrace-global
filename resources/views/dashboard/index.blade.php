@@ -68,12 +68,62 @@
             </button>
 
             <!-- Book Export -->
+            @if($user && $user->isStaff())
             <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span>Buat Pengiriman Baru</span>
             </a>
+            @else
+            <a href="{{ route('products.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
+                <span>Jelajahi Katalog Ekspor</span>
+            </a>
+            @endif
         </div>
     </div>
+
+    <!-- Role-Scoped Export Orders & Commerce Summary -->
+    @if(isset($orderStats))
+    <div class="bg-surface border border-theme rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+                <span class="px-2 py-0.5 rounded font-mono font-bold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    {{ $user && $user->isCustomer() ? 'Pesanan Ekspor Anda' : ($user && $user->isAdmin() ? 'Ringkasan Bisnis Ekspor (Admin)' : 'Operasional Pesanan (Operator)') }}
+                </span>
+                <span class="text-gray-400">Terhubung langsung dengan alur pengiriman &amp; resi</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                @if($user && $user->isCustomer())
+                    <a href="{{ route('orders.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-cyan-300 hover:border-cyan-400">Riwayat Pesanan ({{ $orderStats['total'] }})</a>
+                    <a href="{{ route('cart.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-gray-200 hover:border-brandBlue">Keranjang</a>
+                @else
+                    <a href="{{ route('operator.orders.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-cyan-300 hover:border-cyan-400">Kelola Pesanan ({{ $orderStats['total'] }})</a>
+                    <a href="{{ route('operator.products.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-gray-200 hover:border-brandBlue">Kelola Produk</a>
+                    @if($user && $user->isAdmin())
+                    <a href="{{ route('admin.users.index') }}" class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold">Kelola Pengguna</a>
+                    @endif
+                @endif
+            </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
+                <div class="text-[10px] font-mono text-gray-400 uppercase">Total Pesanan</div>
+                <div class="text-lg font-bold text-white mt-0.5">{{ $orderStats['total'] }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
+                <div class="text-[10px] font-mono text-gray-400 uppercase">Penawaran (RFQ) Aktif</div>
+                <div class="text-lg font-bold text-cyan-300 mt-0.5">{{ $orderStats['pending_quotes'] }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
+                <div class="text-[10px] font-mono text-gray-400 uppercase">Menunggu Pembayaran</div>
+                <div class="text-lg font-bold text-amber-300 mt-0.5">{{ $orderStats['pending_payment'] }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
+                <div class="text-[10px] font-mono text-gray-400 uppercase">Diproses / Dikirim</div>
+                <div class="text-lg font-bold text-emerald-300 mt-0.5">{{ $orderStats['active_processing'] }}</div>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <!-- Live World Clocks HUD -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-mono">

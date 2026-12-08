@@ -17,11 +17,19 @@ class Product extends Model
         'sku',
         'description',
         'price',
+        'currency',
         'stock',
         'unit',
+        'moq',
         'origin_region',
+        'producer_name',
+        'packaging_info',
+        'weight_kg',
+        'dimensions_cm',
+        'certification_info',
         'image_path',
         'is_active',
+        'is_quote_only',
     ];
 
     protected function casts(): array
@@ -29,7 +37,10 @@ class Product extends Model
         return [
             'price' => 'float',
             'stock' => 'integer',
+            'moq' => 'integer',
+            'weight_kg' => 'float',
             'is_active' => 'boolean',
+            'is_quote_only' => 'boolean',
         ];
     }
 

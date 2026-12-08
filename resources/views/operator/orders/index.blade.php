@@ -1,77 +1,154 @@
 @extends('layouts.app')
 
-@section('title', 'Operator - Verifikasi Pesanan & Pembayaran')
+@section('title', 'Operator - Kelola Pesanan, Penawaran & Pengiriman Ekspor')
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex items-center justify-between border-b border-theme pb-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-theme pb-4">
         <div>
-            <h1 class="text-2xl font-bold heading-font text-white">💳 Kelola Pesanan &amp; Verifikasi Pembayaran</h1>
-            <p class="text-xs text-gray-400">Verifikasi bukti transfer Customer dan perbarui status pemrosesan pesanan.</p>
+            <h1 class="text-2xl font-bold heading-font text-white">Kelola Pesanan, Penawaran &amp; Pengiriman Ekspor</h1>
+            <p class="text-xs text-gray-400">Tinjau RFQ Customer, kirim penawaran resmi, verifikasi pembayaran, dan hubungkan pesanan ke data Shipment.</p>
         </div>
+        <form method="GET" action="{{ route('operator.orders.index') }}" class="flex items-center gap-2 text-xs">
+            <select name="status" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-white">
+                <option value="">Semua Status</option>
+                @foreach(['MENUNGGU_PENAWARAN', 'MENUNGGU_PERSETUJUAN_CUSTOMER', 'PENDING_PAYMENT', 'MENUNGGU_PEMBAYARAN', 'PAID', 'PEMBAYARAN_DIVERIFIKASI', 'PERSIAPAN_BARANG', 'SIAP_DIKIRIM', 'DALAM_PENGIRIMAN', 'SELESAI', 'DIBATALKAN'] as $st)
+                <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ $st }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-brandBlue text-darkBg font-bold">Filter</button>
+        </form>
     </div>
 
-    <div class="bg-surface border border-theme rounded-2xl overflow-hidden text-xs">
-        <table class="w-full text-left">
-            <thead class="bg-darkBg/60 border-b border-theme text-gray-400 font-mono uppercase">
-                <tr>
-                    <th class="p-3.5">No. Pesanan</th>
-                    <th class="p-3.5">Customer</th>
-                    <th class="p-3.5">Total</th>
-                    <th class="p-3.5">Pembayaran</th>
-                    <th class="p-3.5">Status Pesanan</th>
-                    <th class="p-3.5 text-right">Aksi Operator</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-theme/60 text-gray-200">
-                @forelse($orders as $order)
-                <tr>
-                    <td class="p-3.5 font-mono font-bold text-brandBlue">
-                        <a href="{{ route('orders.show', $order) }}" class="hover:underline">{{ $order->order_number }}</a>
-                    </td>
-                    <td class="p-3.5">{{ $order->user?->name }}<br><span class="text-[10px] text-gray-400">{{ $order->destination_country }}</span></td>
-                    <td class="p-3.5 font-mono text-accentGold">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
-                    <td class="p-3.5">
-                        <div class="font-mono">{{ $order->payment?->status }}</div>
+    <div class="space-y-4">
+        @forelse($orders as $order)
+        <div class="bg-surface border border-theme rounded-2xl p-5 space-y-4 text-xs">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-theme/60 pb-3">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('orders.show', $order) }}" class="font-mono text-sm font-bold text-brandBlue hover:underline">{{ $order->order_number }}</a>
+                        <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700 font-mono text-[10px]">
+                            {{ $order->order_type === 'QUOTE' ? 'RFQ' : 'DIRECT' }} &bull; {{ $order->transport_mode ?? 'SEA' }} / {{ $order->incoterms ?? 'FOB' }}
+                        </span>
+                        <span class="px-2 py-0.5 rounded bg-brandBlue/15 text-brandBlue font-mono text-[10px] font-bold">
+                            {{ $order->status_label }}
+                        </span>
+                    </div>
+                    <div class="text-gray-300">
+                        Customer: <strong>{{ $order->user?->name }}</strong> &bull; Tujuan: <strong>{{ $order->destination_country }}</strong>
+                    </div>
+                    <div class="text-gray-400">
+                        Item: {{ $order->items->map(fn($i) => "{$i->product_name} ({$i->quantity} {$i->unit})")->implode(', ') }}
+                    </div>
+                </div>
+
+                <div class="text-right space-y-1">
+                    <div class="font-mono text-base font-bold text-accentGold">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</div>
+                    <div class="text-gray-400">
+                        Pembayaran: <strong class="text-white">{{ $order->payment?->status ?? $order->payment_status ?? 'UNPAID' }}</strong>
                         @if($order->payment?->reference_code)
-                        <div class="text-[10px] text-gray-400">Ref: {{ $order->payment->reference_code }}</div>
+                        &bull; Ref: <span class="font-mono text-cyan-300">{{ $order->payment->reference_code }}</span>
                         @endif
-                    </td>
-                    <td class="p-3.5">
-                        <form method="POST" action="{{ route('operator.orders.status', $order) }}" class="flex items-center gap-1">
-                            @csrf @method('PATCH')
-                            <select name="status" class="px-2 py-1 rounded bg-darkBg border border-theme text-white">
-                                @foreach(['PENDING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'COMPLETED', 'CANCELLED'] as $st)
-                                <option value="{{ $st }}" {{ $order->status === $st ? 'selected' : '' }}>{{ $st }}</option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="px-2 py-1 rounded bg-darkBg border border-theme text-brandBlue">Ubah</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- 1. Update Status -->
+                <div class="bg-darkBg/60 border border-theme rounded-xl p-3 space-y-2">
+                    <div class="font-mono text-[10px] text-gray-400 uppercase">Perbarui Status Order</div>
+                    <form method="POST" action="{{ route('operator.orders.status', $order) }}" class="flex items-center gap-2">
+                        @csrf @method('PATCH')
+                        <select name="status" class="flex-1 px-2.5 py-1.5 rounded-lg bg-darkBg border border-theme text-white">
+                            @foreach(['MENUNGGU_PENINJAUAN', 'MENUNGGU_PENAWARAN', 'MENUNGGU_PERSETUJUAN_CUSTOMER', 'MENUNGGU_PEMBAYARAN', 'PENDING_PAYMENT', 'PEMBAYARAN_DIVERIFIKASI', 'PAID', 'PERSIAPAN_BARANG', 'SIAP_DIKIRIM', 'DALAM_PENGIRIMAN', 'TERKIRIM', 'SELESAI', 'DIBATALKAN'] as $st)
+                            <option value="{{ $st }}" {{ $order->status === $st ? 'selected' : '' }}>{{ $st }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-brandBlue text-darkBg font-bold">Simpan</button>
+                    </form>
+                </div>
+
+                <!-- 2. Send Quote OR Verify Payment -->
+                <div class="bg-darkBg/60 border border-theme rounded-xl p-3 space-y-2">
+                    @if($order->status === 'MENUNGGU_PENAWARAN')
+                        <div class="font-mono text-[10px] text-cyan-300 uppercase">Kirim Penawaran Resmi (RFQ)</div>
+                        <form method="POST" action="{{ route('operator.orders.send-quote', $order) }}" class="space-y-2">
+                            @csrf
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" step="1000" min="0" name="quoted_shipping_fee" placeholder="Ongkir Ekspor (Rp)" required class="px-2.5 py-1.5 rounded-lg bg-darkBg border border-theme text-white font-mono">
+                                <input type="number" step="1000" min="0" name="quoted_total_amount" placeholder="Total (opsional)" class="px-2.5 py-1.5 rounded-lg bg-darkBg border border-theme text-white font-mono">
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" name="quote_notes" placeholder="Catatan penawaran / estimasi" class="flex-1 px-2.5 py-1.5 rounded-lg bg-darkBg border border-theme text-white">
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold">Kirim</button>
+                            </div>
                         </form>
-                    </td>
-                    <td class="p-3.5 text-right">
-                        @if($order->payment && $order->payment->status !== 'VERIFIED')
-                        <div class="inline-flex gap-1">
+                    @elseif($order->payment && $order->payment->status !== 'VERIFIED')
+                        <div class="font-mono text-[10px] text-gray-400 uppercase">Verifikasi Pembayaran</div>
+                        <div class="flex items-center gap-2 pt-1">
                             <form method="POST" action="{{ route('operator.orders.verify-payment', $order) }}">
                                 @csrf
                                 <input type="hidden" name="action" value="VERIFY">
-                                <button type="submit" class="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">Verifikasi</button>
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">Verifikasi Pembayaran</button>
                             </form>
                             <form method="POST" action="{{ route('operator.orders.verify-payment', $order) }}">
                                 @csrf
                                 <input type="hidden" name="action" value="REJECT">
-                                <button type="submit" class="px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">Tolak</button>
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40">Tolak</button>
                             </form>
                         </div>
-                        @else
-                        <span class="text-emerald-400 font-mono">Terverifikasi</span>
-                        @endif
-                    </td>
-                </tr>
-                @empty
-                <tr><td colspan="6" class="p-8 text-center text-gray-400">Belum ada pesanan masuk.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                    @else
+                        <div class="font-mono text-[10px] text-gray-400 uppercase">Status Pembayaran</div>
+                        <div class="text-emerald-400 font-bold pt-1">{{ $order->payment?->status === 'VERIFIED' ? 'Pembayaran Terverifikasi' : ($order->status_label) }}</div>
+                    @endif
+                </div>
+
+                <!-- 3. Shipment Linking / Creation -->
+                <div class="bg-darkBg/60 border border-theme rounded-xl p-3 space-y-2">
+                    <div class="font-mono text-[10px] text-gray-400 uppercase">Pengiriman Ekspor (Shipment)</div>
+                    @if($order->shipment)
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-mono font-bold text-cyan-300">{{ $order->shipment->reference }}</div>
+                                <div class="text-[11px] text-gray-400">Status: {{ $order->shipment->status }}</div>
+                            </div>
+                            <a href="{{ route('shipments.show', $order->shipment) }}" class="px-3 py-1.5 rounded-lg bg-brandBlue text-darkBg font-bold">Kelola Shipment</a>
+                        </div>
+                    @elseif($order->payment_status === 'VERIFIED' || in_array($order->status, ['PAID', 'PEMBAYARAN_DIVERIFIKASI', 'PROCESSING', 'PERSIAPAN_BARANG']))
+                        <form method="POST" action="{{ route('operator.orders.create-shipment', $order) }}" class="space-y-2">
+                            @csrf
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <select name="origin_id" required class="px-2 py-1 rounded bg-darkBg border border-theme text-white text-[11px]">
+                                    @foreach($origins as $loc)
+                                    <option value="{{ $loc->id }}">{{ $loc->code }}</option>
+                                    @endforeach
+                                </select>
+                                <select name="destination_id" required class="px-2 py-1 rounded bg-darkBg border border-theme text-white text-[11px]">
+                                    @foreach($destinations as $loc)
+                                    <option value="{{ $loc->id }}">{{ $loc->code }} ({{ $loc->country_name }})</option>
+                                    @endforeach
+                                </select>
+                                <select name="carrier_id" required class="px-2 py-1 rounded bg-darkBg border border-theme text-white text-[11px]">
+                                    @foreach($carriers as $car)
+                                    <option value="{{ $car->id }}">{{ $car->name }} ({{ $car->mode }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <input type="date" name="expected_departure" value="{{ now()->addDay()->format('Y-m-d') }}" required class="px-2 py-1 rounded bg-darkBg border border-theme text-white text-[11px]">
+                                <input type="date" name="expected_arrival" value="{{ now()->addDays(14)->format('Y-m-d') }}" required class="px-2 py-1 rounded bg-darkBg border border-theme text-white text-[11px]">
+                            </div>
+                            <button type="submit" class="w-full py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Buat &amp; Hubungkan Shipment</button>
+                        </form>
+                    @else
+                        <div class="text-gray-500 italic">Shipment dapat dibuat setelah pembayaran diverifikasi.</div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        @empty
+        <div class="bg-surface border border-theme rounded-2xl p-8 text-center text-gray-400 text-xs">Belum ada pesanan masuk.</div>
+        @endforelse
     </div>
 
     {{ $orders->links() }}

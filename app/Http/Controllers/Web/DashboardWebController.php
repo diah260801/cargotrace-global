@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Carrier;
 use App\Models\Location;
+use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
 use App\Models\TrackingEvent;
@@ -140,6 +141,21 @@ class DashboardWebController extends Controller
         }
         $recentEvents = $recentEventsQuery->orderBy('recorded_at', 'desc')->take(6)->get();
 
+        // Role-scoped Export Order & RFQ Summary
+        $ordersQuery = Order::with(['user', 'shipment']);
+        if ($user && $user->isCustomer()) {
+            $ordersQuery->where('user_id', $user->id);
+        }
+        $scopedOrders = $ordersQuery->latest()->get();
+        $orderStats = [
+            'total' => $scopedOrders->count(),
+            'pending_quotes' => $scopedOrders->whereIn('status', ['MENUNGGU_PENAWARAN', 'MENUNGGU_PERSETUJUAN_CUSTOMER'])->count(),
+            'pending_payment' => $scopedOrders->whereIn('status', ['PENDING_PAYMENT', 'MENUNGGU_PEMBAYARAN'])->count(),
+            'active_processing' => $scopedOrders->whereIn('status', ['PAID', 'PEMBAYARAN_DIVERIFIKASI', 'PROCESSING', 'PERSIAPAN_BARANG', 'SIAP_DIKIRIM', 'DALAM_PENGIRIMAN', 'SHIPPED'])->count(),
+            'completed' => $scopedOrders->whereIn('status', ['COMPLETED', 'SELESAI', 'TERKIRIM'])->count(),
+        ];
+        $recentOrders = $scopedOrders->take(5);
+
         return view('dashboard.index', compact(
             'totalShipments',
             'inTransitCount',
@@ -158,6 +174,8 @@ class DashboardWebController extends Controller
             'ruleRecommendations',
             'recentEvents',
             'allShipments',
+            'orderStats',
+            'recentOrders',
             'user'
         ));
     }
