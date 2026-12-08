@@ -16,17 +16,12 @@ class NewsWebController extends Controller
     public function index(Request $request)
     {
         $region = $request->query('region');
-        $category = $request->query('category');
         $search = $request->query('q');
 
         $query = NewsItem::latest('published_at');
 
         if ($region && in_array($region, ['id', 'intl'], true)) {
             $query->where('region', $region);
-        }
-
-        if ($category && $category !== 'ALL') {
-            $query->where('category', $category);
         }
 
         if ($search) {
@@ -58,32 +53,14 @@ class NewsWebController extends Controller
         $forex = $this->newsService->getLiveExchangeRates();
         $benchmarks = $this->newsService->getMarketBenchmarks();
 
-        $categories = [
-            'Politik Indonesia',
-            'Politik Dunia',
-            'Artis dan Selebriti',
-            'Entertainment',
-            'Ekonomi dan Bisnis',
-            'Teknologi dan AI',
-            'Olahraga',
-            'Kriminal dan Hukum',
-            'Sosial dan Masyarakat',
-            'Transportasi dan Logistik',
-            'Berita Dunia dan Peristiwa Penting',
-            'Indonesia',
-            'Internasional',
-        ];
-
         return view('news.index', compact(
             'news',
             'heroArticle',
             'heroImpact',
             'region',
-            'category',
             'search',
             'forex',
-            'benchmarks',
-            'categories'
+            'benchmarks'
         ));
     }
 

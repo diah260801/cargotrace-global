@@ -37,7 +37,7 @@ class AuxiliaryApiController extends Controller
             $query->where('customer_id', $request->user()->id);
         }
 
-        if ($request->has('mode') && in_array(strtoupper($request->mode), ['SEA', 'AIR'], true)) {
+        if ($request->has('mode') && in_array(strtoupper($request->mode), ['SEA', 'AIR', 'TRUCK'], true)) {
             $query->whereHas('carrier', fn($q) => $q->where('mode', strtoupper($request->mode)));
         }
         if ($request->has('status') && !empty($request->status)) {

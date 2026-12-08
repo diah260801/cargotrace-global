@@ -75,7 +75,25 @@ class MaritimeRoutingService
             );
         }
 
+        if (in_array($mode, ['TRUCK', 'LAND'], true)) {
+            return $this->generateRoadCorridor($origin, $destination);
+        }
+
         return $this->generateMaritimeCorridor($origin, $destination);
+    }
+
+    /**
+     * Generate overland road corridor (curved multi-segment fallback when OSRM/road API is unavailable)
+     */
+    protected function generateRoadCorridor(Location $origin, Location $destination): array
+    {
+        return $this->generateGreatCircleRoute(
+            $origin->latitude,
+            $origin->longitude,
+            $destination->latitude,
+            $destination->longitude,
+            24
+        );
     }
 
     /**
@@ -368,7 +386,9 @@ class MaritimeRoutingService
                     'order_number' => $s->order?->order_number,
                     'detail_url' => route('shipments.show', $s->id),
                     'updated_at' => $s->updated_at?->format('d M Y H:i'),
-                    'route_note' => 'Rute visual estimasi berdasarkan koordinat pelabuhan/bandara',
+                    'route_note' => $mode === 'TRUCK'
+                        ? 'Rute estimasi jalur darat (berdasarkan koordinat asal dan tujuan)'
+                        : 'Rute visual estimasi berdasarkan koordinat pelabuhan/bandara',
                     'carrier' => $s->carrier?->name,
                     'carrier_code' => $s->carrier?->code,
                     'mode' => $mode,
@@ -391,7 +411,7 @@ class MaritimeRoutingService
                     'heading' => round($heading, 1),
                     'eta' => $s->expected_arrival?->format('d M Y H:i'),
                     'weight_kg' => $s->weight_kg,
-                    'icon' => $mode === 'AIR' ? 'plane' : 'ship',
+                    'icon' => $mode === 'AIR' ? 'plane' : ($mode === 'TRUCK' ? 'truck' : 'ship'),
                     'route_points' => array_map(fn($p) => [$p[1], $p[0]], $coordinates), // For replay slider
                     'milestones' => [
                         '25' => ['coords' => [$milestonePoints[25][1], $milestonePoints[25][0]], 'label' => '25% Sea Leg'],

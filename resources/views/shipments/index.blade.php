@@ -103,6 +103,7 @@
                                 $mode = $s->carrier?->mode ?? 'SEA';
                                 $modeIcon = match($mode) {
                                     'AIR' => '✈️',
+                                    'TRUCK', 'LAND' => '🚚',
                                     'MULTIMODAL' => '🔄',
                                     default => '🚢',
                                 };

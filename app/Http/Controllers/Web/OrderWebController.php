@@ -198,7 +198,7 @@ class OrderWebController extends Controller
             'product_id' => ['required', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1'],
             'destination_country' => ['required', 'string', 'max:100'],
-            'transport_mode' => ['required', 'in:SEA,AIR,MULTIMODAL'],
+            'transport_mode' => ['required', 'in:SEA,AIR,TRUCK,MULTIMODAL'],
             'incoterms' => ['required', 'in:FOB,CIF,EXW,DDP'],
             'recipient_name' => ['required', 'string', 'max:255'],
             'recipient_phone' => ['required', 'string', 'max:40'],

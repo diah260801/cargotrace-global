@@ -29,11 +29,10 @@
             <!-- Search Form -->
             <form action="{{ route('news.index') }}" method="GET" class="relative">
                 @if($region) <input type="hidden" name="region" value="{{ $region }}"> @endif
-                @if($category) <input type="hidden" name="category" value="{{ $category }}"> @endif
                 <input type="text" name="q" value="{{ $search }}" placeholder="Cari isu, rute, kapal..." class="bg-surface border border-theme rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-brandBlue w-56 font-sans">
                 <svg class="w-4 h-4 text-gray-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 @if($search)
-                <a href="{{ route('news.index', array_filter(['region' => $region, 'category' => $category])) }}" class="absolute right-2.5 top-2 text-xs text-gray-400 hover:text-white">✕</a>
+                <a href="{{ route('news.index', array_filter(['region' => $region])) }}" class="absolute right-2.5 top-2 text-xs text-gray-400 hover:text-white">✕</a>
                 @endif
             </form>
 
@@ -126,35 +125,24 @@
         </div>
     </div>
 
-    <!-- Category Filter Pills & Region Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-2 text-xs font-mono">
+    <!-- Region Filter Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-theme pb-2 text-xs font-mono">
         <!-- Region Tabs -->
         <div class="flex items-center gap-1.5">
-            <a href="{{ route('news.index', array_filter(['category' => $category, 'q' => $search])) }}" class="px-3 py-1.5 rounded-lg transition {{ empty($region) ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">
+            <a href="{{ route('news.index', array_filter(['q' => $search])) }}" class="px-3 py-1.5 rounded-lg transition {{ empty($region) ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">
                 Semua Sumber
             </a>
-            <a href="{{ route('news.index', array_filter(['region' => 'intl', 'category' => $category, 'q' => $search])) }}" class="px-3 py-1.5 rounded-lg transition {{ $region === 'intl' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">
+            <a href="{{ route('news.index', array_filter(['region' => 'intl', 'q' => $search])) }}" class="px-3 py-1.5 rounded-lg transition {{ $region === 'intl' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">
                 🌍 Internasional
             </a>
-            <a href="{{ route('news.index', array_filter(['region' => 'id', 'category' => $category, 'q' => $search])) }}" class="px-3 py-1.5 rounded-lg transition {{ $region === 'id' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">
+            <a href="{{ route('news.index', array_filter(['region' => 'id', 'q' => $search])) }}" class="px-3 py-1.5 rounded-lg transition {{ $region === 'id' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">
                 🇮🇩 Ekspor Indonesia
             </a>
-        </div>
-
-        <!-- Category Dropdown / Tags -->
-        <div class="flex items-center gap-1.5 overflow-x-auto py-1">
-            <span class="text-gray-500 uppercase text-[10px]">Kategori:</span>
-            <a href="{{ route('news.index', array_filter(['region' => $region, 'q' => $search])) }}" class="px-2 py-1 rounded text-[11px] {{ empty($category) ? 'bg-darkBg border border-theme text-white font-bold' : 'text-gray-400 hover:text-white' }}">Semua</a>
-            @foreach($categories as $cat)
-            <a href="{{ route('news.index', array_filter(['region' => $region, 'category' => $cat, 'q' => $search])) }}" class="px-2 py-1 rounded text-[11px] whitespace-nowrap {{ $category === $cat ? 'bg-accentGold/20 border border-accentGold/40 text-accentGold font-bold' : 'text-gray-400 hover:text-white' }}">
-                {{ $cat }}
-            </a>
-            @endforeach
         </div>
     </div>
 
     <!-- Editorial Hero Story (Card Besar Redaksi) -->
-    @if($heroArticle && empty($search) && empty($category))
+    @if($heroArticle && empty($search))
     <div class="bg-surface border border-theme hover:border-brandBlue/60 rounded-3xl overflow-hidden shadow-2xl transition duration-300">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-0">
             <!-- Hero Image -->
@@ -165,7 +153,7 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-darkBg via-darkBg/30 to-transparent"></div>
                 <div class="absolute top-4 left-4 flex gap-2">
                     <span class="px-3 py-1 rounded-full bg-accentGold text-darkBg font-mono text-xs font-bold shadow-lg">
-                        TOP STORY &bull; {{ $heroArticle->category }}
+                        TOP STORY
                     </span>
                     <span class="px-3 py-1 rounded-full bg-darkBg/90 backdrop-blur border border-white/20 text-white font-mono text-xs shadow-lg">
                         {{ $heroArticle->source }}
@@ -236,9 +224,6 @@
                     <div class="absolute top-3 left-3 flex gap-1.5">
                         <span class="px-2 py-0.5 rounded bg-darkBg/90 backdrop-blur text-[10px] mono-font text-white border border-white/10">
                             {{ $article->source }}
-                        </span>
-                        <span class="px-2 py-0.5 rounded bg-accentGold/90 backdrop-blur text-[10px] mono-font text-darkBg font-bold">
-                            {{ $article->category }}
                         </span>
                     </div>
                 </div>

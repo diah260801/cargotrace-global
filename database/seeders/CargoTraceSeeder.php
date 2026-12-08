@@ -92,6 +92,7 @@ class CargoTraceSeeder extends Seeder
             ['code' => 'PMR', 'name' => 'Pacific Meridian', 'mode' => 'SEA', 'contact' => 'dispatch@pacificmeridian.sg'],
             ['code' => 'OCA', 'name' => 'Oceanic Arrow', 'mode' => 'SEA', 'contact' => 'cs@oceanicarrow.com'],
             ['code' => 'SKB', 'name' => 'SkyBridge Cargo', 'mode' => 'AIR', 'contact' => 'flightops@skybridgecargo.com'],
+            ['code' => 'NTR', 'name' => 'Nusantara Overland Trucking', 'mode' => 'TRUCK', 'contact' => 'dispatch@nusantaratrucking.id'],
             ['code' => 'ATL', 'name' => 'Atlas Freight', 'mode' => 'MULTIMODAL', 'contact' => 'solutions@atlasfreight.id'],
         ];
 

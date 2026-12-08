@@ -219,14 +219,11 @@
 </head>
 <body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
 
-    <!-- Aesthetic Animated Background (Fixed, Non-Interactive) -->
-    <div id="animated-bg" data-variant="{{ request()->routeIs('dashboard') ? 'stars' : 'aurora' }}" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
-        @if(!request()->routeIs('dashboard'))
-        <div class="aurora-blob" style="width:420px;height:420px;background:var(--lavender);top:-10%;left:-5%;animation:auroraFloat1 30s ease-in-out infinite;"></div>
-        <div class="aurora-blob" style="width:380px;height:380px;background:var(--teal);bottom:-10%;right:-5%;animation:auroraFloat2 36s ease-in-out infinite;"></div>
-        <div class="aurora-blob" style="width:320px;height:320px;background:var(--rose);top:35%;left:55%;opacity:0.20;animation:auroraFloat1 26s ease-in-out infinite reverse;"></div>
-        @endif
-        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.35' : '0.75' }};"></canvas>
+    <!-- Space & Deep Ocean Horizon Background (Fixed, Non-Interactive, Subtle) -->
+    <div id="animated-bg" data-variant="space-ocean" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 130% 65% at 50% 105%, rgba(14, 165, 233, 0.16) 0%, rgba(30, 58, 138, 0.18) 38%, rgba(7, 13, 31, 0) 72%), radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.08), transparent 45%);"></div>
+        <div style="position:absolute;left:-15%;right:-15%;bottom:-58vh;height:75vh;border-radius:50%;border-top:1px solid rgba(56, 189, 248, 0.22);box-shadow:0 -20px 80px rgba(14, 165, 233, 0.14) inset;"></div>
+        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.28' : '0.45' }};"></canvas>
     </div>
 
     <!-- Top Status & Ticker Bar -->
@@ -278,12 +275,6 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
                 </svg>
             </button>
-
-            <!-- Public Demo Launcher -->
-            <a href="{{ route('demo.index') }}" target="_blank" class="px-2.5 py-1 rounded-md bg-accentGold text-darkBg font-semibold text-[11px] hover:brightness-110 shadow flex items-center gap-1">
-                <span>Interactive Web Demo</span>
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-            </a>
 
             @auth
             <!-- User Profile & Role -->
@@ -394,11 +385,6 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     <span>{{ __('ui.track_public') }}</span>
                 </a>
-
-                <a href="{{ route('demo.index') }}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-accentGold hover:bg-darkBg/40 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                    <span>Peta Interaktif (Artifact)</span>
-                </a>
             </div>
 
             <!-- System Info -->
@@ -454,7 +440,7 @@
                 <a href="{{ route('shipments.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">🚢 View All Shipments</a>
                 <a href="{{ route('calculator.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">🧮 Freight & Incoterm Calculator</a>
                 <a href="{{ route('news.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">📰 Maritime & Trade News</a>
-                <a href="{{ route('demo.index') }}" target="_blank" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-accentGold">🗺️ Launch SVG World Map Artifact</a>
+                <a href="{{ route('map.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-accentGold">🌐 Buka Peta 3D Globe &amp; Rute</a>
             </div>
         </div>
     </div>

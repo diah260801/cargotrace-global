@@ -112,6 +112,7 @@
                     <select name="transport_mode" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
                         <option value="SEA">Laut (Sea)</option>
                         <option value="AIR">Udara (Air)</option>
+                        <option value="TRUCK">Darat (Truck)</option>
                         <option value="MULTIMODAL">Multimoda</option>
                     </select>
                 </div>

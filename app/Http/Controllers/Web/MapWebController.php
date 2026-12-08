@@ -44,6 +44,7 @@ class MapWebController extends Controller
             'total' => $shipments->count(),
             'sea' => $shipments->where('carrier.mode', 'SEA')->count(),
             'air' => $shipments->where('carrier.mode', 'AIR')->count(),
+            'truck' => $shipments->where('carrier.mode', 'TRUCK')->count(),
             'in_transit' => $shipments->where('status', 'IN_TRANSIT')->count(),
             'delivered' => $shipments->where('status', 'DELIVERED')->count(),
             'exceptions' => $shipments->filter(fn($s) => $s->exceptions->whereIn('status', ['OPEN', 'INVESTIGATING'])->isNotEmpty())->count(),

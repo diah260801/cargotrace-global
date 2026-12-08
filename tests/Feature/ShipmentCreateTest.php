@@ -94,4 +94,33 @@ class ShipmentCreateTest extends TestCase
 
         $this->assertSame($initialCount, Shipment::count());
     }
+
+    public function test_truck_transport_mode_can_be_created_and_returned_by_map_api(): void
+    {
+        $this->seed(CargoTraceSeeder::class);
+        $operator = User::where('role', 'operator')->firstOrFail();
+        $customer = User::where('role', 'customer')->firstOrFail();
+        $origin = Location::where('is_origin', true)->firstOrFail();
+        $destination = Location::where('is_origin', false)->firstOrFail();
+        $truckCarrier = Carrier::where('mode', 'TRUCK')->firstOrFail();
+
+        $this->actingAs($operator)->post('/shipments', [
+            'customer_id' => $customer->id,
+            'origin_id' => $origin->id,
+            'destination_id' => $destination->id,
+            'carrier_id' => $truckCarrier->id,
+            'initial_status' => 'CREATED',
+            'cargo_type' => 'Batik Solo Ekspor Darat',
+            'weight_kg' => 500,
+            'volume_m3' => 2.5,
+            'expected_departure' => now()->addDay()->format('Y-m-d\TH:i'),
+            'expected_arrival' => now()->addDays(4)->format('Y-m-d\TH:i'),
+        ])->assertRedirect();
+
+        $res = $this->actingAs($operator)->getJson('/api/map/shipments?mode=TRUCK')->assertStatus(200);
+        $point = collect($res->json('features'))->first(fn ($f) => ($f['geometry']['type'] ?? '') === 'Point');
+        $this->assertNotNull($point);
+        $this->assertSame('TRUCK', $point['properties']['mode']);
+        $this->assertSame('truck', $point['properties']['icon']);
+    }
 }

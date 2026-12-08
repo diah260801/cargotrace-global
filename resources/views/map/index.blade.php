@@ -30,6 +30,7 @@
                 <button type="button" onclick="setModeFilter('ALL')" id="btn-mode-all" class="px-3 py-1 rounded bg-brandBlue text-darkBg font-bold transition">Semua ({{ $stats['total'] }})</button>
                 <button type="button" onclick="setModeFilter('SEA')" id="btn-mode-sea" class="px-3 py-1 rounded text-gray-300 hover:text-white transition">🚢 Laut ({{ $stats['sea'] }})</button>
                 <button type="button" onclick="setModeFilter('AIR')" id="btn-mode-air" class="px-3 py-1 rounded text-gray-300 hover:text-white transition">✈️ Udara ({{ $stats['air'] }})</button>
+                <button type="button" onclick="setModeFilter('TRUCK')" id="btn-mode-truck" class="px-3 py-1 rounded text-gray-300 hover:text-white transition">🚚 Darat ({{ $stats['truck'] ?? 0 }})</button>
             </div>
 
             <!-- Status Filter -->
@@ -675,7 +676,9 @@
 
             const iconSvg = p.icon === 'plane' 
                 ? `<svg class="w-6 h-6 text-cyan-300 drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`
-                : `<svg class="w-6 h-6 text-amber-400 drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.47L20 11V6c0-1.1-.9-2-2-2h-3V2h-2v2h-2V2H9v2H6c-1.1 0-2 .9-2 2v5l-1.28.27c-.26.05-.48.23-.6.47s-.14.52-.06.78L3.95 19zM6 6h12v5.62l-6-1.26-6 1.26V6z"/></svg>`;
+                : (p.icon === 'truck'
+                    ? `<svg class="w-6 h-6 text-emerald-400 drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>`
+                    : `<svg class="w-6 h-6 text-amber-400 drop-shadow" viewBox="0 0 24 24" fill="currentColor"><path d="M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.47L20 11V6c0-1.1-.9-2-2-2h-3V2h-2v2h-2V2H9v2H6c-1.1 0-2 .9-2 2v5l-1.28.27c-.26.05-.48.23-.6.47s-.14.52-.06.78L3.95 19zM6 6h12v5.62l-6-1.26-6 1.26V6z"/></svg>`);
 
             el.innerHTML = `
                 <div class="relative flex flex-col items-center">
@@ -723,7 +726,7 @@
     // Open Vessel HUD Cockpit Modal (Point B.3)
     function openVesselHud(p, coords) {
         selectedVesselId = p.id;
-        document.getElementById('vhud-icon').innerText = p.icon === 'plane' ? '✈️' : '🚢';
+        document.getElementById('vhud-icon').innerText = p.icon === 'plane' ? '✈️' : (p.icon === 'truck' ? '🚚' : '🚢');
         document.getElementById('vhud-ref').innerText = p.order_number ? `${p.reference} • ${p.order_number}` : p.reference;
         document.getElementById('vhud-orig-city').innerText = p.origin_city;
         document.getElementById('vhud-dest-city').innerText = p.destination_city;
@@ -1329,8 +1332,9 @@
 
     function setModeFilter(mode) {
         activeFilterMode = mode;
-        ['all', 'sea', 'air'].forEach(m => {
+        ['all', 'sea', 'air', 'truck'].forEach(m => {
             const el = document.getElementById(`btn-mode-${m}`);
+            if (!el) return;
             if (m.toUpperCase() === mode) {
                 el.className = 'px-3 py-1 rounded bg-brandBlue text-darkBg font-bold transition';
             } else {

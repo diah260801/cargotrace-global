@@ -34,28 +34,17 @@
         </div>
     </div>
 
-    <!-- Scope & Category Filters -->
+    <!-- Scope Filters -->
     <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
-        <a href="{{ route('news.trending', array_filter(['category' => $category])) }}" class="px-3 py-1.5 rounded-full border {{ !$region ? 'bg-brandBlue text-darkBg border-brandBlue font-bold' : 'bg-surface border-theme text-gray-300' }}">
+        <a href="{{ route('news.trending') }}" class="px-3 py-1.5 rounded-full border {{ !$region ? 'bg-brandBlue text-darkBg border-brandBlue font-bold' : 'bg-surface border-theme text-gray-300' }}">
             Semua Wilayah
         </a>
-        <a href="{{ route('news.trending', array_filter(['region' => 'id', 'category' => $category])) }}" class="px-3 py-1.5 rounded-full border {{ $region === 'id' ? 'bg-brandBlue text-darkBg border-brandBlue font-bold' : 'bg-surface border-theme text-gray-300' }}">
+        <a href="{{ route('news.trending', ['region' => 'id']) }}" class="px-3 py-1.5 rounded-full border {{ $region === 'id' ? 'bg-brandBlue text-darkBg border-brandBlue font-bold' : 'bg-surface border-theme text-gray-300' }}">
             🇮🇩 Trending Indonesia
         </a>
-        <a href="{{ route('news.trending', array_filter(['region' => 'intl', 'category' => $category])) }}" class="px-3 py-1.5 rounded-full border {{ $region === 'intl' ? 'bg-brandBlue text-darkBg border-brandBlue font-bold' : 'bg-surface border-theme text-gray-300' }}">
+        <a href="{{ route('news.trending', ['region' => 'intl']) }}" class="px-3 py-1.5 rounded-full border {{ $region === 'intl' ? 'bg-brandBlue text-darkBg border-brandBlue font-bold' : 'bg-surface border-theme text-gray-300' }}">
             🌐 Trending Dunia
         </a>
-    </div>
-
-    <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
-        <a href="{{ route('news.trending', array_filter(['region' => $region])) }}" class="px-2.5 py-1 rounded-lg border {{ !$category ? 'bg-accentGold text-darkBg border-accentGold font-bold' : 'bg-darkBg/60 border-theme text-gray-300' }}">
-            Semua Topik
-        </a>
-        @foreach($trendingCategories as $cat)
-        <a href="{{ route('news.trending', array_filter(['region' => $region, 'category' => $cat])) }}" class="px-2.5 py-1 rounded-lg border {{ $category === $cat ? 'bg-accentGold text-darkBg border-accentGold font-bold' : 'bg-darkBg/60 border-theme text-gray-300 hover:border-brandBlue' }}">
-            {{ $cat }}
-        </a>
-        @endforeach
     </div>
 
     <!-- Trending Clusters -->
@@ -65,7 +54,6 @@
             <div class="flex items-center justify-between gap-2 text-xs font-mono">
                 <div class="flex items-center gap-2">
                     <span class="px-2 py-0.5 rounded font-bold grad-badge-viral">#{{ $idx + 1 }} TRENDING</span>
-                    <span class="px-2 py-0.5 rounded bg-darkBg border border-theme text-brandBlue">{{ $topic['category'] }}</span>
                 </div>
                 <span class="text-emerald-400 font-bold">{{ $topic['source_count'] }} Sumber Media</span>
             </div>

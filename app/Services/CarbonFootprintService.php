@@ -19,6 +19,7 @@ class CarbonFootprintService
         $factors = config('cargotrace.co2_emission_factors', [
             'SEA' => 16.0,
             'AIR' => 500.0,
+            'TRUCK' => 95.0,
             'MULTIMODAL' => 62.0,
         ]);
 
@@ -34,6 +35,7 @@ class CarbonFootprintService
         $grade = match ($mode) {
             'SEA' => $totalCo2Kg < 500 ? 'A+' : 'A',
             'MULTIMODAL' => 'B',
+            'TRUCK' => 'C',
             'AIR' => $totalCo2Kg > 5000 ? 'D' : 'C',
             default => 'B',
         };
