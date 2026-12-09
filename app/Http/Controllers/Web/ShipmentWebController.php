@@ -55,7 +55,7 @@ class ShipmentWebController extends Controller
             });
         }
 
-        $shipments = $query->latest()->paginate(10)->withQueryString();
+        $shipments = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(10)->withQueryString();
 
         foreach ($shipments as $s) {
             $s->eta_analysis = $this->etaService->evaluateShipment($s);
