@@ -63,6 +63,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardWebController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/shipments-data', [DashboardWebController::class, 'shipmentsData'])->name('dashboard.shipments-data');
     Route::get('/reports', [\App\Http\Controllers\Web\ReportWebController::class, 'index'])->name('reports.index');
+    Route::get('/notifications', [\App\Http\Controllers\Web\NotificationWebController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [\App\Http\Controllers\Web\NotificationWebController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [\App\Http\Controllers\Web\NotificationWebController::class, 'markAllRead'])->name('notifications.read-all');
 
     // Shipments
     Route::get('/shipments', [ShipmentWebController::class, 'index'])->name('shipments.index');
@@ -116,10 +119,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/orders/{order}/create-shipment', [OperatorOrderController::class, 'createShipment'])->name('orders.create-shipment');
     });
 
-    // Admin User & Role Management
+    // Admin User, Master Data & Audit Log Management
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
+        Route::get('/audit-logs', [\App\Http\Controllers\Web\AdminMasterDataController::class, 'auditLogs'])->name('audit-logs');
+        Route::get('/master-data', [\App\Http\Controllers\Web\AdminMasterDataController::class, 'masterData'])->name('master-data');
+        Route::post('/carriers', [\App\Http\Controllers\Web\AdminMasterDataController::class, 'storeCarrier'])->name('carriers.store');
+        Route::post('/locations', [\App\Http\Controllers\Web\AdminMasterDataController::class, 'storeLocation'])->name('locations.store');
     });
 });

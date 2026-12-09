@@ -40,8 +40,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Shipments CRUD & Operations
     Route::apiResource('shipments', ShipmentApiController::class);
+    Route::get('/shipments/{shipment}/tracking', [ShipmentApiController::class, 'listTracking']);
     Route::post('/shipments/{shipment}/tracking', [ShipmentApiController::class, 'recordTracking']);
+    Route::get('/shipments/{shipment}/exceptions', [ShipmentApiController::class, 'listExceptions']);
     Route::post('/shipments/{shipment}/exceptions', [ShipmentApiController::class, 'raiseException']);
+    Route::patch('/exceptions/{exception}', [ShipmentApiController::class, 'updateException']);
     Route::put('/exceptions/{exception}/resolve', [ShipmentApiController::class, 'resolveException']);
 
     // Share token management (staff only via policy)
@@ -50,7 +53,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Master data & Utilities
     Route::get('/carriers', [AuxiliaryApiController::class, 'carriers']);
+    Route::post('/carriers', [AuxiliaryApiController::class, 'storeCarrier']);
     Route::get('/locations', [AuxiliaryApiController::class, 'locations']);
+    Route::post('/locations', [AuxiliaryApiController::class, 'storeLocation']);
     Route::get('/weather', [AuxiliaryApiController::class, 'weather']);
     Route::get('/geocoding', [AuxiliaryApiController::class, 'geocoding']);
     Route::get('/audit-logs', [AuxiliaryApiController::class, 'auditLogs']);

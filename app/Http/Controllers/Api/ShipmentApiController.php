@@ -122,6 +122,17 @@ class ShipmentApiController extends Controller
         ]);
     }
 
+    public function listTracking(Shipment $shipment)
+    {
+        Gate::authorize('view', $shipment);
+
+        return response()->json([
+            'shipment_id' => $shipment->id,
+            'reference' => $shipment->reference,
+            'events' => $shipment->trackingEvents()->orderBy('recorded_at', 'asc')->get(),
+        ]);
+    }
+
     public function recordTracking(RecordTrackingRequest $request, Shipment $shipment)
     {
         Gate::authorize('recordTracking', $shipment);
@@ -134,6 +145,17 @@ class ShipmentApiController extends Controller
             'event' => $event,
             'current_shipment_status' => $shipment->fresh()->status,
         ], 201);
+    }
+
+    public function listExceptions(Shipment $shipment)
+    {
+        Gate::authorize('view', $shipment);
+
+        return response()->json([
+            'shipment_id' => $shipment->id,
+            'reference' => $shipment->reference,
+            'exceptions' => $shipment->exceptions()->latest()->get(),
+        ]);
     }
 
     public function raiseException(Request $request, Shipment $shipment)
@@ -156,6 +178,29 @@ class ShipmentApiController extends Controller
             'message' => 'Shipment exception raised and logged',
             'exception' => $exception,
         ], 201);
+    }
+
+    public function updateException(Request $request, ShipmentException $exception)
+    {
+        Gate::authorize('manageExceptions', $exception->shipment);
+
+        $validated = $request->validate([
+            'status' => 'required|string|in:OPEN,INVESTIGATING,RESOLVED',
+            'severity' => 'nullable|string|in:LOW,MEDIUM,HIGH',
+            'description' => 'nullable|string|max:500',
+        ]);
+
+        $exception->update([
+            'status' => $validated['status'],
+            'severity' => $validated['severity'] ?? $exception->severity,
+            'description' => $validated['description'] ?? $exception->description,
+            'resolved_at' => $validated['status'] === 'RESOLVED' ? now() : null,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'exception' => $exception->fresh(),
+        ]);
     }
 
     public function resolveException(Request $request, ShipmentException $exception)

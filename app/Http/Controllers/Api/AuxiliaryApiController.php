@@ -22,9 +22,69 @@ class AuxiliaryApiController extends Controller
         return response()->json(Carrier::where('active', true)->get());
     }
 
+    public function storeCarrier(Request $request)
+    {
+        if (!$request->user()?->isAdmin()) {
+            return response()->json(['error' => 'Unauthorized. Admin access required.'], 403);
+        }
+
+        $data = $request->validate([
+            'code' => 'required|string|max:30|unique:carriers,code',
+            'name' => 'required|string|max:120',
+            'mode' => 'required|string|in:SEA,AIR,TRUCK,MULTIMODAL',
+            'contact' => 'nullable|string|max:120',
+        ]);
+
+        $carrier = Carrier::create($data + ['active' => true]);
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'CREATED',
+            'entity_type' => 'Carrier',
+            'entity_id' => $carrier->id,
+            'new_values' => $carrier->toArray(),
+            'ip_address' => $request->ip(),
+        ]);
+
+        return response()->json(['status' => 'success', 'carrier' => $carrier], 201);
+    }
+
     public function locations()
     {
         return response()->json(Location::orderBy('is_origin', 'desc')->orderBy('name')->get());
+    }
+
+    public function storeLocation(Request $request)
+    {
+        if (!$request->user()?->isAdmin()) {
+            return response()->json(['error' => 'Unauthorized. Admin access required.'], 403);
+        }
+
+        $data = $request->validate([
+            'code' => 'required|string|max:20|unique:locations,code',
+            'name' => 'required|string|max:120',
+            'city' => 'required|string|max:100',
+            'country_code' => 'required|string|size:2',
+            'country_name' => 'required|string|max:100',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'currency' => 'nullable|string|max:10',
+            'customs_duty_rate' => 'nullable|numeric|min:0|max:100',
+            'is_origin' => 'nullable|boolean',
+        ]);
+
+        $location = Location::create($data);
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'CREATED',
+            'entity_type' => 'Location',
+            'entity_id' => $location->id,
+            'new_values' => $location->toArray(),
+            'ip_address' => $request->ip(),
+        ]);
+
+        return response()->json(['status' => 'success', 'location' => $location], 201);
     }
 
     public function mapShipments(Request $request, MaritimeRoutingService $routing)

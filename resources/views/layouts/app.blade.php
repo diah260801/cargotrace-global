@@ -326,6 +326,15 @@
             </button>
 
             @auth
+            @php
+                $unreadNotifs = \App\Models\UserNotification::where('user_id', Auth::id())->where('is_read', false)->count();
+            @endphp
+            <a href="{{ route('notifications.index') }}" class="relative p-1.5 rounded-md border border-theme text-gray-300 hover:text-white transition" title="Notifikasi">
+                <span>🔔</span>
+                @if($unreadNotifs > 0)
+                <span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-pink-500 text-white text-[9px] font-mono font-bold">{{ $unreadNotifs }}</span>
+                @endif
+            </a>
             <!-- User Profile & Role -->
             <div class="flex items-center gap-2 pl-2 border-l border-theme">
                 <div class="text-right hidden md:block">
@@ -393,6 +402,14 @@
                 <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.users.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <span>👥</span>
                     <span>Kelola Pengguna &amp; Peran</span>
+                </a>
+                <a href="{{ route('admin.master-data') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.master-data') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>🏢</span>
+                    <span>Carrier &amp; Lokasi</span>
+                </a>
+                <a href="{{ route('admin.audit-logs') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('admin.audit-logs') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span>📜</span>
+                    <span>Audit Log Sistem</span>
                 </a>
                 @endif
                 @endauth
