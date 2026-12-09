@@ -263,9 +263,9 @@
 
     @if($user && $user->isOperator())
     <!-- Operator Operational Work Queue & Quick Tracking Update -->
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        <!-- Left 2 Cols: Work Table with Search & Filter -->
-        <div class="xl:col-span-2 bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left 8 Cols: Work Table with Search & Filter -->
+        <div class="lg:col-span-8 min-w-0 bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme pb-3">
                 <div>
                     <h2 class="text-base font-bold text-white heading-font">Antrean Pekerjaan Pengiriman</h2>
@@ -330,15 +330,17 @@
                                 <span>{{ $s->status }}</span>
                                 @if($isDel)<span class="block text-[10px] text-rose-400 font-bold">Terlambat / Exception</span>@endif
                             </td>
-                            <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
-                                @if($s->status !== 'DELIVERED')
-                                <button type="button" onclick="opSelectShipment({{ $s->id }})" class="px-2 py-1 rounded bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 font-semibold">
-                                    Update
-                                </button>
-                                @endif
-                                <a href="{{ route('shipments.show', $s->id) }}" class="px-2 py-1 rounded bg-darkBg border border-theme text-gray-300 hover:text-white">
-                                    Detail
-                                </a>
+                            <td class="p-2.5 text-right whitespace-nowrap">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    @if($s->status !== 'DELIVERED')
+                                    <button type="button" onclick="opSelectShipment({{ $s->id }})" class="px-2.5 py-1 rounded bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 font-semibold">
+                                        Update
+                                    </button>
+                                    @endif
+                                    <a href="{{ route('shipments.show', $s->id) }}" class="px-2.5 py-1 rounded bg-darkBg border border-theme text-gray-300 hover:text-white">
+                                        Detail
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                         @endforeach
@@ -347,8 +349,8 @@
             </div>
         </div>
 
-        <!-- Right Col: Quick Status & Tracking Event Form -->
-        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <!-- Right 4 Cols: Quick Status & Tracking Event Form -->
+        <div class="lg:col-span-4 min-w-0 bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
             <div class="border-b border-theme pb-2">
                 <h2 class="text-base font-bold text-white heading-font">Pembaruan Status &amp; Tracking</h2>
                 <p class="text-xs text-gray-400">Catat tracking event baru langsung dari dashboard.</p>
@@ -358,9 +360,9 @@
                 @csrf
                 <div>
                     <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Pilih Pengiriman</label>
-                    <select id="op-shipment-select" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                    <select id="op-shipment-select" class="w-full max-w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
                         @foreach($allShipments->where('status', '!=', 'DELIVERED') as $s)
-                        <option value="{{ $s->id }}">{{ $s->reference }} &mdash; {{ $s->origin?->city }} &rarr; {{ $s->destination?->city }} ({{ $s->status }})</option>
+                        <option value="{{ $s->id }}">{{ $s->reference }} &mdash; {{ $s->status }}</option>
                         @endforeach
                     </select>
                 </div>
