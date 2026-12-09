@@ -29,6 +29,11 @@
                 Ringkasan pengiriman antar negara, peta rute aktif, dan pemantauan jadwal pengiriman.
                 @endif
             </p>
+            @if($user && $user->isCustomer())
+            <a href="{{ route('calculator.index') }}" class="inline-block mt-4 px-4 py-2 rounded-[8px] bg-[#3b82f6] hover:bg-[#60a5fa] text-white text-[13px] font-semibold transition duration-200">
+                Tarif &amp; Mata Uang
+            </a>
+            @endif
         </div>
 
         <!-- Navigasi Cepat -->
@@ -47,75 +52,7 @@
                 <span>Ekspor CSV</span>
             </button>
 
-            @if($user && $user->isCustomer())
-    <!-- Customer Shipments & Tracking Lookup -->
-    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-3">
-            <div>
-                <h2 class="text-base font-bold text-white heading-font">Kiriman Anda</h2>
-                <p class="text-xs text-gray-400">Cari nomor resi untuk melihat status terbaru, estimasi kedatangan (ETA), dan detail perjalanan.</p>
-            </div>
-            <input id="cust-res-search" type="search" placeholder="Cari nomor resi atau kota tujuan..." class="w-full sm:w-72 px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white focus:outline-none">
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="cust-ship-grid">
-            @forelse($allShipments as $s)
-            @php
-                $m = strtoupper($s->carrier?->mode ?? 'SEA');
-                $mIcon = $m === 'AIR' ? '✈️' : ($m === 'TRUCK' ? '🚚' : '🚢');
-                $stBadge = match($s->status) {
-                    'IN_TRANSIT', 'PICKED_UP' => 'bg-blue-500/20 text-blue-300 border-blue-400/40',
-                    'BOOKED' => 'bg-amber-500/20 text-amber-300 border-amber-400/40',
-                    'DELIVERED' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
-                    default => 'bg-slate-500/20 text-slate-300 border-slate-400/35',
-                };
-            @endphp
-            <article class="cust-ship-card h-full min-w-0 bg-[#2a1f3d] border border-[#3d3260] rounded-xl p-4 flex flex-col gap-1.5"
-                 data-search="{{ strtolower($s->reference . ' ' . ($s->origin?->city ?? '') . ' ' . ($s->destination?->city ?? '') . ' ' . $s->cargo_type) }}">
-                <div class="block w-full font-mono text-xs font-bold text-blue-400 whitespace-nowrap truncate">
-                    {{ $mIcon }} {{ $s->reference }}
-                </div>
-                <div class="block">
-                    <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap {{ $stBadge }}">
-                        {{ $s->status }}
-                    </span>
-                </div>
-                <h3 class="text-base font-bold text-white leading-snug mt-2 mb-1 break-words">
-                    {{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})
-                </h3>
-                <p class="text-[13px] text-slate-300 leading-snug line-clamp-2 break-words m-0">
-                    {{ $s->cargo_type }}
-                </p>
-                <div class="mt-2 font-mono text-[11px] text-pink-400 break-words">
-                    ETA: {{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}
-                </div>
-                <div class="mt-auto pt-3 border-t border-[#3d3260] flex justify-end">
-                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-blue-600 text-blue-300 hover:text-white text-[13px] font-semibold transition">
-                        Lihat Detail &rarr;
-                    </a>
-                </div>
-            </article>
-            @empty
-            <div class="col-span-full py-6 text-center text-xs text-gray-400">Belum ada kiriman terdaftar untuk akun Anda.</div>
-            @endforelse
-        </div>
-    </div>
-
-    <script>
-        (function () {
-            const inp = document.getElementById('cust-res-search');
-            if (!inp) return;
-            inp.addEventListener('input', () => {
-                const q = inp.value.trim().toLowerCase();
-                document.querySelectorAll('.cust-ship-card').forEach(c => {
-                    c.style.display = !q || (c.getAttribute('data-search') || '').includes(q) ? '' : 'none';
-                });
-            });
-        })();
-    </script>
-    @endif
-
-    @if($user && $user->isOperator())
+            @if($user && $user->isOperator())
             <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
                 <span>+ Buat Pengiriman</span>
             </a>
@@ -128,10 +65,6 @@
             </a>
             <a href="{{ route('reports.index') }}" class="px-3.5 py-2 rounded-lg bg-surface border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-mono flex items-center gap-1.5 shadow transition">
                 <span>Laporan</span>
-            </a>
-            @else
-            <a href="{{ route('calculator.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
-                <span>Tarif &amp; Mata Uang</span>
             </a>
             @endif
         </div>
