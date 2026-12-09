@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="nstBg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B8DEF"/>
+      <stop offset="100%" stop-color="#FF8FBD"/>
+    </linearGradient>
+    <linearGradient id="nstBox" x1="18" y1="22" x2="46" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FCE4EC"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#nstBg)"/>
+  <!-- Package Box -->
+  <path d="M20 26L32 20L44 26V40L32 46L20 40V26Z" fill="url(#nstBox)" stroke="#27324A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 26L32 32L44 26M32 32V46" stroke="#5B8DEF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Cute Route Pin -->
+  <circle cx="44" cy="18" r="6" fill="#FF8FBD" stroke="#FFFFFF" stroke-width="2"/>
+  <circle cx="44" cy="18" r="2" fill="#27324A"/>
+</svg>

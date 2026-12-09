@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'CargoTrace Global') - Global Shipment Visibility & Tracking</title>
+    <title>@yield('title', 'Nst Track') - International Logistics</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/logo.svg') }}">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -228,28 +229,34 @@
             transform: translateY(-2px);
             box-shadow: 0 12px 28px -8px rgba(59, 130, 246, 0.18), 0 4px 12px -4px rgba(236, 72, 153, 0.14);
         }
+        /* Pink & Blue Design System: Light (#FFF8FC) & Dark (#101426) */
         html.light body {
-            background: linear-gradient(135deg, #dce9ff 0%, #ede9fe 50%, #fce7f3 100%) !important;
-            color: #0f172a !important;
+            background: #FFF8FC !important;
+            color: #27324A !important;
         }
         html.light .bg-surface {
-            background-color: rgba(240, 246, 255, 0.78) !important;
-            backdrop-filter: blur(10px);
-            border-color: rgba(147, 197, 253, 0.55) !important;
+            background-color: #FFFFFF !important;
+            border-color: #F0DCE8 !important;
+            box-shadow: 0 4px 18px rgba(91, 141, 239, 0.06);
         }
         html.light .bg-darkBg, html.light .bg-darkBg\/70, html.light .bg-darkBg\/60 {
-            background-color: rgba(255, 255, 255, 0.58) !important;
-            color: #0f172a !important;
+            background-color: #FCE4EC !important;
+            color: #27324A !important;
+            border-color: #F0DCE8 !important;
         }
-        html.light .text-white { color: #0f172a !important; }
-        html.light .text-gray-300, html.light .text-gray-400 { color: #475569 !important; }
+        html.light .text-white { color: #27324A !important; }
+        html.light .text-gray-300, html.light .text-gray-400 { color: #5A6782 !important; }
         html.dark body {
-            background: radial-gradient(ellipse at top, #1b1f4a 0%, #0b1026 60%, #070a17 100%) !important;
-            color: #f1f5f9 !important;
+            background: #101426 !important;
+            color: #F6F7FF !important;
         }
         html.dark .bg-surface {
-            background-color: rgba(23, 32, 58, 0.82) !important;
-            backdrop-filter: blur(10px);
+            background-color: #202844 !important;
+            border-color: #303955 !important;
+        }
+        html.dark .bg-darkBg, html.dark .bg-darkBg\/70, html.dark .bg-darkBg\/60 {
+            background-color: #191F38 !important;
+            border-color: #303955 !important;
         }
         @media (prefers-reduced-motion: reduce) {
             main .rounded-2xl, main .rounded-xl { animation: none !important; transition: none !important; }
@@ -273,12 +280,10 @@
                     CT
                 </div>
                 <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-pink-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-md shadow-pink-500/20">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
-                    </span>
+                    <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-8 h-8 rounded-xl shadow-sm">
                     <div>
-                        <span class="heading-font font-bold text-sm bg-gradient-to-r from-sky-300 to-pink-300 bg-clip-text text-transparent tracking-wide">Nst Track</span>
-                        <span class="text-[10px] text-pink-300 font-mono uppercase tracking-widest block -mt-1">International Logistics</span>
+                        <span class="heading-font font-bold text-sm bg-gradient-to-r from-sky-400 to-pink-400 bg-clip-text text-transparent tracking-wide">Nst Track</span>
+                        <span class="text-[10px] text-pink-400 font-mono uppercase tracking-widest block -mt-1">International Logistics</span>
                     </div>
                 </div>
             </a>

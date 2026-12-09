@@ -1,20 +1,278 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nst Track - Peta 2D</title>
+  <title>Nst Track &bull; Peta 2D Pengiriman Global</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
   <style>
-    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:linear-gradient(135deg,#dce9ff 0%,#ede9fe 50%,#fce7f3 100%);color:#1e293b}
-    .box{max-width:460px;padding:28px;border-radius:20px;background:rgba(255,255,255,.78);border:1px solid #c7d7fe;text-align:center;box-shadow:0 12px 30px rgba(59,130,246,.12)}
-    a{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;background:linear-gradient(90deg,#3b82f6,#ec4899);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+    :root {
+      --bg: #101426; --surface: #191F38; --card: #202844; --border: #303955;
+      --ink: #F6F7FF; --muted: #B5BED6; --pink: #FF8FBD; --blue: #78B7FF;
+    }
+    html.light {
+      --bg: #FFF8FC; --surface: #FCE4EC; --card: #FFFFFF; --border: #F0DCE8;
+      --ink: #27324A; --muted: #5A6782; --pink: #F8BBD0; --blue: #5B8DEF;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.45 system-ui, -apple-system, sans-serif; }
+    body { display: grid; grid-template-rows: 56px 1fr; overflow: hidden; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border); z-index: 1000;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; font-weight: 700; }
+    .brand img { width: 32px; height: 32px; border-radius: 10px; }
+    .brand small { display: block; font-size: 10px; color: var(--blue); font-weight: 600; }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--blue); }
+    .btn.primary { background: linear-gradient(90deg, #5B8DEF, #FF8FBD); color: #fff; border: 0; font-weight: 600; }
+    .layout { display: grid; grid-template-columns: 330px 1fr; min-height: 0; position: relative; }
+    aside {
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; z-index: 500;
+    }
+    .panel-pad { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--ink); font: inherit; font-size: 12px;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); cursor: pointer; font-size: 11px;
+    }
+    .chip.active { background: linear-gradient(90deg, #5B8DEF, #FF8FBD); color: #fff; border-color: transparent; font-weight: 600; }
+    #ship-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .ship-card {
+      padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+      cursor: pointer; transition: transform .15s, border-color .15s;
+    }
+    .ship-card:hover, .ship-card.active { border-color: var(--blue); transform: translateY(-1px); }
+    .ship-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-family: monospace; }
+    .badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(91,141,239,.15); color: var(--blue); }
+    .map-wrap { position: relative; min-width: 0; min-height: 0; }
+    #map { width: 100%; height: 100%; }
+    .map-tools {
+      position: absolute; top: 12px; left: 56px; z-index: 600; display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .legend {
+      position: absolute; bottom: 16px; left: 12px; z-index: 600; background: var(--card);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 11px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 4px;
+    }
+    .leg-item { display: flex; align-items: center; gap: 8px; }
+    .leg-line { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+    .tile-alert {
+      position: absolute; bottom: 16px; right: 16px; z-index: 700; background: #7f1d1d; color: #fecaca;
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; display: none;
+    }
+    .ct-cluster div {
+      background: linear-gradient(135deg, #5B8DEF, #FF8FBD); color: #fff; border: 2px solid #fff;
+      border-radius: 999px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 11px; box-shadow: 0 4px 10px rgba(0,0,0,.25);
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; grid-template-rows: 52vh 1fr; }
+      aside { order: 2; border-right: 0; border-top: 1px solid var(--border); }
+      .map-wrap { order: 1; }
+      .legend { display: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>Peta 2D Sedang Disiapkan Ulang</h2>
-    <p>Halaman peta 2D lama telah dibersihkan agar siap dibuat ulang dengan desain dan fitur baru.</p>
-    <a href="/dashboard">Kembali ke Dashboard</a>
+  <header>
+    <a href="/dashboard" class="brand">
+      <img src="/assets/logo.svg" alt="Nst Track Logo">
+      <div><span>Nst Track</span><small>Global 2D Shipment Map</small></div>
+    </a>
+    <div class="hdr-actions">
+      <button id="theme-btn" class="btn" type="button">🌙 / ☀️</button>
+      <a href="/map" class="btn">🌐 3D Globe</a>
+      <a href="/dashboard" class="btn primary">Dashboard</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="panel-pad">
+        <input id="search-input" type="search" placeholder="Cari resi, kota, negara, atau pelabuhan...">
+        <div class="chips" id="mode-chips">
+          <button class="chip active" data-mode="ALL">Semua</button>
+          <button class="chip" data-mode="SEA">🚢 Laut</button>
+          <button class="chip" data-mode="AIR">✈️ Udara</button>
+          <button class="chip" data-mode="TRUCK">🚚 Darat</button>
+        </div>
+        <select id="status-filter">
+          <option value="ALL">Status: Semua</option>
+          <option value="CREATED">Created / Booked</option>
+          <option value="IN_TRANSIT">In Transit</option>
+          <option value="DELIVERED">Delivered</option>
+        </select>
+        <div style="font-size:11px;color:var(--muted)" id="last-sync">Memuat data pengiriman...</div>
+      </div>
+      <div id="ship-list"></div>
+    </aside>
+
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div class="map-tools" id="map-tools">
+        <button class="btn" id="btn-world" type="button">🌍 Seluruh Dunia</button>
+        <button class="btn" id="btn-indo" type="button">🇮🇩 Indonesia</button>
+        <button class="btn" id="btn-fit" type="button">🎯 Fit Rute</button>
+      </div>
+      <div class="legend" id="map-legend">
+        <div style="font-weight:700;margin-bottom:2px">Legenda Jalur &amp; Posisi</div>
+        <div class="leg-item"><span class="leg-line" style="background:#38bdf8"></span> Jalur Laut (Estimasi Koridor)</div>
+        <div class="leg-item"><span class="leg-line" style="background:#FF8FBD"></span> Jalur Udara (Great-Circle)</div>
+        <div class="leg-item"><span class="leg-line" style="background:#f59e0b"></span> Jalur Darat (OSRM Jalan)</div>
+        <div style="color:var(--muted);font-size:10px;margin-top:2px">Posisi kendaraan = lokasi tercatat / estimasi jadwal</div>
+      </div>
+      <div class="tile-alert" id="tile-alert">Sebagian tile peta gagal dimuat. Ganti layer di pojok kanan atas.</div>
+    </div>
   </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    // 1. Theme Sync (Light / Dark)
+    const htmlEl = document.documentElement;
+    function applyTheme(t) {
+      htmlEl.classList.toggle('light', t === 'light');
+      htmlEl.classList.toggle('dark', t !== 'light');
+      localStorage.setItem('theme', t);
+    }
+    applyTheme(localStorage.getItem('theme') === 'light' ? 'light' : 'dark');
+    document.getElementById('theme-btn').onclick = () => applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
+
+    // 2. Leaflet Map & 4 Layers
+    const map = L.map('map', { worldCopyJump: true, minZoom: 2, dragging: true, scrollWheelZoom: true }).setView([5, 110], 3);
+    ['map-tools', 'map-legend'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && L.DomEvent) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+    });
+
+    const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' });
+    const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri' });
+    const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '&copy; OpenTopoMap' });
+    const dark = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' });
+
+    street.addTo(map);
+    [street, sat, topo, dark].forEach(l => {
+      l.on('tileerror', () => document.getElementById('tile-alert').style.display = 'block');
+      l.on('load', () => document.getElementById('tile-alert').style.display = 'none');
+    });
+    L.control.layers({ '🗺️ Street': street, '🛰️ Satellite': sat, '⛰️ Terrain': topo, '🌙 Dark': dark }, {}, { position: 'topright' }).addTo(map);
+
+    const routeGroup = L.layerGroup().addTo(map);
+    const markerCluster = L.markerClusterGroup({
+      maxClusterRadius: 38, showCoverageOnHover: false,
+      iconCreateFunction: c => L.divIcon({ html: `<div>${c.getChildCount()}</div>`, className: 'ct-cluster', iconSize: [30, 30] })
+    }).addTo(map);
+
+    // 3. Load Live Laravel Shipments
+    let allShipments = [];
+    let selectedRef = null;
+    const modeColor = { SEA: '#38bdf8', AIR: '#FF8FBD', TRUCK: '#f59e0b' };
+    const modeIcon = { SEA: '🚢', AIR: '✈️', TRUCK: '🚚' };
+
+    async function loadShipments() {
+      try {
+        const res = await fetch('/api/map/shipments', { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const geo = await res.json();
+        const byRef = {};
+        (geo.features || []).forEach(f => {
+          const p = f.properties || {};
+          const ref = p.reference;
+          if (!ref) return;
+          if (!byRef[ref]) byRef[ref] = { ...p, lines: [], point: null };
+          if (f.geometry?.type === 'LineString') byRef[ref].lines.push(f.geometry.coordinates.map(c => [c[1], c[0]]));
+          if (f.geometry?.type === 'Point') byRef[ref].point = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
+        });
+        allShipments = Object.values(byRef);
+        document.getElementById('last-sync').textContent = `Terhubung DB: ${allShipments.length} pengiriman (${new Date().toLocaleTimeString('id-ID')})`;
+        render();
+      } catch (e) {
+        document.getElementById('last-sync').textContent = 'Gagal memuat data pengiriman dari server.';
+      }
+    }
+
+    function render() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const mode = document.querySelector('#mode-chips .chip.active')?.dataset.mode || 'ALL';
+      const st = document.getElementById('status-filter').value;
+
+      routeGroup.clearLayers();
+      markerCluster.clearLayers();
+      const listEl = document.getElementById('ship-list');
+      listEl.innerHTML = '';
+
+      const filtered = allShipments.filter(s => {
+        const sMode = (s.mode || 'SEA').toUpperCase();
+        if (mode !== 'ALL' && sMode !== mode) return false;
+        if (st === 'CREATED' && !['CREATED', 'BOOKED'].includes(s.status)) return false;
+        if (st === 'IN_TRANSIT' && !['PICKED_UP', 'IN_TRANSIT'].includes(s.status)) return false;
+        if (st === 'DELIVERED' && s.status !== 'DELIVERED') return false;
+        if (q) {
+          const hay = `${s.reference} ${s.origin_city} ${s.destination_city} ${s.cargo}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.forEach(s => {
+        const mMode = (s.mode || 'SEA').toUpperCase();
+        const col = modeColor[mMode] || '#38bdf8';
+        s.lines.forEach(latlngs => {
+          if (latlngs.length >= 2) L.polyline(latlngs, { color: col, weight: 2.5, opacity: 0.85, dashArray: mMode === 'TRUCK' ? '6 6' : null }).addTo(routeGroup);
+        });
+        if (s.point) {
+          const mk = L.marker(s.point, {
+            icon: L.divIcon({ className: '', html: `<div style="font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">${modeIcon[mMode] || '🚢'}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] })
+          }).bindPopup(`<b>${s.reference}</b><br>${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}<br>Moda: ${mMode} &bull; Status: ${s.status}<br><small>Posisi tercatat / estimasi jadwal</small><br><a href="${s.detail_url || '#'}" style="color:#5B8DEF;font-weight:700">Detail &rarr;</a>`);
+          markerCluster.addLayer(mk);
+        }
+
+        const card = document.createElement('div');
+        card.className = 'ship-card' + (selectedRef === s.reference ? ' active' : '');
+        card.innerHTML = `<div class="ship-top"><span>${modeIcon[mMode] || '🚢'} ${s.reference}</span><span class="badge">${s.status}</span></div>
+          <div style="font-size:12px;margin-top:4px">${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}</div>
+          <div style="font-size:11px;color:var(--muted)">${s.cargo || '-'}</div>`;
+        card.onclick = () => {
+          selectedRef = s.reference;
+          if (s.point) map.flyTo(s.point, 5, { duration: 1 });
+          render();
+        };
+        listEl.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('#mode-chips .chip').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#mode-chips .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      };
+    });
+    document.getElementById('status-filter').onchange = render;
+    document.getElementById('search-input').oninput = render;
+    document.getElementById('btn-world').onclick = () => map.setView([10, 100], 2.5);
+    document.getElementById('btn-indo').onclick = () => map.flyTo([-2, 118], 5);
+    document.getElementById('btn-fit').onclick = () => {
+      const b = markerCluster.getBounds();
+      if (b.isValid()) map.fitBounds(b, { padding: [30, 30] });
+    };
+
+    loadShipments();
+  </script>
 </body>
 </html>

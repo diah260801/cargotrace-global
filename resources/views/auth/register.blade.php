@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nst Track &bull; Daftar Akun</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/logo.svg') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root, [data-theme="charcoal"] {
@@ -39,7 +40,7 @@
     <header class="border-b card-theme px-4 sm:px-6 py-3.5">
         <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <a href="/" class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-pink-400 text-slate-950 font-bold text-sm flex items-center justify-center shadow">NT</span>
+                <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-8 h-8 rounded-xl shadow-sm">
                 <div>
                     <span class="font-bold text-base tracking-tight block leading-none">Nst Track</span>
                     <span class="text-[11px] muted-theme">Pengiriman &amp; Pelacakan Internasional</span>

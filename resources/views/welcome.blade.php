@@ -4,17 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nst Track &bull; International Logistics</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/logo.svg') }}">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen flex flex-col justify-between text-slate-800 antialiased" style="background: linear-gradient(135deg, #dce9ff 0%, #ede9fe 50%, #fce7f3 100%);">
+<body class="min-h-screen flex flex-col justify-between text-[#27324A] antialiased" style="background: linear-gradient(135deg, #FFF8FC 0%, #FCE4EC 48%, #BDE0FE 100%);">
 
     <header class="px-6 py-4 border-b border-blue-200/70 bg-white/60 backdrop-blur-md">
         <div class="max-w-5xl mx-auto flex items-center justify-between">
             <a href="/" class="flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-pink-400 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">NT</span>
+                <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-9 h-9 rounded-xl shadow-sm">
                 <div>
-                    <span class="font-bold text-base tracking-tight block leading-none text-slate-900">Nst Track</span>
-                    <span class="text-[11px] text-pink-600 font-medium">International Logistics</span>
+                    <span class="font-bold text-base tracking-tight block leading-none text-[#27324A]">Nst Track</span>
+                    <span class="text-[11px] text-[#5B8DEF] font-medium">International Logistics</span>
                 </div>
             </a>
             <nav class="flex items-center gap-2.5 text-sm">
