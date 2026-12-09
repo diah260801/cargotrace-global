@@ -35,10 +35,10 @@
     }
     .btn:hover { border-color: var(--blue); }
     .btn.primary { background: linear-gradient(90deg, #5B8DEF, #FF8FBD); color: #fff; border: 0; font-weight: 600; }
-    .layout { display: grid; grid-template-columns: 340px 1fr; min-height: 0; position: relative; }
+    .layout { display: grid; grid-template-columns: 375px 1fr; min-height: 0; position: relative; }
     aside {
       background: var(--surface); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; min-height: 0; z-index: 500;
+      display: flex; flex-direction: column; min-height: 0; z-index: 500; overflow-x: hidden;
     }
     .panel-pad { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
     .search-row { display: flex; gap: 6px; }
@@ -221,9 +221,23 @@
           const p = f.properties || {};
           const ref = p.reference;
           if (!ref) return;
-          if (!byRef[ref]) byRef[ref] = { ...p, lines: [], point: null };
-          if (f.geometry?.type === 'LineString') byRef[ref].lines.push(f.geometry.coordinates.map(c => [c[1], c[0]]));
-          if (f.geometry?.type === 'Point') byRef[ref].point = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
+          if (!byRef[ref]) byRef[ref] = { lines: [], point: null };
+          Object.entries(p).forEach(([k, v]) => {
+            if (v !== null && v !== undefined && v !== '') byRef[ref][k] = v;
+          });
+          if (f.geometry?.type === 'LineString' && Array.isArray(f.geometry.coordinates)) {
+            const pts = f.geometry.coordinates
+              .map(c => [Number(c[1]), Number(c[0])])
+              .filter(pt => Number.isFinite(pt[0]) && Number.isFinite(pt[1]) && !(pt[0] === 0 && pt[1] === 0));
+            if (pts.length >= 2) byRef[ref].lines.push(pts);
+          }
+          if (f.geometry?.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
+            const lat = Number(f.geometry.coordinates[1]);
+            const lon = Number(f.geometry.coordinates[0]);
+            if (Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0)) {
+              byRef[ref].point = [lat, lon];
+            }
+          }
         });
         allShipments = Object.values(byRef);
         lastSyncTime = new Date().toLocaleTimeString('id-ID');
@@ -335,11 +349,27 @@
           markerCluster.addLayer(mk);
         }
 
+        const modeLabel = mMode === 'AIR' ? 'Udara' : (mMode === 'TRUCK' ? 'Darat' : 'Laut');
+        const origLabel = s.origin_city ? `${s.origin_city}, Indonesia` : (s.origin || 'Lokasi asal belum tersedia');
+        const destLabel = s.destination_city
+          ? (s.destination_country ? `${s.destination_city}, ${s.destination_country}` : s.destination_city)
+          : (s.destination || 'Lokasi tujuan belum tersedia');
+
         const card = document.createElement('div');
         card.className = 'ship-card' + (isSel ? ' active' : '') + (isDelayed ? ' delayed' : '');
-        card.innerHTML = `<div class="ship-top"><span>${modeIcon[mMode] || '🚢'} ${s.reference}</span><span class="badge">${s.status}</span></div>
-          <div style="font-size:12px;margin-top:4px">${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}</div>
-          <div style="font-size:11px;color:var(--muted)">${s.cargo || '-'}${isDelayed ? ' &bull; <span style="color:#f43f5e">+' + s.delay_hours + 'j</span>' : ''}</div>`;
+        card.innerHTML = `<div class="ship-top" style="gap:6px;flex-wrap:wrap">
+            <span>${modeIcon[mMode] || '🚢'} ${s.reference}</span>
+            <span class="badge">${s.status}</span>
+          </div>
+          <div style="font-size:12px;margin-top:5px;line-height:1.4;word-break:break-word">
+            <div><span style="color:var(--muted)">Asal:</span> ${origLabel}</div>
+            <div><span style="color:var(--muted)">Tujuan:</span> ${destLabel}</div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <span>Moda: ${modeLabel}${s.eta ? ' &bull; ETA ' + s.eta : ''}${isDelayed ? ' &bull; <span style="color:#f43f5e">+' + s.delay_hours + 'j</span>' : ''}</span>
+            <a href="${s.detail_url || '#'}" onclick="event.stopPropagation()" style="color:var(--blue);font-weight:700;text-decoration:none">Detail &rarr;</a>
+          </div>
+          ${s.updated_at ? `<div style="font-size:10px;color:var(--muted);margin-top:3px">Update: ${s.updated_at}</div>` : ''}`;
         card.onclick = () => {
           selectedRef = s.reference;
           render();
