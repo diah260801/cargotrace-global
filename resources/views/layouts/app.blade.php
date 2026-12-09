@@ -229,34 +229,34 @@
             transform: translateY(-2px);
             box-shadow: 0 12px 28px -8px rgba(59, 130, 246, 0.18), 0 4px 12px -4px rgba(236, 72, 153, 0.14);
         }
-        /* Pink & Blue Design System: Light (#FFF8FC) & Dark (#101426) */
+        /* Pink & Blue Design System: Soft Blush-Lavender Light & Deep Plum-Violet Dark (No Navy, No Stark White) */
         html.light body {
-            background: #FFF8FC !important;
+            background: linear-gradient(135deg, #e5e8fb 0%, #efe4f7 50%, #f9e2ef 100%) !important;
             color: #27324A !important;
         }
         html.light .bg-surface {
-            background-color: #FFFFFF !important;
-            border-color: #F0DCE8 !important;
-            box-shadow: 0 4px 18px rgba(91, 141, 239, 0.06);
+            background-color: #f6effa !important;
+            border-color: #dfc8ea !important;
+            box-shadow: 0 4px 18px rgba(91, 141, 239, 0.08);
         }
         html.light .bg-darkBg, html.light .bg-darkBg\/70, html.light .bg-darkBg\/60 {
-            background-color: #FCE4EC !important;
+            background-color: #ece0f4 !important;
             color: #27324A !important;
-            border-color: #F0DCE8 !important;
+            border-color: #dfc8ea !important;
         }
         html.light .text-white { color: #27324A !important; }
         html.light .text-gray-300, html.light .text-gray-400 { color: #5A6782 !important; }
         html.dark body {
-            background: #101426 !important;
+            background: linear-gradient(135deg, #1b1429 0%, #241938 55%, #1d1630 100%) !important;
             color: #F6F7FF !important;
         }
         html.dark .bg-surface {
-            background-color: #202844 !important;
-            border-color: #303955 !important;
+            background-color: #2a1f40 !important;
+            border-color: #423363 !important;
         }
         html.dark .bg-darkBg, html.dark .bg-darkBg\/70, html.dark .bg-darkBg\/60 {
-            background-color: #191F38 !important;
-            border-color: #303955 !important;
+            background-color: #211833 !important;
+            border-color: #423363 !important;
         }
         @media (prefers-reduced-motion: reduce) {
             main .rounded-2xl, main .rounded-xl { animation: none !important; transition: none !important; }
@@ -375,6 +375,11 @@
                 <a href="{{ route('calculator.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('calculator.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                     <span>Tarif &amp; Mata Uang</span>
+                </a>
+
+                <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('reports.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>Performance &amp; Cargo</span>
                 </a>
 
                 @auth
