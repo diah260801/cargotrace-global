@@ -20,13 +20,13 @@ class CargoTraceSeeder extends Seeder
     public function run(): void
     {
         // 1. Seed Users (1 Admin, 2 Operators, 3 Customers) - password: "password"
-        $admin = User::firstOrCreate(
+        $admin = User::updateOrCreate(
             ['email' => 'admin@cargotrace.test'],
             [
-                'name' => 'Capt. Hendra Wijaya (Admin)',
+                'name' => 'Diah',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
-                'company_name' => 'CargoTrace Global Command Center',
+                'company_name' => 'Nst Track International Logistics',
                 'phone' => '+62-811-9988-771',
             ]
         );
