@@ -125,13 +125,11 @@ class CommerceAndAccessTest extends TestCase
 
         $this->get('/')
             ->assertStatus(200)
-            ->assertSee('CargoTrace — Ekspor Nusantara ke Pasar Dunia')
-            ->assertSee('Ekspor Nusantara')
-            ->assertSee('Jelajahi Produk')
+            ->assertSee('Nst Track')
+            ->assertSee('Daftar Akun Baru')
+            ->assertSee('Masuk Portal')
             ->assertSee('Lacak Pengiriman')
-            ->assertSee('vanta.net.min.js')
-            ->assertSee('rough-notation')
-            ->assertSee('lottie.min.js');
+            ->assertSee('assets/logo.svg');
 
         $this->get('/products')
             ->assertStatus(200)

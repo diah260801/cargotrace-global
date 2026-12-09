@@ -47,7 +47,63 @@
                 <span>Ekspor CSV</span>
             </button>
 
-            @if($user && $user->isOperator())
+            @if($user && $user->isCustomer())
+    <!-- Customer Shipments & Tracking Lookup -->
+    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-3">
+            <div>
+                <h2 class="text-base font-bold text-white heading-font">Kiriman Anda</h2>
+                <p class="text-xs text-gray-400">Cari nomor resi untuk melihat status terbaru, estimasi kedatangan (ETA), dan detail perjalanan.</p>
+            </div>
+            <input id="cust-res-search" type="search" placeholder="Cari nomor resi atau kota tujuan..." class="w-full sm:w-72 px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="cust-ship-grid">
+            @forelse($allShipments as $s)
+            @php
+                $m = strtoupper($s->carrier?->mode ?? 'SEA');
+                $mIcon = $m === 'AIR' ? '✈️' : ($m === 'TRUCK' ? '🚚' : '🚢');
+            @endphp
+            <div class="cust-ship-card p-4 rounded-xl bg-darkBg/60 border border-theme space-y-2 flex flex-col justify-between"
+                 data-search="{{ strtolower($s->reference . ' ' . ($s->origin?->city ?? '') . ' ' . ($s->destination?->city ?? '') . ' ' . $s->cargo_type) }}">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span class="font-bold text-brandBlue">{{ $mIcon }} {{ $s->reference }}</span>
+                        <span class="px-2 py-0.5 rounded bg-surface border border-theme text-[10px] font-bold">{{ $s->status }}</span>
+                    </div>
+                    <div class="text-sm font-semibold text-white">{{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})</div>
+                    <div class="text-xs text-gray-400">{{ $s->cargo_type }}</div>
+                    <div class="text-[11px] font-mono text-gray-300">
+                        ETA: <span class="text-accentGold font-semibold">{{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}</span>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-theme/50 flex justify-end">
+                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3 py-1.5 rounded-lg bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 text-xs font-bold transition">
+                        Lihat Detail &rarr;
+                    </a>
+                </div>
+            </div>
+            @empty
+            <div class="col-span-full py-6 text-center text-xs text-gray-400">Belum ada kiriman terdaftar untuk akun Anda.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const inp = document.getElementById('cust-res-search');
+            if (!inp) return;
+            inp.addEventListener('input', () => {
+                const q = inp.value.trim().toLowerCase();
+                document.querySelectorAll('.cust-ship-card').forEach(c => {
+                    c.style.display = !q || (c.getAttribute('data-search') || '').includes(q) ? '' : 'none';
+                });
+            });
+        })();
+    </script>
+    @endif
+
+    @if($user && $user->isOperator())
             <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
                 <span>+ Buat Pengiriman</span>
             </a>
@@ -148,6 +204,62 @@
             </div>
         </div>
     </div>
+
+    @if($user && $user->isCustomer())
+    <!-- Customer Shipments & Tracking Lookup -->
+    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-3">
+            <div>
+                <h2 class="text-base font-bold text-white heading-font">Kiriman Anda</h2>
+                <p class="text-xs text-gray-400">Cari nomor resi untuk melihat status terbaru, estimasi kedatangan (ETA), dan detail perjalanan.</p>
+            </div>
+            <input id="cust-res-search" type="search" placeholder="Cari nomor resi atau kota tujuan..." class="w-full sm:w-72 px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="cust-ship-grid">
+            @forelse($allShipments as $s)
+            @php
+                $m = strtoupper($s->carrier?->mode ?? 'SEA');
+                $mIcon = $m === 'AIR' ? '✈️' : ($m === 'TRUCK' ? '🚚' : '🚢');
+            @endphp
+            <div class="cust-ship-card p-4 rounded-xl bg-darkBg/60 border border-theme space-y-2 flex flex-col justify-between"
+                 data-search="{{ strtolower($s->reference . ' ' . ($s->origin?->city ?? '') . ' ' . ($s->destination?->city ?? '') . ' ' . $s->cargo_type) }}">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span class="font-bold text-brandBlue">{{ $mIcon }} {{ $s->reference }}</span>
+                        <span class="px-2 py-0.5 rounded bg-surface border border-theme text-[10px] font-bold">{{ $s->status }}</span>
+                    </div>
+                    <div class="text-sm font-semibold text-white">{{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})</div>
+                    <div class="text-xs text-gray-400">{{ $s->cargo_type }}</div>
+                    <div class="text-[11px] font-mono text-gray-300">
+                        ETA: <span class="text-accentGold font-semibold">{{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}</span>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-theme/50 flex justify-end">
+                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3 py-1.5 rounded-lg bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 text-xs font-bold transition">
+                        Lihat Detail &rarr;
+                    </a>
+                </div>
+            </div>
+            @empty
+            <div class="col-span-full py-6 text-center text-xs text-gray-400">Belum ada kiriman terdaftar untuk akun Anda.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const inp = document.getElementById('cust-res-search');
+            if (!inp) return;
+            inp.addEventListener('input', () => {
+                const q = inp.value.trim().toLowerCase();
+                document.querySelectorAll('.cust-ship-card').forEach(c => {
+                    c.style.display = !q || (c.getAttribute('data-search') || '').includes(q) ? '' : 'none';
+                });
+            });
+        })();
+    </script>
+    @endif
 
     @if($user && $user->isOperator())
     <!-- Operator Operational Work Queue & Quick Tracking Update -->
@@ -401,8 +513,8 @@
         </div>
     </div>
 
-    @if(!($user && $user->isOperator()))
-    <!-- 4 Chart.js Visualizers Grid -->
+    @if($user && $user->isAdmin())
+    <!-- 4 Chart.js Visualizers Grid (Admin Only) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- Chart 1: Status Distribution -->
         <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-3">
@@ -458,6 +570,7 @@
     </div>
     @endif
 
+    @if($user && !$user->isCustomer())
     <!-- Exception Triage Board with Rule-Based Recommendations -->
     <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme pb-3">
@@ -528,6 +641,7 @@
             @endforelse
         </div>
     </div>
+    @endif
 
     <!-- Live Milestone & Telemetry Event Stream -->
     <div class="grid grid-cols-1 gap-5">
