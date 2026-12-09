@@ -99,11 +99,11 @@
             <div class="bg-darkBg/70 border border-theme rounded-xl p-5 space-y-4 flex flex-col justify-between hover:border-brandBlue transition">
                 <div class="space-y-3">
                     <!-- Badge Tag -->
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-1 rounded-full text-[10px] mono-font border font-bold {{ $mode['tag_class'] }}">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] mono-font border font-bold whitespace-nowrap {{ $mode['tag_class'] }}">
                             {{ $mode['tag'] }}
                         </span>
-                        <span class="px-2 py-0.5 rounded text-[10px] mono-font font-bold bg-darkSurface border border-theme text-emerald-400">
+                        <span class="px-2 py-0.5 rounded text-[10px] mono-font font-bold bg-[#1e1b3a] border border-theme text-emerald-400 whitespace-nowrap">
                             ESG: {{ $mode['green_grade'] }}
                         </span>
                     </div>
@@ -114,25 +114,25 @@
                     </div>
 
                     <!-- Cost Breakdown -->
-                    <div class="p-3 rounded-lg bg-darkSurface border border-theme space-y-1.5 text-xs">
-                        <div class="flex justify-between text-gray-400">
+                    <div class="p-3.5 rounded-lg bg-[#1e1b3a] border border-theme space-y-2 text-xs">
+                        <div class="flex justify-between text-slate-200">
                             <span>Base Freight Charge:</span>
-                            <span class="font-mono text-white">${{ number_format($mode['freight_only_usd'], 2) }}</span>
+                            <span class="font-mono font-semibold text-white">${{ number_format($mode['freight_only_usd'], 2) }}</span>
                         </div>
-                        <div class="flex justify-between text-gray-400">
+                        <div class="flex justify-between text-slate-200">
                             <span>Marine Insurance (0.35%):</span>
-                            <span class="font-mono text-white">${{ number_format($insuranceUsd, 2) }}</span>
+                            <span class="font-mono font-semibold text-white">${{ number_format($insuranceUsd, 2) }}</span>
                         </div>
-                        <div class="flex justify-between text-gray-400">
+                        <div class="flex justify-between text-slate-200">
                             <span>Estimated Duty ({{ $customsDutyPct }}%):</span>
-                            <span class="font-mono text-white">${{ number_format($customsDutyUsd, 2) }}</span>
+                            <span class="font-mono font-semibold text-white">${{ number_format($customsDutyUsd, 2) }}</span>
                         </div>
-                        <div class="pt-2 border-t border-theme flex justify-between items-center">
+                        <div class="pt-2 border-t border-theme flex justify-between items-start">
                             <span class="font-bold text-white">Estimated Total:</span>
                             <div class="text-right">
-                                <span class="text-lg font-bold font-mono text-brandBlue block">${{ number_format($mode['cost_usd'], 2) }}</span>
+                                <span class="text-lg font-bold font-mono text-sky-400 block">${{ number_format($mode['cost_usd'], 2) }}</span>
                                 @if($currency !== 'USD')
-                                <span class="text-xs font-mono text-accentGold block">
+                                <span class="text-xs font-mono font-semibold text-pink-400 block">
                                     {{ $currencyMeta['symbol'] }}{{ number_format($mode['cost_usd'] * $currencyMeta['rate'], in_array($currency, ['IDR', 'JPY', 'KRW']) ? 0 : 2) }} {{ $currency }}
                                 </span>
                                 @endif
@@ -142,18 +142,18 @@
 
                     <!-- Transit Time & Emissions -->
                     <div class="grid grid-cols-2 gap-2 text-xs font-mono">
-                        <div class="p-2 rounded bg-darkSurface border border-theme text-center">
-                            <span class="text-[10px] text-gray-400 block">Transit Time</span>
+                        <div class="p-2.5 rounded bg-[#1e1b3a] border border-theme text-center">
+                            <span class="text-[10px] text-slate-200 block">Transit Time</span>
                             <span class="text-sm font-bold text-white">~{{ $mode['duration_days'] }} Days</span>
                         </div>
-                        <div class="p-2 rounded bg-darkSurface border border-theme text-center">
-                            <span class="text-[10px] text-gray-400 block">Carbon Footprint</span>
+                        <div class="p-2.5 rounded bg-[#1e1b3a] border border-theme text-center">
+                            <span class="text-[10px] text-slate-200 block">Carbon Footprint</span>
                             <span class="text-sm font-bold text-emerald-400">{{ number_format($mode['co2_kg']) }} kg</span>
                         </div>
                     </div>
                 </div>
 
-                <a href="{{ route('shipments.create') }}" class="w-full py-2 rounded-lg bg-brandBlue/15 hover:bg-brandBlue/25 border border-brandBlue/30 text-brandBlue text-center font-bold text-xs transition">
+                <a href="{{ route('shipments.create') }}" class="w-full py-2.5 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-center font-bold text-xs transition">
                     Book with this Mode &rarr;
                 </a>
             </div>
