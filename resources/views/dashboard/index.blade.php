@@ -53,7 +53,13 @@
             </a>
             @elseif($user && $user->isAdmin())
             <a href="{{ route('admin.users.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
-                <span>Kelola Pengguna</span>
+                <span>Pengguna &amp; Operator</span>
+            </a>
+            <a href="{{ route('shipments.index') }}" class="px-3.5 py-2 rounded-lg bg-surface border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-mono flex items-center gap-1.5 shadow transition">
+                <span>Shipments</span>
+            </a>
+            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 rounded-lg bg-surface border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-mono flex items-center gap-1.5 shadow transition">
+                <span>Laporan</span>
             </a>
             @else
             <a href="{{ route('calculator.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
@@ -353,12 +359,9 @@
         <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-theme pb-3">
                 <div>
-                    <h3 class="text-base font-bold text-white heading-font flex items-center gap-2">
-                        <span>Feed Peristiwa & Milestone Pelayaran Terkini</span>
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    </h3>
+                    <h3 class="text-base font-bold text-white heading-font">Aktivitas Terbaru</h3>
                     <p class="text-xs text-gray-400 mt-0.5">
-                        Log append-only peristiwa armada kapal, pesawat, &amp; truk ekspor Indonesia yang tercatat di sistem.
+                        Catatan pembaruan status pengiriman terbaru di sistem.
                     </p>
                 </div>
                 <a href="{{ route('calculator.index') }}" class="px-3 py-1.5 rounded-lg bg-darkBg border border-theme text-gray-200 font-mono text-xs hover:border-brandBlue transition">
