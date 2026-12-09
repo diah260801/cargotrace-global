@@ -215,6 +215,45 @@
             background: #2A365D;
             border-radius: 4px;
         }
+        /* Motion Card Entrance & Hover + Galaxy Light/Dark Surfaces */
+        @keyframes nstCardEnter {
+            from { opacity: 0; transform: translateY(10px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        main .rounded-2xl, main .rounded-xl {
+            animation: nstCardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        main .rounded-2xl:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px -8px rgba(59, 130, 246, 0.18), 0 4px 12px -4px rgba(236, 72, 153, 0.14);
+        }
+        html.light body {
+            background: linear-gradient(135deg, #dce9ff 0%, #ede9fe 50%, #fce7f3 100%) !important;
+            color: #0f172a !important;
+        }
+        html.light .bg-surface {
+            background-color: rgba(240, 246, 255, 0.78) !important;
+            backdrop-filter: blur(10px);
+            border-color: rgba(147, 197, 253, 0.55) !important;
+        }
+        html.light .bg-darkBg, html.light .bg-darkBg\/70, html.light .bg-darkBg\/60 {
+            background-color: rgba(255, 255, 255, 0.58) !important;
+            color: #0f172a !important;
+        }
+        html.light .text-white { color: #0f172a !important; }
+        html.light .text-gray-300, html.light .text-gray-400 { color: #475569 !important; }
+        html.dark body {
+            background: radial-gradient(ellipse at top, #1b1f4a 0%, #0b1026 60%, #070a17 100%) !important;
+            color: #f1f5f9 !important;
+        }
+        html.dark .bg-surface {
+            background-color: rgba(23, 32, 58, 0.82) !important;
+            backdrop-filter: blur(10px);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            main .rounded-2xl, main .rounded-xl { animation: none !important; transition: none !important; }
+        }
     </style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
