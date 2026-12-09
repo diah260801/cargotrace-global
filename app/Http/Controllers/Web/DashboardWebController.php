@@ -244,6 +244,8 @@ class DashboardWebController extends Controller
                 'distance_km' => (float) ($routeMeta['distance_km'] ?? $s->carbon_analysis['distance_km'] ?? 0),
                 'co2_kg' => (float) ($s->carbon_analysis['total_co2_kg'] ?? 0),
                 'progress_pct' => $progress,
+                'expected_departure_ts' => $s->expected_departure ? $s->expected_departure->timestamp * 1000 : null,
+                'expected_arrival_ts' => $s->expected_arrival ? $s->expected_arrival->timestamp * 1000 : null,
                 'eta' => $s->expected_arrival?->format('d M Y H:i') ?? '-',
                 'detail_url' => route('shipments.show', $s->id),
                 'route_available' => (bool) ($routeMeta['route_available'] ?? false),

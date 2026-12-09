@@ -488,7 +488,7 @@
             <div id="dash-map" class="w-full h-full"></div>
 
             <!-- Country Search Overlay (Top Left inside map) -->
-            <div class="absolute top-3 left-3 z-[400] w-64 max-w-[calc(100%-24px)]">
+            <div id="dash-search-box" class="absolute top-3 left-3 z-[400] w-64 max-w-[calc(100%-24px)]">
                 <div class="relative">
                     <input type="search" id="dash-search-input" placeholder="Cari negara (Belanda, Jepang, AS...)" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-darkSurface/90 border border-theme text-xs text-white placeholder-gray-400 focus:outline-none focus:border-accentGold shadow-lg backdrop-blur-md">
                     <div id="dash-search-hits" class="absolute top-full left-0 right-0 mt-1 max-h-48 overflow-y-auto space-y-1 z-[500]"></div>
@@ -507,7 +507,7 @@
             </div>
 
             <!-- Bottom Left Telemetry Legend -->
-            <div class="absolute bottom-3 left-3 z-[400] hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-lg bg-darkSurface/90 border border-theme text-[10px] font-mono text-gray-300 backdrop-blur-md">
+            <div id="dash-legend-box" class="absolute bottom-3 left-3 z-[400] hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-lg bg-darkSurface/90 border border-theme text-[10px] font-mono text-gray-300 backdrop-blur-md">
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-[#E3B95F] rounded"></span> Rute Terlampaui</span>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t border-dashed border-[#E9EDF8]"></span> Sisa Rute</span>
                 <span class="flex items-center gap-1.5">🚢 Kapal Laut</span>
@@ -702,8 +702,28 @@
 </div>
 
 @push('scripts')
-<!-- Leaflet JS for embedded dashboard radar map -->
+<!-- Leaflet & Leaflet.markercluster (v1.5.3) for embedded dashboard radar map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<style>
+    .ct-cluster-vehicle div, .ct-cluster-dest div, .ct-cluster-node div {
+        background: rgba(10, 15, 32, 0.92);
+        color: #E0B050;
+        border: 2px solid #E0B050;
+        border-radius: 9999px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 10px rgba(224, 176, 80, 0.55);
+    }
+    .ct-cluster-vehicle div { width: 32px; height: 32px; font-size: 11px; }
+    .ct-cluster-dest div { width: 26px; height: 26px; font-size: 10px; border-color: #38BDF8; color: #38BDF8; }
+    .ct-cluster-node div { width: 22px; height: 22px; font-size: 10px; background: #E3B95F; color: #0A0F20; border-color: #0A0F20; }
+</style>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
     /* ========================================================================= */
     /* 1. REAL-TIME WORLD CLOCKS (JAKARTA, SINGAPORE, TOKYO, DUBAI, ROTTERDAM, NYC) */
@@ -1057,9 +1077,13 @@
         return { pos: [lat, lon], bearing: brg, i };
     }
     function dashProgress(s, now) {
-        if (typeof s.progress_pct === 'number') return Math.min(1, Math.max(0, s.progress_pct / 100));
         if (s.st === 'DELIVERED') return 1;
         if (s.st === 'BOOKED' || s.st === 'CREATED') return 0;
+        if (s.expected_departure_ts && s.expected_arrival_ts && s.expected_arrival_ts > s.expected_departure_ts) {
+            const frac = (now - s.expected_departure_ts) / (s.expected_arrival_ts - s.expected_departure_ts);
+            if (frac >= 0 && frac <= 1) return Math.min(0.995, Math.max(0.02, frac));
+        }
+        if (typeof s.progress_pct === 'number') return Math.min(1, Math.max(0, s.progress_pct / 100));
         return Math.min(0.995, Math.max(0, (now - (NOW_DASH + (s.dep || -24) * H)) / ((s.hrs || 120) * H)));
     }
 
@@ -1078,10 +1102,44 @@
             minZoom: 1.5,
             zoomSnap: 0.25,
             zoomDelta: 0.5,
+            dragging: true,
+            scrollWheelZoom: true,
+            touchZoom: true,
+            doubleClickZoom: true,
+            boxZoom: true,
+            keyboard: true,
             worldCopyJump: true,
+            maxBounds: [[-85, -Infinity], [85, Infinity]],
+            maxBoundsViscosity: 0.5,
             zoomControl: false,
             attributionControl: true
         });
+
+        ['dash-search-box', 'dash-drawer', 'dash-legend-box'].forEach(id => {
+            const ov = document.getElementById(id);
+            if (ov && L.DomEvent) {
+                L.DomEvent.disableClickPropagation(ov);
+                L.DomEvent.disableScrollPropagation(ov);
+            }
+        });
+
+        const makeCluster = (cls, radius) => (typeof L.markerClusterGroup === 'function')
+            ? L.markerClusterGroup({
+                maxClusterRadius: radius,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: false,
+                zoomToBoundsOnClick: true,
+                iconCreateFunction: c => L.divIcon({
+                    html: `<div>${c.getChildCount()}</div>`,
+                    className: cls,
+                    iconSize: [32, 32]
+                })
+            }).addTo(dashMap)
+            : L.layerGroup().addTo(dashMap);
+
+        window.dashVehicleCluster = makeCluster('ct-cluster-vehicle', 38);
+        window.dashDestCluster = makeCluster('ct-cluster-dest', 34);
+        window.dashNodeCluster = makeCluster('ct-cluster-node', 28);
 
         L.control.zoom({ position: 'topright' }).addTo(dashMap);
 
@@ -1128,7 +1186,7 @@
 
         // Dynamic Yellow Location Nodes computed exclusively from active CARGOTRACE_SHIPMENTS
         function rebuildDashLocationNodes(modeFilter = 'ALL') {
-            dashNodeMarkers.forEach(m => dashMap.removeLayer(m));
+            if (window.dashNodeCluster) window.dashNodeCluster.clearLayers();
             dashNodeMarkers = [];
 
             const active = (window.CARGOTRACE_SHIPMENTS || []).filter(s =>
@@ -1166,7 +1224,9 @@
                 const m = L.marker([g.lat, g.lon], {
                     icon: L.divIcon({ className: '', html: badgeHtml, iconSize: [18, 18], iconAnchor: [9, 9] }),
                     riseOnHover: true
-                }).addTo(dashMap);
+                });
+                if (window.dashNodeCluster) window.dashNodeCluster.addLayer(m);
+                else m.addTo(dashMap);
 
                 m.bindTooltip(`<b>${roleLabel}</b>: ${cityTitle} (${codeTitle}) &bull; ${g.count} kiriman`, { direction: 'top', offset: [0, -8] });
                 m.on('click', async () => {
@@ -1188,8 +1248,10 @@
 
         // Initialize Shipments Routes, Vehicle Markers & Destination Pins from Single Source of Truth
         function rebuildDashMapItems() {
+            if (window.dashVehicleCluster) window.dashVehicleCluster.clearLayers();
+            if (window.dashDestCluster) window.dashDestCluster.clearLayers();
             dashState.items.forEach(old => {
-                [old.marker, old.destMarker, old.layerDone, old.layerRest].forEach(l => l && dashMap.removeLayer(l));
+                [old.layerDone, old.layerRest].forEach(l => l && dashMap.removeLayer(l));
             });
             dashState.items = [];
 
@@ -1204,7 +1266,7 @@
                     dashArray: s.mode === 'TRUCK' ? '6 6' : '5 7'
                 }).addTo(dashMap);
 
-                const vehicleTooltip = `<div style="font-size:11px;line-height:1.4"><b>${s.ref}</b><br>${s.origin_city} &rarr; ${s.dest_city} (${s.dest_country})<br>ETA: <b>${s.eta}</b></div>`;
+                const vehicleTooltip = `<div style="font-size:11px;line-height:1.4"><b>${s.ref}</b><br>${s.origin_city} &rarr; ${s.dest_city} (${s.dest_country})<br>ETA: <b>${s.eta}</b><br><span style="color:#94A3B8;font-size:10px;">Estimasi posisi berdasarkan jadwal</span></div>`;
 
                 s.marker = L.marker(s.pts[0], {
                     icon: L.divIcon({
@@ -1218,7 +1280,9 @@
                         </div>`
                     }),
                     zIndexOffset: 500
-                }).addTo(dashMap);
+                });
+                if (window.dashVehicleCluster) window.dashVehicleCluster.addLayer(s.marker);
+                else s.marker.addTo(dashMap);
 
                 s.marker.bindTooltip(vehicleTooltip, { direction: 'top', offset: [0, -12] });
                 s.marker.bindPopup(vehicleTooltip + `<a href="${s.detail_url}" style="display:inline-block;margin-top:4px;color:#38BDF8;font-weight:700;text-decoration:underline">Detail Pengiriman &rarr;</a>`);
@@ -1234,7 +1298,9 @@
                             html: `<div style="width:22px;height:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">${DEST_PIN_SVG}</div>`
                         }),
                         zIndexOffset: 420
-                    }).addTo(dashMap);
+                    });
+                    if (window.dashDestCluster) window.dashDestCluster.addLayer(s.destMarker);
+                    else s.destMarker.addTo(dashMap);
                     s.destMarker.bindTooltip(`<b>Tujuan ${s.ref}:</b> ${s.dest_city}, ${s.dest_country}`, { direction: 'top', offset: [0, -14] });
                 }
 
@@ -1247,7 +1313,7 @@
         rebuildDashMapItems();
 
         dashUpdateVessels();
-        setInterval(dashUpdateVessels, 2000);
+        setInterval(dashUpdateVessels, 5000);
         initDashCountrySearch();
 
         // Auto-sync store when tab regains focus or every 30s without full page refresh
@@ -1325,7 +1391,25 @@
 
         dashState.items.forEach(s => {
             const show = mode === 'ALL' || s.mode === mode;
-            [s.marker, s.destMarker, s.layerDone, s.layerRest].forEach(l => {
+            if (s.marker) {
+                if (window.dashVehicleCluster) {
+                    if (show && !window.dashVehicleCluster.hasLayer(s.marker)) window.dashVehicleCluster.addLayer(s.marker);
+                    else if (!show && window.dashVehicleCluster.hasLayer(s.marker)) window.dashVehicleCluster.removeLayer(s.marker);
+                } else {
+                    if (show) s.marker.addTo(dashMap);
+                    else dashMap.removeLayer(s.marker);
+                }
+            }
+            if (s.destMarker) {
+                if (window.dashDestCluster) {
+                    if (show && !window.dashDestCluster.hasLayer(s.destMarker)) window.dashDestCluster.addLayer(s.destMarker);
+                    else if (!show && window.dashDestCluster.hasLayer(s.destMarker)) window.dashDestCluster.removeLayer(s.destMarker);
+                } else {
+                    if (show) s.destMarker.addTo(dashMap);
+                    else dashMap.removeLayer(s.destMarker);
+                }
+            }
+            [s.layerDone, s.layerRest].forEach(l => {
                 if (!l) return;
                 if (show) l.addTo(dashMap);
                 else dashMap.removeLayer(l);
