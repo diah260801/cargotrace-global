@@ -11,7 +11,7 @@
   <style>
     :root {
       --bg: #1b1429; --surface: #241938; --card: #2a1f40; --border: #423363;
-      --ink: #F6F7FF; --muted: #C4B5DC; --pink: #FF8FBD; --blue: #78B7FF;
+      --ink: #F6F7FF; --muted: #C4B5DC; --pink: #FF8FBD; --blue: #5B8DEF;
     }
     html.light {
       --bg: #efe4f7; --surface: #e5d8f2; --card: #f6effa; --border: #dfc8ea;
@@ -29,36 +29,42 @@
     .brand small { display: block; font-size: 10px; color: var(--blue); font-weight: 600; }
     .hdr-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .btn {
-      padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; text-decoration: none;
       display: inline-flex; align-items: center; gap: 6px;
     }
     .btn:hover { border-color: var(--blue); }
     .btn.primary { background: linear-gradient(90deg, #5B8DEF, #FF8FBD); color: #fff; border: 0; font-weight: 600; }
-    .layout { display: grid; grid-template-columns: 330px 1fr; min-height: 0; position: relative; }
+    .layout { display: grid; grid-template-columns: 340px 1fr; min-height: 0; position: relative; }
     aside {
       background: var(--surface); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; min-height: 0; z-index: 500;
     }
     .panel-pad { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .search-row { display: flex; gap: 6px; }
     input, select {
-      width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+      width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--card); color: var(--ink); font: inherit; font-size: 12px;
     }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .chips { display: flex; gap: 5px; flex-wrap: wrap; }
     .chip {
       padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
       background: var(--card); color: var(--muted); cursor: pointer; font-size: 11px;
     }
     .chip.active { background: linear-gradient(90deg, #5B8DEF, #FF8FBD); color: #fff; border-color: transparent; font-weight: 600; }
+    .delay-chk { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .delay-chk label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .delay-chk input { width: auto; }
     #ship-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
     .ship-card {
       padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
       cursor: pointer; transition: transform .15s, border-color .15s;
     }
     .ship-card:hover, .ship-card.active { border-color: var(--blue); transform: translateY(-1px); }
+    .ship-card.delayed { border-left: 3px solid #f43f5e; }
     .ship-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-family: monospace; }
-    .badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(91,141,239,.15); color: var(--blue); }
+    .badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(91,141,239,.16); color: var(--blue); }
     .map-wrap { position: relative; min-width: 0; min-height: 0; }
     #map { width: 100%; height: 100%; }
     .map-tools {
@@ -67,7 +73,7 @@
     .legend {
       position: absolute; bottom: 16px; left: 12px; z-index: 600; background: var(--card);
       border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 11px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 4px; max-width: 280px;
     }
     .leg-item { display: flex; align-items: center; gap: 8px; }
     .leg-line { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
@@ -92,7 +98,7 @@
   <header>
     <a href="/dashboard" class="brand">
       <img src="/assets/logo.svg" alt="Nst Track Logo">
-      <div><span>Nst Track</span><small>Global 2D Shipment Map</small></div>
+      <div><span>Nst Track</span><small>Peta 2D Pengiriman Internasional</small></div>
     </a>
     <div class="hdr-actions">
       <button id="theme-btn" class="btn" type="button">🌙 / ☀️</button>
@@ -104,19 +110,31 @@
   <div class="layout">
     <aside>
       <div class="panel-pad">
-        <input id="search-input" type="search" placeholder="Cari resi, kota, negara, atau pelabuhan...">
+        <div class="search-row">
+          <input id="search-input" type="search" placeholder="Cari resi, kota, pelabuhan, atau alamat...">
+          <button id="btn-geocode" class="btn" type="button" title="Cari lokasi di peta (Nominatim)">Cari</button>
+        </div>
         <div class="chips" id="mode-chips">
           <button class="chip active" data-mode="ALL">Semua</button>
           <button class="chip" data-mode="SEA">🚢 Laut</button>
           <button class="chip" data-mode="AIR">✈️ Udara</button>
           <button class="chip" data-mode="TRUCK">🚚 Darat</button>
         </div>
-        <select id="status-filter">
-          <option value="ALL">Status: Semua</option>
-          <option value="CREATED">Created / Booked</option>
-          <option value="IN_TRANSIT">In Transit</option>
-          <option value="DELIVERED">Delivered</option>
-        </select>
+        <div class="filter-grid">
+          <select id="status-filter">
+            <option value="ALL">Status: Semua</option>
+            <option value="CREATED">Created / Booked</option>
+            <option value="IN_TRANSIT">In Transit</option>
+            <option value="DELIVERED">Delivered</option>
+          </select>
+          <select id="country-filter">
+            <option value="ALL">Tujuan: Semua Negara</option>
+          </select>
+        </div>
+        <div class="delay-chk">
+          <label><input type="checkbox" id="delay-only"> Hanya keterlambatan</label>
+          <button id="btn-reset-filter" class="btn" type="button" style="padding:3px 8px;font-size:11px">Reset</button>
+        </div>
         <div style="font-size:11px;color:var(--muted)" id="last-sync">Memuat data pengiriman...</div>
       </div>
       <div id="ship-list"></div>
@@ -131,19 +149,20 @@
       </div>
       <div class="legend" id="map-legend">
         <div style="font-weight:700;margin-bottom:2px">Legenda Jalur &amp; Posisi</div>
-        <div class="leg-item"><span class="leg-line" style="background:#38bdf8"></span> Jalur Laut (Estimasi Koridor)</div>
-        <div class="leg-item"><span class="leg-line" style="background:#FF8FBD"></span> Jalur Udara (Great-Circle)</div>
-        <div class="leg-item"><span class="leg-line" style="background:#f59e0b"></span> Jalur Darat (OSRM Jalan)</div>
-        <div style="color:var(--muted);font-size:10px;margin-top:2px">Posisi kendaraan = lokasi tercatat / estimasi jadwal</div>
+        <div class="leg-item"><span class="leg-line" style="background:#5B8DEF"></span> Darat (Jalur Jalan OSRM)</div>
+        <div class="leg-item"><span class="leg-line" style="background:#FF8FBD"></span> Udara (Estimasi Great-Circle)</div>
+        <div class="leg-item"><span class="leg-line" style="background:#22d3ee"></span> Laut (Estimasi Koridor Pelabuhan)</div>
+        <div style="color:var(--muted);font-size:10px;margin-top:2px">
+          Posisi marker = posisi terakhir tercatat / estimasi jadwal (bukan GPS langsung).
+        </div>
       </div>
-      <div class="tile-alert" id="tile-alert">Sebagian tile peta gagal dimuat. Ganti layer di pojok kanan atas.</div>
+      <div class="tile-alert" id="tile-alert">Sebagian tile peta gagal dimuat. Silakan ganti layer di pojok kanan atas.</div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script>
-    // 1. Theme Sync (Light / Dark)
     const htmlEl = document.documentElement;
     function applyTheme(t) {
       htmlEl.classList.toggle('light', t === 'light');
@@ -153,14 +172,17 @@
     applyTheme(localStorage.getItem('theme') === 'light' ? 'light' : 'dark');
     document.getElementById('theme-btn').onclick = () => applyTheme(htmlEl.classList.contains('light') ? 'dark' : 'light');
 
-    // 2. Leaflet Map & 4 Layers
     const map = L.map('map', { worldCopyJump: true, minZoom: 2, dragging: true, scrollWheelZoom: true }).setView([5, 110], 3);
     ['map-tools', 'map-legend'].forEach(id => {
       const el = document.getElementById(id);
       if (el && L.DomEvent) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
     });
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => map.invalidateSize()).observe(document.querySelector('.map-wrap'));
+    }
+    window.addEventListener('resize', () => map.invalidateSize());
 
-    const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' });
+    const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
     const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri' });
     const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '&copy; OpenTopoMap' });
     const dark = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' });
@@ -173,16 +195,19 @@
     L.control.layers({ '🗺️ Street': street, '🛰️ Satellite': sat, '⛰️ Terrain': topo, '🌙 Dark': dark }, {}, { position: 'topright' }).addTo(map);
 
     const routeGroup = L.layerGroup().addTo(map);
+    const endpointGroup = L.layerGroup().addTo(map);
     const markerCluster = L.markerClusterGroup({
       maxClusterRadius: 38, showCoverageOnHover: false,
       iconCreateFunction: c => L.divIcon({ html: `<div>${c.getChildCount()}</div>`, className: 'ct-cluster', iconSize: [30, 30] })
     }).addTo(map);
 
-    // 3. Load Live Laravel Shipments
     let allShipments = [];
     let selectedRef = null;
-    const modeColor = { SEA: '#38bdf8', AIR: '#FF8FBD', TRUCK: '#f59e0b' };
-    const modeIcon = { SEA: '🚢', AIR: '✈️', TRUCK: '🚚' };
+    let geoSearchMarker = null;
+    let lastSyncTime = '-';
+    const geoCache = {};
+    const modeColor = { TRUCK: '#5B8DEF', AIR: '#FF8FBD', SEA: '#22d3ee' };
+    const modeIcon = { TRUCK: '🚚', AIR: '✈️', SEA: '🚢' };
 
     async function loadShipments() {
       try {
@@ -199,19 +224,29 @@
           if (f.geometry?.type === 'Point') byRef[ref].point = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
         });
         allShipments = Object.values(byRef);
-        document.getElementById('last-sync').textContent = `Terhubung DB: ${allShipments.length} pengiriman (${new Date().toLocaleTimeString('id-ID')})`;
+        lastSyncTime = new Date().toLocaleTimeString('id-ID');
+        populateCountries();
         render();
       } catch (e) {
         document.getElementById('last-sync').textContent = 'Gagal memuat data pengiriman dari server.';
       }
     }
 
+    function populateCountries() {
+      const sel = document.getElementById('country-filter');
+      const countries = Array.from(new Set(allShipments.map(s => s.destination_country || s.destination_city).filter(Boolean))).sort();
+      sel.innerHTML = '<option value="ALL">Tujuan: Semua Negara</option>' + countries.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
     function render() {
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const mode = document.querySelector('#mode-chips .chip.active')?.dataset.mode || 'ALL';
       const st = document.getElementById('status-filter').value;
+      const country = document.getElementById('country-filter').value;
+      const delayOnly = document.getElementById('delay-only').checked;
 
       routeGroup.clearLayers();
+      endpointGroup.clearLayers();
       markerCluster.clearLayers();
       const listEl = document.getElementById('ship-list');
       listEl.innerHTML = '';
@@ -222,31 +257,73 @@
         if (st === 'CREATED' && !['CREATED', 'BOOKED'].includes(s.status)) return false;
         if (st === 'IN_TRANSIT' && !['PICKED_UP', 'IN_TRANSIT'].includes(s.status)) return false;
         if (st === 'DELIVERED' && s.status !== 'DELIVERED') return false;
+        if (country !== 'ALL' && (s.destination_country || s.destination_city) !== country) return false;
+        if (delayOnly && !(Number(s.delay_hours) > 0)) return false;
         if (q) {
-          const hay = `${s.reference} ${s.origin_city} ${s.destination_city} ${s.cargo}`.toLowerCase();
+          const hay = `${s.reference} ${s.origin_city} ${s.destination_city} ${s.destination_country || ''} ${s.cargo}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
+      document.getElementById('last-sync').textContent = `Menampilkan ${filtered.length} dari ${allShipments.length} pengiriman (${lastSyncTime})`;
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:12px;">Tidak ada pengiriman yang sesuai filter. Klik Reset atau coba kata kunci lain.</div>';
+        return;
+      }
+
       filtered.forEach(s => {
         const mMode = (s.mode || 'SEA').toUpperCase();
-        const col = modeColor[mMode] || '#38bdf8';
+        const col = modeColor[mMode] || '#22d3ee';
+        const isDelayed = Number(s.delay_hours) > 0;
+        const firstLine = s.lines[0] || [];
+        const lastLine = s.lines[s.lines.length - 1] || [];
+
         s.lines.forEach(latlngs => {
-          if (latlngs.length >= 2) L.polyline(latlngs, { color: col, weight: 2.5, opacity: 0.85, dashArray: mMode === 'TRUCK' ? '6 6' : null }).addTo(routeGroup);
+          if (latlngs.length >= 2) {
+            L.polyline(latlngs, {
+              color: col,
+              weight: selectedRef === s.reference ? 3.5 : 2.3,
+              opacity: 0.85,
+              dashArray: mMode === 'TRUCK' ? '6 6' : null
+            }).addTo(routeGroup);
+          }
         });
+
+        if (selectedRef === s.reference && firstLine.length && lastLine.length) {
+          const origPt = firstLine[0];
+          const destPt = lastLine[lastLine.length - 1];
+          L.circleMarker(origPt, { radius: 6, fillColor: '#5B8DEF', color: '#fff', weight: 2, fillOpacity: 1 })
+            .bindTooltip(`Asal: ${s.origin_city || '-'}`).addTo(endpointGroup);
+          L.circleMarker(destPt, { radius: 6, fillColor: '#FF8FBD', color: '#fff', weight: 2, fillOpacity: 1 })
+            .bindTooltip(`Tujuan: ${s.destination_city || '-'}`).addTo(endpointGroup);
+        }
+
         if (s.point) {
+          const ring = isDelayed ? 'box-shadow:0 0 0 2px #f43f5e;border-radius:999px;background:rgba(244,63,94,.2);' : '';
           const mk = L.marker(s.point, {
-            icon: L.divIcon({ className: '', html: `<div style="font-size:20px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))">${modeIcon[mMode] || '🚢'}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] })
-          }).bindPopup(`<b>${s.reference}</b><br>${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}<br>Moda: ${mMode} &bull; Status: ${s.status}<br><small>Posisi tercatat / estimasi jadwal</small><br><a href="${s.detail_url || '#'}" style="color:#5B8DEF;font-weight:700">Detail &rarr;</a>`);
+            icon: L.divIcon({
+              className: '',
+              html: `<div style="font-size:20px;display:flex;align-items:center;justify-content:center;${ring}">${modeIcon[mMode] || '🚢'}</div>`,
+              iconSize: [26, 26], iconAnchor: [13, 13]
+            })
+          }).bindPopup(
+            `<b>${s.reference}</b> ${isDelayed ? '<span style="color:#f43f5e">(Terlambat +' + s.delay_hours + 'j)</span>' : ''}<br>` +
+            `${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}<br>` +
+            `Moda: <b>${mMode}</b> &bull; Status: <b>${s.status}</b><br>` +
+            `ETA: ${s.eta || '-'}<br>` +
+            `<small style="color:#94a3b8">Posisi terakhir tercatat / estimasi jadwal</small><br>` +
+            `<a href="${s.detail_url || '#'}" style="color:#5B8DEF;font-weight:700">Detail Pengiriman &rarr;</a>`
+          );
           markerCluster.addLayer(mk);
         }
 
         const card = document.createElement('div');
-        card.className = 'ship-card' + (selectedRef === s.reference ? ' active' : '');
+        card.className = 'ship-card' + (selectedRef === s.reference ? ' active' : '') + (isDelayed ? ' delayed' : '');
         card.innerHTML = `<div class="ship-top"><span>${modeIcon[mMode] || '🚢'} ${s.reference}</span><span class="badge">${s.status}</span></div>
           <div style="font-size:12px;margin-top:4px">${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}</div>
-          <div style="font-size:11px;color:var(--muted)">${s.cargo || '-'}</div>`;
+          <div style="font-size:11px;color:var(--muted)">${s.cargo || '-'}${isDelayed ? ' &bull; <span style="color:#f43f5e">+' + s.delay_hours + 'j</span>' : ''}</div>`;
         card.onclick = () => {
           selectedRef = s.reference;
           if (s.point) map.flyTo(s.point, 5, { duration: 1 });
@@ -256,6 +333,25 @@
       });
     }
 
+    async function geocodeSearch() {
+      const q = document.getElementById('search-input').value.trim();
+      if (q.length < 2) return;
+      try {
+        if (!geoCache[q]) {
+          const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+          if (r.ok) geoCache[q] = await r.json();
+        }
+        const hit = geoCache[q]?.[0];
+        if (hit) {
+          const ll = [parseFloat(hit.lat), parseFloat(hit.lon)];
+          if (geoSearchMarker) map.removeLayer(geoSearchMarker);
+          geoSearchMarker = L.marker(ll).addTo(map).bindPopup(`<b>Lokasi Ditemukan:</b><br>${hit.display_name}`).openPopup();
+          map.flyTo(ll, 7, { duration: 1.2 });
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('btn-geocode').onclick = geocodeSearch;
     document.querySelectorAll('#mode-chips .chip').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('#mode-chips .chip').forEach(b => b.classList.remove('active'));
@@ -264,7 +360,20 @@
       };
     });
     document.getElementById('status-filter').onchange = render;
+    document.getElementById('country-filter').onchange = render;
+    document.getElementById('delay-only').onchange = render;
     document.getElementById('search-input').oninput = render;
+    document.getElementById('btn-reset-filter').onclick = () => {
+      selectedRef = null;
+      document.getElementById('search-input').value = '';
+      document.getElementById('status-filter').value = 'ALL';
+      document.getElementById('country-filter').value = 'ALL';
+      document.getElementById('delay-only').checked = false;
+      document.querySelectorAll('#mode-chips .chip').forEach((b, i) => b.classList.toggle('active', i === 0));
+      if (geoSearchMarker) { map.removeLayer(geoSearchMarker); geoSearchMarker = null; }
+      map.setView([5, 110], 3);
+      render();
+    };
     document.getElementById('btn-world').onclick = () => map.setView([10, 100], 2.5);
     document.getElementById('btn-indo').onclick = () => map.flyTo([-2, 118], 5);
     document.getElementById('btn-fit').onclick = () => {
