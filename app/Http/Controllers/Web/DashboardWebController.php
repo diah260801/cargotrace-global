@@ -50,9 +50,10 @@ class DashboardWebController extends Controller
 
         // Carbon Footprint Analysis by Mode
         $totalCo2Kg = 0;
-        $co2ByMode = ['SEA' => 0, 'AIR' => 0];
+        $co2ByMode = ['SEA' => 0, 'AIR' => 0, 'TRUCK' => 0];
         foreach ($allShipments as $s) {
             $analysis = $this->carbonService->evaluateShipment($s);
+            $s->carbon_analysis = $analysis;
             $totalCo2Kg += $analysis['total_co2_kg'];
             $mode = $s->carrier?->mode ?? 'SEA';
             $co2ByMode[$mode] = ($co2ByMode[$mode] ?? 0) + $analysis['total_co2_kg'];
@@ -156,6 +157,45 @@ class DashboardWebController extends Controller
         ];
         $recentOrders = $scopedOrders->take(5);
 
+        $dashboardShipmentsJson = $allShipments->map(function ($s) {
+            $mode = $s->carrier?->mode ?? 'SEA';
+            $progress = match ($s->status) {
+                'CREATED' => 5,
+                'BOOKED' => 15,
+                'PICKED_UP' => 30,
+                'IN_TRANSIT' => 60,
+                'DELIVERED' => 100,
+                default => 50,
+            };
+
+            return [
+                'id' => $s->id,
+                'ref' => $s->reference,
+                'o' => $s->origin?->code ?? 'IDJKT',
+                'origin_city' => $s->origin?->city ?? 'Jakarta',
+                'origin_lat' => (float) ($s->origin?->latitude ?? -6.1044),
+                'origin_lon' => (float) ($s->origin?->longitude ?? 106.8833),
+                'd' => $s->destination?->code ?? 'NLRTM',
+                'dest_city' => $s->destination?->city ?? 'Rotterdam',
+                'dest_country' => $s->destination?->country_name ?? 'Netherlands',
+                'dest_country_code' => $s->destination?->country_code ?? 'NL',
+                'dest_lat' => (float) ($s->destination?->latitude ?? 51.95),
+                'dest_lon' => (float) ($s->destination?->longitude ?? 4.13),
+                'mode' => $mode,
+                'carrier' => $s->carrier?->name ?? 'CargoTrace Carrier',
+                'cargo' => $s->cargo_type,
+                'st' => $s->status,
+                'weight_kg' => (float) $s->weight_kg,
+                'delay_hours' => (float) ($s->eta_analysis['delay_hours'] ?? 0),
+                'severity' => $s->eta_analysis['severity'] ?? 'ON_TIME',
+                'distance_km' => (float) ($s->carbon_analysis['distance_km'] ?? 0),
+                'co2_kg' => (float) ($s->carbon_analysis['total_co2_kg'] ?? 0),
+                'progress_pct' => $progress,
+                'eta' => $s->expected_arrival?->format('d M Y H:i') ?? '-',
+                'detail_url' => route('shipments.show', $s->id),
+            ];
+        })->values();
+
         return view('dashboard.index', compact(
             'totalShipments',
             'inTransitCount',
@@ -174,6 +214,7 @@ class DashboardWebController extends Controller
             'ruleRecommendations',
             'recentEvents',
             'allShipments',
+            'dashboardShipmentsJson',
             'orderStats',
             'recentOrders',
             'user'

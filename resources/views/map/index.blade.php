@@ -182,10 +182,10 @@
                     <span>🛰️ Esri World Imagery (Satelit)</span>
                 </button>
                 <button onclick="switchTileLayer('dark')" id="btn-tile-dark" class="px-2.5 py-1.5 rounded bg-brandBlue text-darkBg font-bold transition flex items-center gap-1.5 text-left">
-                    <span>🌌 Carto Dark Matter (Gelap)</span>
+                    <span>🌌 Esri Dark Gray (Gelap)</span>
                 </button>
                 <button onclick="switchTileLayer('light')" id="btn-tile-light" class="px-2.5 py-1.5 rounded text-gray-300 hover:text-white transition flex items-center gap-1.5 text-left">
-                    <span>🗺️ Carto Positron (Terang)</span>
+                    <span>🗺️ OpenStreetMap (Terang)</span>
                 </button>
                 <div class="border-t border-theme/60 my-0.5"></div>
                 <button onclick="toggleNauticalLayer()" id="btn-tile-nautical" class="px-2.5 py-1 rounded text-gray-300 hover:text-accentGold transition flex items-center gap-1.5 text-left">
@@ -518,35 +518,37 @@
         dark: {
             version: 8,
             sources: {
-                'carto-dark': {
+                'esri-dark-base': {
                     type: 'raster',
-                    tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'],
+                    tiles: ['{{ config('cargotrace.map.dark_base_url') }}'],
                     tileSize: 256,
-                    attribution: '&copy; OpenStreetMap &copy; CARTO'
+                    attribution: 'Tiles &copy; Esri &mdash; World Dark Gray Canvas'
+                },
+                'esri-dark-ref': {
+                    type: 'raster',
+                    tiles: ['{{ config('cargotrace.map.dark_ref_url') }}'],
+                    tileSize: 256
                 }
             },
-            layers: [{
-                id: 'carto-dark-layer',
-                type: 'raster',
-                source: 'carto-dark',
-                minzoom: 0,
-                maxzoom: 19
-            }]
+            layers: [
+                { id: 'esri-dark-base-layer', type: 'raster', source: 'esri-dark-base', minzoom: 0, maxzoom: 16 },
+                { id: 'esri-dark-ref-layer', type: 'raster', source: 'esri-dark-ref', minzoom: 0, maxzoom: 16, paint: { 'raster-opacity': 0.65 } }
+            ]
         },
         light: {
             version: 8,
             sources: {
-                'carto-light': {
+                'osm-light': {
                     type: 'raster',
-                    tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png'],
+                    tiles: ['{{ config('cargotrace.map.osm_url') }}'],
                     tileSize: 256,
-                    attribution: '&copy; OpenStreetMap &copy; CARTO'
+                    attribution: '&copy; OpenStreetMap contributors'
                 }
             },
             layers: [{
-                id: 'carto-light-layer',
+                id: 'osm-light-layer',
                 type: 'raster',
-                source: 'carto-light',
+                source: 'osm-light',
                 minzoom: 0,
                 maxzoom: 19
             }]

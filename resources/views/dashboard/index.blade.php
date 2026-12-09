@@ -378,7 +378,7 @@
                             default => 'bg-rose-500/20 text-rose-300 border-rose-500/40',
                         };
                     @endphp
-                    <tr class="hover:bg-darkBg/30 transition">
+                    <tr class="hover:bg-darkBg/30 transition dash-shipment-row" data-mode="{{ $s->carrier?->mode ?? 'SEA' }}">
                         <td class="p-3 font-mono font-bold text-brandBlue">
                             <a href="{{ route('shipments.show', $s->id) }}" class="hover:underline">
                                 {{ $s->reference }}
@@ -831,24 +831,53 @@
         }
     });
 
-    // Chart 3: Schedule Severity Polar Area
+    // Single Source of Truth from Database ($allShipments -> CARGOTRACE_SHIPMENTS)
+    const EMISSION_FACTORS = @json(config('cargotrace.co2_emission_factors'));
+    window.CARGOTRACE_SHIPMENTS = @json($dashboardShipmentsJson ?? []);
+
+    function computeSeverityCounts(items) {
+        const counts = { ON_TIME: 0, LOW: 0, MEDIUM: 0, HIGH: 0 };
+        items.forEach(s => {
+            const sev = s.severity || 'ON_TIME';
+            counts[sev] = (counts[sev] || 0) + 1;
+        });
+        return counts;
+    }
+
+    function computeCo2ByMode(items) {
+        const totals = { SEA: 0, AIR: 0, TRUCK: 0 };
+        items.forEach(s => {
+            const mode = (s.mode || 'SEA').toUpperCase();
+            let co2 = Number(s.co2_kg || 0);
+            if (!co2 && s.distance_km && s.weight_kg) {
+                const factor = EMISSION_FACTORS[mode] ?? EMISSION_FACTORS.SEA ?? 16;
+                co2 = (Number(s.weight_kg) / 1000) * Number(s.distance_km) * factor / 1000;
+            }
+            if (mode === 'TRUCK' || mode === 'LAND') totals.TRUCK += co2;
+            else if (mode === 'AIR') totals.AIR += co2;
+            else totals.SEA += co2;
+        });
+        return {
+            SEA: Math.round(totals.SEA),
+            AIR: Math.round(totals.AIR),
+            TRUCK: Math.round(totals.TRUCK),
+        };
+    }
+
+    // Chart 3: Schedule Severity Polar Area (Dynamic from Single Source)
+    const initialSev = computeSeverityCounts(window.CARGOTRACE_SHIPMENTS);
     const sevCtx = document.getElementById('severityChart').getContext('2d');
-    new Chart(sevCtx, {
+    window.severityChartInstance = new Chart(sevCtx, {
         type: 'polarArea',
         data: {
             labels: ['On Time', 'Low Delay (<=6h)', 'Medium Delay (<=18h)', 'High Delay (>18h)'],
             datasets: [{
-                data: [
-                    {{ $severityCounts['ON_TIME'] ?? 0 }},
-                    {{ $severityCounts['LOW'] ?? 0 }},
-                    {{ $severityCounts['MEDIUM'] ?? 0 }},
-                    {{ $severityCounts['HIGH'] ?? 0 }}
-                ],
+                data: [initialSev.ON_TIME, initialSev.LOW, initialSev.MEDIUM, initialSev.HIGH],
                 backgroundColor: [
-                    'rgba(16, 185, 129, 0.7)',
-                    'rgba(56, 189, 248, 0.7)',
-                    'rgba(245, 158, 11, 0.7)',
-                    'rgba(244, 63, 94, 0.7)'
+                    'rgba(16, 185, 129, 0.75)',
+                    'rgba(56, 189, 248, 0.75)',
+                    'rgba(245, 158, 11, 0.75)',
+                    'rgba(244, 63, 94, 0.75)'
                 ],
                 borderWidth: 1,
                 borderColor: '#121A34'
@@ -857,26 +886,24 @@
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { r: { grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { display: false } } },
+            scales: { r: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { display: false } } },
             plugins: {
                 legend: { position: 'bottom', labels: { color: '#E9EDF8', font: { family: 'IBM Plex Mono', size: 9 } } }
             }
         }
     });
 
-    // Chart 4: Carbon Emission by Mode Bar
+    // Chart 4: Carbon Emission by Mode Bar (SEA, AIR, TRUCK in kg CO2)
+    const initialCo2 = computeCo2ByMode(window.CARGOTRACE_SHIPMENTS);
     const carbonCtx = document.getElementById('carbonChart').getContext('2d');
-    new Chart(carbonCtx, {
+    window.carbonChartInstance = new Chart(carbonCtx, {
         type: 'bar',
         data: {
-            labels: ['🚢 Ocean Freight (16g/t.km)', '✈️ Air Cargo (500g/t.km)'],
+            labels: ['🚢 Laut (16g/t.km)', '✈️ Udara (500g/t.km)', '🚚 Darat (95g/t.km)'],
             datasets: [{
-                label: 'Total CO2 Emitted (kg)',
-                data: [
-                    {{ round($co2ByMode['SEA'] ?? 0) }},
-                    {{ round($co2ByMode['AIR'] ?? 0) }}
-                ],
-                backgroundColor: ['#10B981', '#38BDF8'],
+                label: 'Total Emisi (kg CO2)',
+                data: [initialCo2.SEA, initialCo2.AIR, initialCo2.TRUCK],
+                backgroundColor: ['#10B981', '#38BDF8', '#E0B050'],
                 borderRadius: 6
             }]
         },
@@ -885,11 +912,41 @@
             maintainAspectRatio: false,
             scales: {
                 x: { ticks: { color: '#E9EDF8', font: { family: 'IBM Plex Sans', size: 10 } }, grid: { display: false } },
-                y: { ticks: { color: '#94A3B8', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#94A3B8', font: { family: 'IBM Plex Mono', size: 10 }, callback: v => v + ' kg' },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                }
             },
             plugins: { legend: { display: false } }
         }
     });
+
+    function syncChartsWithData(modeFilter = 'ALL') {
+        const activeItems = modeFilter === 'ALL'
+            ? window.CARGOTRACE_SHIPMENTS
+            : window.CARGOTRACE_SHIPMENTS.filter(s => (s.mode || 'SEA').toUpperCase() === modeFilter);
+
+        if (window.severityChartInstance) {
+            const sev = computeSeverityCounts(activeItems);
+            window.severityChartInstance.data.datasets[0].data = [sev.ON_TIME, sev.LOW, sev.MEDIUM, sev.HIGH];
+            window.severityChartInstance.update();
+        }
+        if (window.carbonChartInstance) {
+            const co2 = computeCo2ByMode(activeItems);
+            window.carbonChartInstance.data.datasets[0].data = [co2.SEA, co2.AIR, co2.TRUCK];
+            window.carbonChartInstance.update();
+        }
+    }
+
+    window.updateCargoTraceData = function (newShipments) {
+        if (!Array.isArray(newShipments)) return;
+        window.CARGOTRACE_SHIPMENTS = newShipments;
+        syncChartsWithData(dashState?.filter || 'ALL');
+        if (typeof rebuildDashMapItems === 'function') {
+            rebuildDashMapItems();
+        }
+    };
 
     // CSV Export
     function exportShipmentsToCSV() {
@@ -954,20 +1011,8 @@
     };
 
     const H = 3600e3, NOW_DASH = Date.now();
-    const DASH_SHIPMENTS = [
-        {ref:'CT-2611-0001',o:'JKT',d:'RTM',mode:'SEA',carrier:'Nusantara Lines',cargo:'Kopi Gayo Arabika',dep:-300,hrs:720,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0002',o:'BLW',d:'HAM',mode:'SEA',carrier:'Nusantara Lines',cargo:'Gula Aren & Rempah',dep:-500,hrs:650,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0003',o:'SUB',d:'SYD',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Kerajinan Bali & Jawa',dep:-120,hrs:200,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0004',o:'MAK',d:'FXT',mode:'SEA',carrier:'Pacific Meridian',cargo:'Biji Kakao Fermentasi',dep:-380,hrs:440,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0005',o:'JKT',d:'DXB',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Furnitur Kayu Jati SVLK',dep:-260,hrs:300,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0006',o:'BTG',d:'LAX',mode:'SEA',carrier:'Pacific Meridian',cargo:'Minyak Kelapa Murni (VCO)',dep:-300,hrs:520,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0007',o:'JKT',d:'TYO',mode:'AIR',carrier:'SkyBridge Cargo',cargo:'Anggrek & Tuna Segar',dep:-6,hrs:8,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0008',o:'JKT',d:'DXB',mode:'AIR',carrier:'SkyBridge Cargo',cargo:'Buah Tropis Segar & Manggis',dep:-4,hrs:9,st:'IN_TRANSIT'},
-        {ref:'CT-2611-0009',o:'JKT',d:'SIN',mode:'SEA',carrier:'Atlas Freight',cargo:'Makanan Olahan Kemasan',dep:-400,hrs:60,st:'DELIVERED'},
-        {ref:'CT-2611-0010',o:'LSW',d:'PKG',mode:'SEA',carrier:'Nusantara Lines',cargo:'Pinang Kering & Kopi',dep:20,hrs:90,st:'BOOKED'},
-        {ref:'CT-2611-0011',o:'SUB',d:'BOM',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Rempah Kayu Manis & Karet',dep:72,hrs:520,st:'CREATED'},
-        {ref:'CT-2611-0012',o:'BDG',d:'JKT',mode:'TRUCK',carrier:'Nusantara Overland Trucking',cargo:'Batik & Tekstil Pickup Darat',dep:-2,hrs:4,st:'IN_TRANSIT'}
-    ];
+    // Single Source of Truth derived from DB ($dashboardShipmentsJson)
+    const DASH_SHIPMENTS = window.CARGOTRACE_SHIPMENTS;
 
     const DASH_COUNTRIES = {
         nl: { cca2: 'NL', name_id: 'Belanda', common: 'Netherlands', capital: 'Amsterdam', population: 17800000, currencies: 'Euro (EUR)', flag: 'https://flagcdn.com/w160/nl.png', coat: 'https://mainfacts.com/media/images/coats_of_arms/nl.svg' },
@@ -1008,7 +1053,10 @@
         return out;
     }
     function dashRouteOf(s) {
-        const o = DASH_PORTS[s.o], d = DASH_PORTS[s.d], A = [o[3], o[4]], B = [d[3], d[4]];
+        const o = DASH_PORTS[s.o];
+        const d = DASH_PORTS[s.d];
+        const A = o ? [o[3], o[4]] : [Number(s.origin_lat || -6.1), Number(s.origin_lon || 106.88)];
+        const B = d ? [d[3], d[4]] : [Number(s.dest_lat || 51.95), Number(s.dest_lon || 4.13)];
         if (s.mode === 'AIR') return dashGreatCircle(A, B);
         const mid = DASH_LANES[s.o + '>' + s.d] || [];
         let prev = A[1];
@@ -1035,9 +1083,10 @@
         return { pos: [lat, lon], bearing: brg, i };
     }
     function dashProgress(s, now) {
+        if (typeof s.progress_pct === 'number') return Math.min(1, Math.max(0, s.progress_pct / 100));
         if (s.st === 'DELIVERED') return 1;
         if (s.st === 'BOOKED' || s.st === 'CREATED') return 0;
-        return Math.min(0.995, Math.max(0, (now - (NOW_DASH + s.dep * H)) / (s.hrs * H)));
+        return Math.min(0.995, Math.max(0, (now - (NOW_DASH + (s.dep || -24) * H)) / ((s.hrs || 120) * H)));
     }
 
     const SHIP_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1.5 L17.2 9 V19 L12 22.5 L6.8 19 V9Z" fill="#E9EDF8" stroke="#0A0F20" stroke-width="1.2"/><rect x="9.2" y="11" width="5.6" height="5" fill="#E3B95F"/><rect x="9.6" y="5.5" width="4.8" height="3" fill="#7FA0FF"/></svg>';
@@ -1062,7 +1111,7 @@
 
         L.control.zoom({ position: 'topright' }).addTo(dashMap);
 
-        const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        const esriSat = L.tileLayer('{{ config('cargotrace.map.satellite_url') }}', {
             maxZoom: 18,
             attribution: 'Tiles &copy; Esri, Maxar'
         });
@@ -1070,16 +1119,22 @@
             maxZoom: 18,
             attribution: 'Labels &copy; Esri'
         });
-        const darkCarto = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            subdomains: 'abcd',
-            maxZoom: 19,
-            attribution: '&copy; CartoDB'
+        const darkBase = L.tileLayer('{{ config('cargotrace.map.dark_base_url') }}', {
+            maxZoom: 16,
+            attribution: 'Tiles &copy; Esri &mdash; World Dark Gray Canvas'
         });
+        const darkRef = L.tileLayer('{{ config('cargotrace.map.dark_ref_url') }}', {
+            maxZoom: 16,
+            opacity: 0.65
+        });
+        const darkCarto = L.layerGroup([darkBase, darkRef]);
 
         darkCarto.addTo(dashMap);
+        window.addEventListener('resize', () => dashMap && dashMap.invalidateSize());
+        setTimeout(() => dashMap && dashMap.invalidateSize(), 250);
 
         L.control.layers(
-            { 'Satelit Esri': esriSat, 'Peta Gelap (Carto)': darkCarto },
+            { 'Peta Gelap (Esri Dark Gray)': darkCarto, 'Satelit Esri': esriSat },
             { 'Nama Kota & Negara': esriRef },
             { position: 'bottomright', collapsed: true }
         ).addTo(dashMap);
@@ -1112,35 +1167,46 @@
             });
         });
 
-        // Initialize Shipments Routes & Animated Markers
-        DASH_SHIPMENTS.forEach(s => {
-            s.pts = dashRouteOf(s);
-            s.cum = dashMetrics(s.pts);
-            s.layerDone = L.polyline([], { color: s.mode === 'TRUCK' ? '#E0B050' : '#E3B95F', weight: 3, opacity: s.mode === 'TRUCK' ? 0.85 : 0.95 }).addTo(dashMap);
-            s.layerRest = L.polyline(s.pts, {
-                color: s.mode === 'AIR' ? '#7FD0FF' : (s.mode === 'TRUCK' ? '#E0B050' : '#E9EDF8'),
-                weight: 2,
-                opacity: s.mode === 'TRUCK' ? 0.65 : 0.5,
-                dashArray: s.mode === 'TRUCK' ? '6 6' : '5 7'
-            }).addTo(dashMap);
+        // Initialize Shipments Routes & Markers from Single Source of Truth
+        function rebuildDashMapItems() {
+            dashState.items.forEach(old => {
+                [old.marker, old.layerDone, old.layerRest].forEach(l => l && dashMap.removeLayer(l));
+            });
+            dashState.items = [];
 
-            s.marker = L.marker(s.pts[0], {
-                icon: L.divIcon({
-                    className: '',
-                    iconSize: [32, 32],
-                    iconAnchor: [16, 16],
-                    html: `<div class="dash-mk" style="width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">
-                        <div class="dash-rot" style="transform:rotate(0deg);width:28px;height:28px;">
-                            ${s.mode === 'AIR' ? PLANE_ICON_SVG : (s.mode === 'TRUCK' ? TRUCK_ICON_SVG : SHIP_ICON_SVG)}
-                        </div>
-                    </div>`
-                }),
-                zIndexOffset: 500
-            }).addTo(dashMap);
+            (window.CARGOTRACE_SHIPMENTS || []).forEach(s => {
+                s.pts = dashRouteOf(s);
+                s.cum = dashMetrics(s.pts);
+                s.layerDone = L.polyline([], { color: s.mode === 'TRUCK' ? '#E0B050' : '#E3B95F', weight: 3, opacity: s.mode === 'TRUCK' ? 0.85 : 0.95 }).addTo(dashMap);
+                s.layerRest = L.polyline(s.pts, {
+                    color: s.mode === 'AIR' ? '#7FD0FF' : (s.mode === 'TRUCK' ? '#E0B050' : '#E9EDF8'),
+                    weight: 2,
+                    opacity: s.mode === 'TRUCK' ? 0.65 : 0.5,
+                    dashArray: s.mode === 'TRUCK' ? '6 6' : '5 7'
+                }).addTo(dashMap);
 
-            s.marker.on('click', () => dashSelectShipment(s.ref));
-            dashState.items.push(s);
-        });
+                s.marker = L.marker(s.pts[0], {
+                    icon: L.divIcon({
+                        className: '',
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16],
+                        html: `<div class="dash-mk" style="width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">
+                            <div class="dash-rot" style="transform:rotate(0deg);width:28px;height:28px;">
+                                ${s.mode === 'AIR' ? PLANE_ICON_SVG : (s.mode === 'TRUCK' ? TRUCK_ICON_SVG : SHIP_ICON_SVG)}
+                            </div>
+                        </div>`
+                    }),
+                    zIndexOffset: 500
+                }).addTo(dashMap);
+
+                s.marker.on('click', () => dashSelectShipment(s.ref));
+                dashState.items.push(s);
+            });
+            dashUpdateVessels();
+            setDashFilter(dashState.filter || 'ALL');
+        }
+        window.rebuildDashMapItems = rebuildDashMapItems;
+        rebuildDashMapItems();
 
         dashUpdateVessels();
         setInterval(dashUpdateVessels, 2000);
@@ -1218,6 +1284,13 @@
                 else dashMap.removeLayer(l);
             });
         });
+
+        // Filter shipment table rows & recalculate Polar Area + ESG Bar Chart from same source
+        document.querySelectorAll('.dash-shipment-row').forEach(tr => {
+            const rowMode = (tr.getAttribute('data-mode') || 'SEA').toUpperCase();
+            tr.style.display = (mode === 'ALL' || rowMode === mode) ? '' : 'none';
+        });
+        syncChartsWithData(mode);
     }
 
     function dashUpdateVessels() {

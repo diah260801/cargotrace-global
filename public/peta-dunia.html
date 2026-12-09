@@ -347,7 +347,8 @@ L.control.zoom({position:'topleft'}).addTo(map);
 L.control.scale({imperial:false, position:'bottomleft'}).addTo(map);
 
 const BASEMAP_CONFIG = {
-  DARK_URL: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  DARK_URL: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+  DARK_REF_URL: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
   SATELLITE_URL: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   LABELS_URL: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
   OSM_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -355,11 +356,16 @@ const BASEMAP_CONFIG = {
   SEA_URL: 'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'
 };
 
-const dark = L.tileLayer(BASEMAP_CONFIG.DARK_URL, {
-  subdomains: 'abcd',
-  maxZoom: 19,
-  attribution: '&copy; OpenStreetMap &copy; CARTO'
+const darkBase = L.tileLayer(BASEMAP_CONFIG.DARK_URL, {
+  maxZoom: 16,
+  attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
 });
+const darkRef = L.tileLayer(BASEMAP_CONFIG.DARK_REF_URL, {
+  maxZoom: 16,
+  opacity: 0.65,
+  attribution: 'Labels &copy; Esri'
+});
+const dark = L.layerGroup([darkBase, darkRef]);
 const esriImg = L.tileLayer(BASEMAP_CONFIG.SATELLITE_URL, {
   maxZoom: 18,
   attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics'
@@ -382,10 +388,12 @@ const sea = L.tileLayer(BASEMAP_CONFIG.SEA_URL, {
   attribution: 'Marine marks &copy; OpenSeaMap contributors'
 });
 
-// Default: CARTO Dark Matter (tema gelap konsisten dengan sidebar)
+// Default: Esri World Dark Gray Canvas (tanpa API key, tanpa watermark)
 dark.addTo(map);
+window.addEventListener('resize', () => map.invalidateSize());
+setTimeout(() => map.invalidateSize(), 200);
 
-[dark, esriImg, osm, terrain].forEach(layer => {
+[darkBase, esriImg, osm, terrain].forEach(layer => {
   layer.on('tileerror', () => {
     const alertEl = document.getElementById('tile-alert');
     if (alertEl) alertEl.style.display = 'block';
@@ -397,7 +405,7 @@ dark.addTo(map);
 });
 
 L.control.layers(
-  {'Dark Matter (CARTO)': dark, 'Satelit (Esri)': esriImg, 'Street (OSM)': osm, 'Terrain (Topo)': terrain},
+  {'Dark Gray (Esri)': dark, 'Satelit (Esri)': esriImg, 'Street (OSM)': osm, 'Terrain (Topo)': terrain},
   {'Label Negara & Kota (Halus)': esriLbl, 'Rambu Laut (OpenSeaMap)': sea},
   {position: 'topright', collapsed: true}
 ).addTo(map);

@@ -386,17 +386,22 @@
         const mode = "{{ $shipment->carrier?->mode ?? 'SEA' }}";
         const rawRoute = @json($routeCoordinates);
 
-        // Map base layers
-        const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
-            maxZoom: 19
+        // Map base layers (Esri Dark Gray Canvas - no API key / no watermark)
+        const darkBase = L.tileLayer('{{ config('cargotrace.map.dark_base_url') }}', {
+            attribution: 'Tiles &copy; Esri &mdash; World Dark Gray Canvas',
+            maxZoom: 16
         });
-        const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        const darkRef = L.tileLayer('{{ config('cargotrace.map.dark_ref_url') }}', {
+            maxZoom: 16,
+            opacity: 0.65
+        });
+        const cartoDark = L.layerGroup([darkBase, darkRef]);
+        const esriSatellite = L.tileLayer('{{ config('cargotrace.map.satellite_url') }}', {
             attribution: 'Tiles &copy; Esri World Imagery',
             maxZoom: 19
         });
 
-        // Initialize Map with Dark Matter theme by default
+        // Initialize Map with Dark Gray Canvas theme by default
         const map = L.map('shipment-map', {
             center: [(originLat + destLat)/2, (originLon + destLon)/2],
             zoom: 3,
@@ -404,8 +409,8 @@
         });
 
         L.control.layers({
-            "🛰️ Esri Satellite": esriSatellite,
-            "🌌 Carto Dark": cartoDark
+            "🌌 Esri Dark Gray": cartoDark,
+            "🛰️ Esri Satellite": esriSatellite
         }).addTo(map);
 
         @if(isset($routeMeta) && !empty($routeMeta['route_note']))

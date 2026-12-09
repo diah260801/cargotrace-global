@@ -221,7 +221,15 @@ return [
         // grams of CO2 per ton-km (Clean Cargo Working Group & IMO standards)
         'SEA' => 16.0,
         'AIR' => 500.0,
+        'TRUCK' => 95.0,
         'MULTIMODAL' => 62.0,
+    ],
+
+    'map' => [
+        'dark_base_url' => env('CARGOTRACE_DARK_TILE_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'),
+        'dark_ref_url' => env('CARGOTRACE_DARK_REF_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'),
+        'satellite_url' => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        'osm_url' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     ],
 
     'carriers' => [
@@ -229,6 +237,7 @@ return [
         'PMR' => ['name' => 'Pacific Meridian', 'mode' => 'SEA', 'fleet' => 'Bulk & Box Carriers'],
         'OCA' => ['name' => 'Oceanic Arrow', 'mode' => 'SEA', 'fleet' => 'Ultra Large Container Ships'],
         'SKB' => ['name' => 'SkyBridge Cargo', 'mode' => 'AIR', 'fleet' => 'Boeing 777F & 747-8F'],
+        'NTR' => ['name' => 'Nusantara Overland Trucking', 'mode' => 'TRUCK', 'fleet' => 'Overland Box & Reefer Trucks'],
         'ATL' => ['name' => 'Atlas Freight', 'mode' => 'MULTIMODAL', 'fleet' => 'Feeder Sea + Air Rail'],
     ],
 
