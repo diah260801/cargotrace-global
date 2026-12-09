@@ -1146,6 +1146,10 @@
 
         L.control.zoom({ position: 'topright' }).addTo(dashMap);
 
+        const osmStreet = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        });
         const esriSat = L.tileLayer('{{ config('cargotrace.map.satellite_url') }}', {
             maxZoom: 18,
             attribution: 'Tiles &copy; Esri, Maxar'
@@ -1153,6 +1157,11 @@
         const esriRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 18,
             attribution: 'Labels &copy; Esri'
+        });
+        const satWithLabels = L.layerGroup([esriSat, esriRef]);
+        const topoMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            maxZoom: 17,
+            attribution: '&copy; OpenTopoMap'
         });
         const darkBase = L.tileLayer('{{ config('cargotrace.map.dark_base_url') }}', {
             maxZoom: 16,
@@ -1164,13 +1173,18 @@
         });
         const darkCarto = L.layerGroup([darkBase, darkRef]);
 
-        darkCarto.addTo(dashMap);
+        osmStreet.addTo(dashMap);
         window.addEventListener('resize', () => dashMap && dashMap.invalidateSize());
         setTimeout(() => dashMap && dashMap.invalidateSize(), 250);
 
         L.control.layers(
-            { 'Peta Gelap (Esri Dark Gray)': darkCarto, 'Satelit Esri': esriSat },
-            { 'Nama Kota & Negara': esriRef },
+            {
+                '🗺️ Peta Umum (Street)': osmStreet,
+                '🛰️ Pelacakan Satelit': satWithLabels,
+                '⛰️ Terrain (Topo)': topoMap,
+                '🌙 Mode Gelap (Dark)': darkCarto
+            },
+            { 'Label Negara & Kota': esriRef },
             { position: 'bottomright', collapsed: true }
         ).addTo(dashMap);
 

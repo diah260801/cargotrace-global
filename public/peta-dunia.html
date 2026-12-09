@@ -412,8 +412,10 @@ const sea = L.tileLayer(BASEMAP_CONFIG.SEA_URL, {
   attribution: 'Marine marks &copy; OpenSeaMap contributors'
 });
 
-// Default: Esri World Dark Gray Canvas (tanpa API key, tanpa watermark)
-dark.addTo(map);
+const satWithLabels = L.layerGroup([esriImg, esriLbl]);
+
+// Default: Peta Umum (OpenStreetMap Street) agar sesuai peta pada umumnya
+osm.addTo(map);
 window.addEventListener('resize', () => map.invalidateSize());
 setTimeout(() => map.invalidateSize(), 200);
 
@@ -429,9 +431,9 @@ setTimeout(() => map.invalidateSize(), 200);
 });
 
 L.control.layers(
-  {'Dark Gray (Esri)': dark, 'Satelit (Esri)': esriImg, 'Street (OSM)': osm, 'Terrain (Topo)': terrain},
+  {'🗺️ Peta Umum (Street)': osm, '🛰️ Pelacakan Satelit': satWithLabels, '⛰️ Terrain (Topo)': terrain, '🌙 Mode Gelap (Dark)': dark},
   {'Label Negara & Kota (Halus)': esriLbl, 'Rambu Laut (OpenSeaMap)': sea},
-  {position: 'topright', collapsed: true}
+  {position: 'topright', collapsed: false}
 ).addTo(map);
 
 function fitWorld(){

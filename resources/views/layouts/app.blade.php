@@ -25,12 +25,12 @@
             theme: {
                 extend: {
                     colors: {
-                        darkBg: '#0f1629',
-                        darkSurface: '#17203a',
-                        darkBorder: '#283558',
-                        darkInk: '#f1f5f9',
-                        brandBlue: '#93c5fd',
-                        accentGold: '#f472b6',
+                        darkBg: '#eef4ff',
+                        darkSurface: '#ffffff',
+                        darkBorder: '#dbeafe',
+                        darkInk: '#1e293b',
+                        brandBlue: '#3b82f6',
+                        accentGold: '#ec4899',
                         seaBlue: '#12498F',
                         seaDeep: '#082A5C',
                         lightBg: '#D6DCEB',
@@ -49,15 +49,15 @@
 
     <style>
         :root {
-            --bg: #0f1629;
-            --bg-0: #0c1222;
-            --bg-1: #1b2544;
-            --bg-2: #141c36;
-            --surface: #17203a;
-            --border: #283558;
-            --ink: #f1f5f9;
-            --brand: #93c5fd;
-            --accent: #f472b6;
+            --bg: #eef4ff;
+            --bg-0: #e0ecff;
+            --bg-1: #fce7f3;
+            --bg-2: #f5f8ff;
+            --surface: #ffffff;
+            --border: #dbeafe;
+            --ink: #1e293b;
+            --brand: #3b82f6;
+            --accent: #ec4899;
             --sea: #12498F;
             --lavender: #a5b4fc;
             --gold: #facc15;
