@@ -465,9 +465,6 @@
                 </div>
 
                 <!-- Navigation Quick Buttons -->
-                <button type="button" onclick="dashFitWorld()" class="px-2.5 py-1.5 rounded-lg bg-darkBg border border-theme text-gray-300 hover:text-white transition" title="Lihat Seluruh Dunia">
-                    Dunia
-                </button>
                 <button type="button" onclick="dashFitIndonesia()" class="px-2.5 py-1.5 rounded-lg bg-darkBg border border-theme text-accentGold hover:text-white transition" title="Fokus Indonesia">
                     Indonesia
                 </button>
@@ -510,11 +507,14 @@
             </div>
 
             <!-- Bottom Left Telemetry Legend -->
-            <div class="absolute bottom-3 left-3 z-[400] hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-darkSurface/90 border border-theme text-[10px] font-mono text-gray-300 backdrop-blur-md">
+            <div class="absolute bottom-3 left-3 z-[400] hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-lg bg-darkSurface/90 border border-theme text-[10px] font-mono text-gray-300 backdrop-blur-md">
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-[#E3B95F] rounded"></span> Rute Terlampaui</span>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t border-dashed border-[#E9EDF8]"></span> Sisa Rute</span>
                 <span class="flex items-center gap-1.5">🚢 Kapal Laut</span>
                 <span class="flex items-center gap-1.5">✈️ Pesawat Kargo</span>
+                <span class="flex items-center gap-1.5">🚚 Truk Darat</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-sm bg-[#E0B050]"></span> Pin Tujuan</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-full bg-[#E3B95F] border border-[#0A0F20]"></span> Simpul (Pelabuhan / Bandara / Gudang Darat)</span>
             </div>
         </div>
     </div>
@@ -1113,38 +1113,83 @@
             { position: 'bottomright', collapsed: true }
         ).addTo(dashMap);
 
-        dashFitWorld();
+        dashMap.setView([18, 105], Math.max(1.5, Math.log2((dashMap.getSize()?.x || 800) / 256)));
 
-        // Add Port Markers
-        Object.entries(DASH_PORTS).forEach(([code, p]) => {
-            const m = L.marker([p[3], p[4]], {
-                icon: L.divIcon({
-                    className: '',
-                    html: `<div style="width:10px;height:10px;border-radius:50%;background:#E3B95F;border:2px solid #0A0F20;box-shadow:0 0 6px rgba(227,185,95,0.8);cursor:pointer;" title="${p[0]}"></div>`,
-                    iconSize: [10, 10]
-                }),
-                riseOnHover: true
-            }).addTo(dashMap);
+        const DEST_PIN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#E0B050" stroke="#0A0F20" stroke-width="1.5"/><circle cx="12" cy="9" r="2.6" fill="#0A0F20"/></svg>';
+        let dashNodeMarkers = [];
 
-            m.bindTooltip(`<img src="https://flagcdn.com/w20/${p[2]}.png" style="width:16px;height:11px;vertical-align:-1px;border-radius:2px;"> <b>${p[1]}</b> (${code})`, { direction: 'top', offset: [0, -6] });
-            m.on('click', async () => {
-                m.bindPopup(`<b>${p[0]}</b> (${code})<br>${p[1]}<br><span style="color:#94A3B8;font-size:11px;">Mengambil cuaca Open-Meteo...</span>`).openPopup();
-                try {
-                    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[3]}&longitude=${p[4]}&current=temperature_2m,wind_speed_10m,weather_code&wind_speed_unit=kn`);
-                    if(r.ok) {
-                        const j = await r.json();
-                        const w = j.current;
-                        const wDesc = w.weather_code === 0 ? 'Cerah' : w.weather_code < 4 ? 'Berawan' : 'Hujan / Lembap';
-                        m.setPopupContent(`<b>${p[0]}</b> (${code})<br><img src="https://flagcdn.com/w20/${p[2]}.png" style="width:16px;height:11px;vertical-align:-1px;border-radius:2px;"> ${p[1]}<br><div style="margin-top:4px;font-size:11px;"><b>${Math.round(w.temperature_2m)}&deg;C</b> &middot; ${wDesc}<br><span style="color:#94A3B8;">Angin: ${Math.round(w.wind_speed_10m)} knot (Open-Meteo)</span></div>`);
-                    }
-                } catch(e){}
+        function getLocationRoleLabel(modesSet) {
+            const labels = [];
+            if (modesSet.has('SEA')) labels.push('Pelabuhan');
+            if (modesSet.has('AIR')) labels.push('Bandara');
+            if (modesSet.has('TRUCK') || modesSet.has('LAND')) labels.push('Gudang/Simpul Darat');
+            return labels.length ? labels.join(' / ') : 'Simpul Logistik';
+        }
+
+        // Dynamic Yellow Location Nodes computed exclusively from active CARGOTRACE_SHIPMENTS
+        function rebuildDashLocationNodes(modeFilter = 'ALL') {
+            dashNodeMarkers.forEach(m => dashMap.removeLayer(m));
+            dashNodeMarkers = [];
+
+            const active = (window.CARGOTRACE_SHIPMENTS || []).filter(s =>
+                s.st !== 'CANCELLED' && (modeFilter === 'ALL' || (s.mode || 'SEA').toUpperCase() === modeFilter)
+            );
+
+            const groups = [];
+            const addNode = (lat, lon, code, city, countryCode, mode) => {
+                if (!lat || !lon) return;
+                // Merge exact or very close nodes (< 0.35 deg) so Indonesia islands don't overlap
+                let existing = groups.find(g => Math.hypot(g.lat - lat, g.lon - lon) < 0.35);
+                if (!existing) {
+                    existing = { lat, lon, codes: new Set(), cities: new Set(), countryCode: countryCode || 'id', modes: new Set(), count: 0 };
+                    groups.push(existing);
+                }
+                existing.codes.add(code);
+                existing.cities.add(city);
+                existing.modes.add((mode || 'SEA').toUpperCase());
+                existing.count += 1;
+            };
+
+            active.forEach(s => {
+                addNode(Number(s.origin_lat), Number(s.origin_lon), s.o, s.origin_city, 'id', s.mode);
+                addNode(Number(s.dest_lat), Number(s.dest_lon), s.d, s.dest_city, (s.dest_country_code || 'nl').toLowerCase(), s.mode);
             });
-        });
 
-        // Initialize Shipments Routes & Markers from Single Source of Truth
+            groups.forEach(g => {
+                const roleLabel = getLocationRoleLabel(g.modes);
+                const cityTitle = Array.from(g.cities).join(', ');
+                const codeTitle = Array.from(g.codes).join(', ');
+                const badgeHtml = g.count > 1
+                    ? `<div style="min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#E3B95F;color:#0A0F20;border:2px solid #0A0F20;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 6px rgba(227,185,95,0.85);cursor:pointer;">${g.count}</div>`
+                    : `<div style="width:11px;height:11px;border-radius:50%;background:#E3B95F;border:2px solid #0A0F20;box-shadow:0 0 6px rgba(227,185,95,0.8);cursor:pointer;"></div>`;
+
+                const m = L.marker([g.lat, g.lon], {
+                    icon: L.divIcon({ className: '', html: badgeHtml, iconSize: [18, 18], iconAnchor: [9, 9] }),
+                    riseOnHover: true
+                }).addTo(dashMap);
+
+                m.bindTooltip(`<b>${roleLabel}</b>: ${cityTitle} (${codeTitle}) &bull; ${g.count} kiriman`, { direction: 'top', offset: [0, -8] });
+                m.on('click', async () => {
+                    m.bindPopup(`<b>${roleLabel}: ${cityTitle}</b> (${codeTitle})<br>Pengiriman aktif: <b>${g.count}</b><br><span style="color:#94A3B8;font-size:11px;">Mengambil cuaca Open-Meteo...</span>`).openPopup();
+                    try {
+                        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&current=temperature_2m,wind_speed_10m,weather_code&wind_speed_unit=kn`);
+                        if (r.ok) {
+                            const j = await r.json();
+                            const w = j.current;
+                            const wDesc = w.weather_code === 0 ? 'Cerah' : w.weather_code < 4 ? 'Berawan' : 'Hujan / Lembap';
+                            m.setPopupContent(`<b>${roleLabel}: ${cityTitle}</b> (${codeTitle})<br>Pengiriman aktif: <b>${g.count}</b><div style="margin-top:4px;font-size:11px;"><b>${Math.round(w.temperature_2m)}&deg;C</b> &middot; ${wDesc}<br><span style="color:#94A3B8;">Angin: ${Math.round(w.wind_speed_10m)} knot (Open-Meteo)</span></div>`);
+                        }
+                    } catch (e) {}
+                });
+                dashNodeMarkers.push(m);
+            });
+        }
+        window.rebuildDashLocationNodes = rebuildDashLocationNodes;
+
+        // Initialize Shipments Routes, Vehicle Markers & Destination Pins from Single Source of Truth
         function rebuildDashMapItems() {
             dashState.items.forEach(old => {
-                [old.marker, old.layerDone, old.layerRest].forEach(l => l && dashMap.removeLayer(l));
+                [old.marker, old.destMarker, old.layerDone, old.layerRest].forEach(l => l && dashMap.removeLayer(l));
             });
             dashState.items = [];
 
@@ -1158,6 +1203,8 @@
                     opacity: s.mode === 'TRUCK' ? 0.65 : 0.5,
                     dashArray: s.mode === 'TRUCK' ? '6 6' : '5 7'
                 }).addTo(dashMap);
+
+                const vehicleTooltip = `<div style="font-size:11px;line-height:1.4"><b>${s.ref}</b><br>${s.origin_city} &rarr; ${s.dest_city} (${s.dest_country})<br>ETA: <b>${s.eta}</b></div>`;
 
                 s.marker = L.marker(s.pts[0], {
                     icon: L.divIcon({
@@ -1173,7 +1220,24 @@
                     zIndexOffset: 500
                 }).addTo(dashMap);
 
+                s.marker.bindTooltip(vehicleTooltip, { direction: 'top', offset: [0, -12] });
+                s.marker.bindPopup(vehicleTooltip + `<a href="${s.detail_url}" style="display:inline-block;margin-top:4px;color:#38BDF8;font-weight:700;text-decoration:underline">Detail Pengiriman &rarr;</a>`);
                 s.marker.on('click', () => dashSelectShipment(s.ref));
+
+                // Destination Pin Marker (#E0B050) for active shipments
+                if (s.st !== 'CANCELLED' && s.dest_lat && s.dest_lon) {
+                    s.destMarker = L.marker([Number(s.dest_lat), Number(s.dest_lon)], {
+                        icon: L.divIcon({
+                            className: '',
+                            iconSize: [22, 22],
+                            iconAnchor: [11, 20],
+                            html: `<div style="width:22px;height:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">${DEST_PIN_SVG}</div>`
+                        }),
+                        zIndexOffset: 420
+                    }).addTo(dashMap);
+                    s.destMarker.bindTooltip(`<b>Tujuan ${s.ref}:</b> ${s.dest_city}, ${s.dest_country}`, { direction: 'top', offset: [0, -14] });
+                }
+
                 dashState.items.push(s);
             });
             dashUpdateVessels();
@@ -1200,13 +1264,6 @@
         window.refreshCargoTraceStore = refreshCargoTraceStore;
         window.addEventListener('focus', refreshCargoTraceStore);
         setInterval(() => { if (!document.hidden) refreshCargoTraceStore(); }, 30000);
-    }
-
-    function dashFitWorld() {
-        if (!dashMap) return;
-        const w = dashMap.getSize()?.x || 800;
-        const z = Math.max(1.5, Math.log2(w / 256));
-        dashMap.setView([18, 105], z, { animate: true });
     }
 
     function dashFitIndonesia() {
@@ -1268,11 +1325,16 @@
 
         dashState.items.forEach(s => {
             const show = mode === 'ALL' || s.mode === mode;
-            [s.marker, s.layerDone, s.layerRest].forEach(l => {
+            [s.marker, s.destMarker, s.layerDone, s.layerRest].forEach(l => {
+                if (!l) return;
                 if (show) l.addTo(dashMap);
                 else dashMap.removeLayer(l);
             });
         });
+
+        if (typeof rebuildDashLocationNodes === 'function') {
+            rebuildDashLocationNodes(mode);
+        }
 
         // Filter shipment table rows & recalculate Polar Area + ESG Bar Chart from same source
         document.querySelectorAll('.dash-shipment-row').forEach(tr => {
