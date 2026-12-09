@@ -146,7 +146,7 @@
         <button class="btn" id="btn-world" type="button">🌍 Seluruh Dunia</button>
         <button class="btn" id="btn-indo" type="button">🇮🇩 Indonesia</button>
         <button class="btn" id="btn-fit" type="button">🎯 Fit Rute</button>
-        <button class="btn" id="btn-all-routes" type="button" title="Tampilkan atau sembunyikan semua jalur sekaligus">🛣️ Semua Jalur: Mati</button>
+        <button class="btn" id="btn-all-routes" type="button" title="Tampilkan atau sembunyikan semua jalur sekaligus">🛣️ Semua Jalur: Nyala</button>
       </div>
       <div class="legend" id="map-legend">
         <div style="font-weight:700;margin-bottom:2px">Legenda Jalur &amp; Posisi</div>
@@ -204,7 +204,7 @@
 
     let allShipments = [];
     let selectedRef = null;
-    let showAllRoutes = false;
+    let showAllRoutes = true;
     let geoSearchMarker = null;
     let lastSyncTime = '-';
     const geoCache = {};
@@ -294,8 +294,8 @@
             }
             L.polyline(latlngs, {
               color: col,
-              weight: isSel ? 3.5 : 1.6,
-              opacity: isSel ? 0.96 : 0.45,
+              weight: isSel ? 3.5 : 2,
+              opacity: isSel ? 0.96 : 0.65,
               lineCap: 'round',
               lineJoin: 'round',
               dashArray: mMode === 'TRUCK' ? '7 7' : (mMode === 'AIR' ? '4 6' : null)
