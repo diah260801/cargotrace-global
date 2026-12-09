@@ -12,9 +12,14 @@
                 Operational KPI overview in English, cargo weight distribution by transport mode, and live route weather conditions.
             </p>
         </div>
-        <span class="px-3 py-1 rounded-full text-xs font-mono bg-brandBlue/20 text-brandBlue border border-brandBlue/30 self-start">
-            Total Shipments: {{ $total }}
-        </span>
+        <div class="flex items-center gap-2 self-start">
+            <span class="px-3 py-1.5 rounded-full text-xs font-mono bg-brandBlue/20 text-brandBlue border border-brandBlue/30">
+                Total Shipments: {{ $total }}
+            </span>
+            <button type="button" onclick="window.print()" class="no-print px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white text-xs font-semibold shadow hover:opacity-90 transition">
+                Print / Save PDF
+            </button>
+        </div>
     </div>
 
     <!-- 1. Performance Report (English) -->
@@ -86,7 +91,68 @@
             </div>
         </div>
     </div>
+
+    <!-- 4. Cargo Load Breakdown Table -->
+    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="border-b border-theme pb-2 flex items-center justify-between">
+            <h2 class="text-base font-bold text-white font-mono uppercase">Cargo Load Breakdown by Shipment</h2>
+            <span class="text-xs text-gray-400 font-mono">{{ $shipments->count() }} records</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[10px] font-mono uppercase text-gray-400 border-b border-theme">
+                    <tr>
+                        <th class="py-2.5 pr-3">Reference</th>
+                        <th class="py-2.5 pr-3">Cargo</th>
+                        <th class="py-2.5 pr-3">Route</th>
+                        <th class="py-2.5 pr-3">Mode</th>
+                        <th class="py-2.5 pr-3 text-right">Weight (kg)</th>
+                        <th class="py-2.5 pr-3 text-right">Volume (m&sup3;)</th>
+                        <th class="py-2.5 pr-3">Status</th>
+                        <th class="py-2.5 text-right">Delay</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-theme/40">
+                    @forelse($shipments as $s)
+                    @php
+                        $mode = strtoupper($s->carrier?->mode ?? 'SEA');
+                        $modeIcon = $mode === 'AIR' ? '✈️' : ($mode === 'TRUCK' ? '🚚' : '🚢');
+                    @endphp
+                    <tr class="hover:bg-darkBg/30">
+                        <td class="py-2.5 pr-3 font-mono font-bold text-brandBlue">
+                            <a href="{{ route('shipments.show', $s->id) }}" class="hover:underline">{{ $s->reference }}</a>
+                        </td>
+                        <td class="py-2.5 pr-3 text-white">{{ $s->cargo_type }}</td>
+                        <td class="py-2.5 pr-3 text-gray-300">{{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $modeIcon }} {{ $mode }}</td>
+                        <td class="py-2.5 pr-3 font-mono text-right text-white">{{ number_format((float) ($s->weight_kg ?? 0), 0) }}</td>
+                        <td class="py-2.5 pr-3 font-mono text-right text-gray-300">{{ number_format((float) ($s->volume_m3 ?? 0), 1) }}</td>
+                        <td class="py-2.5 pr-3 font-mono">{{ $s->status }}</td>
+                        <td class="py-2.5 font-mono text-right {{ ($s->manual_shift_hours ?? 0) > 0 ? 'text-rose-400 font-bold' : 'text-emerald-400' }}">
+                            {{ ($s->manual_shift_hours ?? 0) > 0 ? '+' . $s->manual_shift_hours . 'h' : 'On Time' }}
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="8" class="py-6 text-center text-gray-400 font-mono">No shipment load records found.</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
+
+<style>
+    @media print {
+        @page { size: A4 landscape; margin: 12mm; }
+        header, nav, .no-print, #animated-bg { display: none !important; }
+        body { background: #ffffff !important; color: #111827 !important; }
+        .bg-surface, .bg-darkBg\/60 { background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+        .text-white, .text-gray-300, .text-gray-400 { color: #111827 !important; }
+    }
+</style>
 
 <script>
     (async function () {
