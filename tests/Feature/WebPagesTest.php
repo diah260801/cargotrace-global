@@ -23,7 +23,7 @@ class WebPagesTest extends TestCase
         $user = User::first();
         $response = $this->actingAs($user)->get('/dashboard');
         $response->assertStatus(200);
-        $response->assertSee('Ekspor Indonesia Global Visibility');
+        $response->assertSee('Dashboard Pengiriman Internasional');
     }
 
     public function test_shipments_index_and_detail_pages_load(): void

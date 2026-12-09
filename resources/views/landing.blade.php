@@ -71,13 +71,13 @@
         <!-- Hero -->
         <section class="rounded-3xl border card-box p-7 sm:p-12 shadow-xl card-anim text-center space-y-5">
             <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold border inner-box text-pink-400">
-                International Shipment &amp; Global Tracking
+                Pengiriman Internasional
             </span>
             <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight">
-                Nst Track &mdash; Pengiriman Antar Negara Lebih Mudah
+                Nst Track &mdash; Pelacakan &amp; Manajemen Pengiriman Antar Negara
             </h1>
             <p class="text-sm sm:text-base muted-txt max-w-2xl mx-auto">
-                Pantau pengiriman laut, udara, dan darat antar negara melalui peta 2D interaktif &amp; pelacakan satelit, kelola muatan &amp; laporan kinerja, serta bandingkan mata uang setiap negara tujuan.
+                Kelola pengiriman laut, udara, dan darat, pantau lokasi di peta global, cek kondisi cuaca jalur, serta bandingkan biaya dan mata uang negara tujuan.
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <a href="{{ route('register') }}" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold text-sm shadow-lg hover:opacity-90 transition">

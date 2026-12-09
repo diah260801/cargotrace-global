@@ -1,232 +1,65 @@
 @extends('layouts.app')
 
-@section('title', $user && $user->isCustomer() ? 'Portal Konsinyasi Eksportir' : 'Executive Mission Control & Fleet Radar')
+@section('title', $user && $user->isCustomer() ? 'Dashboard Pengiriman' : 'Dashboard Operasional')
 
 @section('content')
 <div class="space-y-6">
 
-    <!-- Top Mission Control Telemetry Header -->
+    <!-- Header Dashboard -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-theme pb-4">
         <div>
-            <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-2xl lg:text-3xl font-bold heading-font text-white flex flex-wrap items-center gap-3">
                 @if($user && $user->isCustomer())
-                <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow">
-                    📦 PORTAL MITRA EKSPORTIR
-                </span>
-                <span class="text-xs text-gray-400 font-mono">{{ $user->company_name ?? 'Pelanggan Terdaftar' }} &bull; Akun ID #{{ $user->id }}</span>
-                @else
-                <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-accentGold text-darkBg shadow">
-                    🛰️ MISSION CONTROL COCKPIT
-                </span>
-                <span class="text-xs text-gray-400 font-mono">Ekspor Indonesia Global Visibility &bull; Global Fleet Telemetry 24/7</span>
-                @endif
-            </div>
-
-            <h1 class="text-2xl lg:text-3xl font-bold heading-font text-white mt-1 flex flex-wrap items-center gap-3">
-                @if($user && $user->isCustomer())
-                <span>Selamat Datang, {{ $user->name }}</span>
-                <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    {{ $totalShipments }} Konsinyasi Anda ({{ $inTransitCount }} Dalam Perjalanan)
+                <span>Halo, {{ $user->name }}</span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30">
+                    {{ $totalShipments }} Pengiriman ({{ $inTransitCount }} Dalam Perjalanan)
                 </span>
                 @else
-                <span>CargoTrace Global Mission Control</span>
-                <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    {{ $totalShipments }} Active Consignments ({{ $inTransitCount }} Berlayar/Terbang)
+                <span>Dashboard Pengiriman Internasional</span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold border border-emerald-500/30">
+                    {{ $totalShipments }} Pengiriman ({{ $inTransitCount }} Aktif)
                 </span>
                 @endif
             </h1>
 
             <p class="text-xs text-gray-400 mt-1">
                 @if($user && $user->isCustomer())
-                Pantau status pengiriman barang ekspor Anda ke pelabuhan dunia secara transparan, unduh dokumen pabean resmi, dan periksa estimasi waktu tiba (ETA).
+                Pantau status pengiriman internasional, dokumen ekspor, dan estimasi waktu tiba (ETA).
                 @else
-                Pusat visualisasi komando: Peta telemetri armada ekspor, radar 5 selat strategis, jam dunia, analitik Chart.js, dan triage insiden operasional.
+                Ringkasan pengiriman antar negara, peta rute aktif, dan pemantauan jadwal pengiriman.
                 @endif
             </p>
         </div>
 
-        <!-- Action & Quick Navigation Toolbar -->
+        <!-- Navigasi Cepat -->
         <div class="flex flex-wrap items-center gap-2 text-xs">
-            <!-- Switch to 3D Globe View -->
-            <a href="{{ route('map.index') }}" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-accentGold to-amber-500 text-darkBg font-bold font-mono flex items-center gap-1.5 shadow hover:brightness-110 transition">
+            <a href="{{ route('map.index') }}" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold font-mono flex items-center gap-1.5 shadow hover:brightness-110 transition">
                 <span>🌐</span>
-                <span>Mode 3D Globe (/map)</span>
+                <span>Peta 3D Globe</span>
             </a>
 
-            <!-- Standalone Leaflet Map View -->
             <a href="{{ route('map.leaflet') }}" class="px-3.5 py-2 rounded-lg bg-surface border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-mono flex items-center gap-1.5 shadow transition">
                 <span>🗺️</span>
-                <span>Peta Satelit 2D</span>
+                <span>Peta 2D</span>
             </a>
 
-            <!-- Export CSV -->
-            <button onclick="exportShipmentsToCSV()" class="px-3 py-2 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white font-mono flex items-center gap-1.5 transition" title="Unduh data konsinyasi ke format CSV">
-                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <button onclick="exportShipmentsToCSV()" class="px-3 py-2 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-300 hover:text-white font-mono flex items-center gap-1.5 transition" title="Unduh data ke CSV">
                 <span>Ekspor CSV</span>
             </button>
 
-            <!-- Role-appropriate Primary Action -->
             @if($user && $user->isOperator())
-            <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span>Buat Pengiriman Baru</span>
+            <a href="{{ route('shipments.create') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
+                <span>+ Buat Pengiriman</span>
             </a>
             @elseif($user && $user->isAdmin())
-            <a href="{{ route('admin.users.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
-                <span>Kelola Pengguna &amp; Sistem</span>
+            <a href="{{ route('admin.users.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
+                <span>Kelola Pengguna</span>
             </a>
             @else
-            <a href="{{ route('products.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-darkBg font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
-                <span>Jelajahi Katalog Ekspor</span>
+            <a href="{{ route('calculator.index') }}" class="px-3.5 py-2 rounded-lg bg-brandBlue text-white font-bold hover:brightness-110 shadow flex items-center gap-1.5 transition">
+                <span>Tarif &amp; Mata Uang</span>
             </a>
             @endif
-        </div>
-    </div>
-
-    <!-- Role-Scoped Export Orders & Commerce Summary -->
-    @if(isset($orderStats))
-    <div class="bg-surface border border-theme rounded-2xl p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-xs">
-                <span class="px-2 py-0.5 rounded font-mono font-bold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                    {{ $user && $user->isCustomer() ? 'Pesanan Ekspor Anda' : ($user && $user->isAdmin() ? 'Ringkasan Bisnis Ekspor (Admin)' : 'Operasional Pesanan (Operator)') }}
-                </span>
-                <span class="text-gray-400">Terhubung langsung dengan alur pengiriman &amp; resi</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-                @if($user && $user->isCustomer())
-                    <a href="{{ route('orders.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-cyan-300 hover:border-cyan-400">Riwayat Pesanan ({{ $orderStats['total'] }})</a>
-                    <a href="{{ route('cart.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-gray-200 hover:border-brandBlue">Keranjang</a>
-                @else
-                    <a href="{{ route('operator.orders.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-cyan-300 hover:border-cyan-400">Kelola Pesanan ({{ $orderStats['total'] }})</a>
-                    <a href="{{ route('operator.products.index') }}" class="px-3 py-1 rounded-lg bg-darkBg border border-theme text-gray-200 hover:border-brandBlue">Kelola Produk</a>
-                    @if($user && $user->isAdmin())
-                    <a href="{{ route('admin.users.index') }}" class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold">Kelola Pengguna</a>
-                    @endif
-                @endif
-            </div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
-                <div class="text-[10px] font-mono text-gray-400 uppercase">Total Pesanan</div>
-                <div class="text-lg font-bold text-white mt-0.5">{{ $orderStats['total'] }}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
-                <div class="text-[10px] font-mono text-gray-400 uppercase">Penawaran (RFQ) Aktif</div>
-                <div class="text-lg font-bold text-cyan-300 mt-0.5">{{ $orderStats['pending_quotes'] }}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
-                <div class="text-[10px] font-mono text-gray-400 uppercase">Menunggu Pembayaran</div>
-                <div class="text-lg font-bold text-amber-300 mt-0.5">{{ $orderStats['pending_payment'] }}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme">
-                <div class="text-[10px] font-mono text-gray-400 uppercase">Diproses / Dikirim</div>
-                <div class="text-lg font-bold text-emerald-300 mt-0.5">{{ $orderStats['active_processing'] }}</div>
-            </div>
-        </div>
-
-        @if(isset($recentOrders) && $recentOrders->isNotEmpty())
-        <div class="overflow-x-auto pt-2 border-t border-theme/60">
-            <table class="w-full text-left text-xs">
-                <thead class="text-[10px] font-mono uppercase text-gray-400">
-                    <tr>
-                        <th class="py-2 pr-3">No. Pesanan</th>
-                        <th class="py-2 pr-3">Tujuan</th>
-                        <th class="py-2 pr-3">Total</th>
-                        <th class="py-2 pr-3">Status</th>
-                        <th class="py-2 pr-3">Resi Shipment</th>
-                        <th class="py-2 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-theme/40">
-                    @foreach($recentOrders as $ord)
-                    <tr>
-                        <td class="py-2 pr-3 font-mono font-bold text-brandBlue">{{ $ord->order_number }}</td>
-                        <td class="py-2 pr-3 text-gray-300">{{ $ord->destination_country }}</td>
-                        <td class="py-2 pr-3 font-mono text-accentGold">Rp {{ number_format($ord->total_amount, 0, ',', '.') }}</td>
-                        <td class="py-2 pr-3 font-mono text-[11px] text-white">{{ $ord->status_label }}</td>
-                        <td class="py-2 pr-3 font-mono text-[11px]">
-                            @if($ord->shipment)
-                                <a href="{{ route('shipments.show', $ord->shipment) }}" class="text-cyan-300 underline">{{ $ord->shipment->reference }}</a>
-                            @else
-                                <span class="text-gray-500">-</span>
-                            @endif
-                        </td>
-                        <td class="py-2 text-right">
-                            <a href="{{ route('orders.show', $ord) }}" class="text-brandBlue hover:underline font-semibold">Detail</a>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        @elseif(isset($recentOrders))
-        <div class="text-xs text-gray-400 pt-2 border-t border-theme/60 flex flex-wrap items-center justify-between gap-2">
-            <span>Belum ada pesanan ekspor tercatat.</span>
-            <a href="{{ route('products.index') }}" class="text-brandBlue hover:underline font-semibold">Mulai dari Katalog Produk &rarr;</a>
-        </div>
-        @endif
-    </div>
-    @endif
-
-    <!-- Live World Clocks HUD -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-mono">
-        <div class="bg-surface/90 border border-theme p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-            <span class="text-gray-400 flex items-center gap-1.5">🇮🇩 Jakarta (WIB)</span>
-            <span id="dash-clock-jkt" class="text-brandBlue font-bold">--:--:--</span>
-        </div>
-        <div class="bg-surface/90 border border-theme p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-            <span class="text-gray-400 flex items-center gap-1.5">🇸🇬 Singapore (SGT)</span>
-            <span id="dash-clock-sin" class="text-white font-bold">--:--:--</span>
-        </div>
-        <div class="bg-surface/90 border border-theme p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-            <span class="text-gray-400 flex items-center gap-1.5">🇯🇵 Tokyo (JST)</span>
-            <span id="dash-clock-tyo" class="text-white font-bold">--:--:--</span>
-        </div>
-        <div class="bg-surface/90 border border-theme p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-            <span class="text-gray-400 flex items-center gap-1.5">🇦🇪 Dubai (GST)</span>
-            <span id="dash-clock-dxb" class="text-accentGold font-bold">--:--:--</span>
-        </div>
-        <div class="bg-surface/90 border border-theme p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-            <span class="text-gray-400 flex items-center gap-1.5">🇳🇱 Rotterdam (CET)</span>
-            <span id="dash-clock-rtm" class="text-white font-bold">--:--:--</span>
-        </div>
-        <div class="bg-surface/90 border border-theme p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-            <span class="text-gray-400 flex items-center gap-1.5">🇺🇸 New York (EST)</span>
-            <span id="dash-clock-nyc" class="text-white font-bold">--:--:--</span>
-        </div>
-    </div>
-
-    <!-- 5 Strategic Maritime Chokepoints Radar Strip -->
-    <div class="bg-surface/90 border border-theme rounded-2xl p-3 shadow-sm">
-        <div class="flex items-center justify-between text-xs font-mono mb-2 pb-1.5 border-b border-theme/60">
-            <span class="text-white font-bold flex items-center gap-2">
-                <span>🛡️ Radar 5 Selat Strategis Pelayaran Dunia</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            </span>
-            <span class="text-[10px] text-gray-400">Jalur Utama Ekspor Indonesia ke Eropa, Timur Tengah & Amerika</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 text-[11px] font-mono">
-            @foreach($chokepoints as $cp)
-            @php
-                $statusBadge = match($cp['status']) {
-                    'NORMAL' => 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-                    'CONGESTED' => 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-                    'ALERT' => 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-                    default => 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-                };
-            @endphp
-            <div class="p-2.5 rounded-xl bg-darkBg/60 border border-theme space-y-1">
-                <div class="flex items-center justify-between">
-                    <span class="font-bold text-white truncate">{{ $cp['name'] }}</span>
-                    <span class="px-1.5 py-0.2 rounded text-[9px] border {{ $statusBadge }} font-bold">{{ $cp['status'] }}</span>
-                </div>
-                <div class="text-[10px] text-gray-400 truncate">{{ $cp['region'] }}</div>
-                <div class="text-[10px] text-gray-300 leading-tight line-clamp-2">{{ $cp['advisory'] }}</div>
-            </div>
-            @endforeach
         </div>
     </div>
 
@@ -308,27 +141,6 @@
                 Tahap verifikasi & stuffing
             </div>
         </div>
-    </div>
-
-    <!-- Green Logistics ESG Metric Banner -->
-    <div class="bg-surface/80 border border-theme rounded-2xl p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-3">
-            <span class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg shrink-0">
-                🌱
-            </span>
-            <div>
-                <span class="font-bold text-white flex items-center gap-2">
-                    <span>Estimasi Jejak Karbon ESG Ekspor: <strong class="text-emerald-400 font-mono">{{ number_format($totalCo2Kg / 1000, 1) }} Ton CO2e</strong></span>
-                    <span class="px-2 py-0.2 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Grade A (Maritime Efficiency)</span>
-                </span>
-                <p class="text-[11px] text-gray-400">
-                    Dihitung berdasarkan koefisien standar IMO (16g CO2/ton.km untuk kapal laut vs 500g CO2/ton.km untuk pesawat udara).
-                </p>
-            </div>
-        </div>
-        <a href="{{ route('calculator.index') }}" class="px-3 py-1.5 rounded-lg bg-darkBg border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-mono text-[11px] shrink-0 text-center transition">
-            Hitung Simulasi Emisi &rarr;
-        </a>
     </div>
 
     <!-- ========================================================================= -->
@@ -440,17 +252,9 @@
     <div class="bg-surface border border-theme rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-theme pb-3">
             <div>
-                <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded text-[10px] mono-font uppercase font-bold bg-brandBlue text-darkBg">
-                        LIVE RADAR MAP
-                    </span>
-                    <h2 class="text-base sm:text-lg font-bold heading-font text-white flex items-center gap-2">
-                        <span>Peta Armada Ekspor Indonesia Bergerak Real-Time</span>
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    </h2>
-                </div>
+                <h2 class="text-base sm:text-lg font-bold heading-font text-white">Peta Pengiriman Aktif</h2>
                 <p class="text-xs text-gray-400 mt-0.5">
-                    Memantau kapal laut & penerbangan kargo ekspor Indonesia di perairan dunia dengan ubin Satelit Esri, rotasi haluan dinamis, dan cuaca Open-Meteo.
+                    Pantau pengiriman laut, udara, dan darat antar negara dengan pilihan peta Street, Satelit, Terrain, dan Dark.
                 </p>
             </div>
 
