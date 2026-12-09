@@ -146,6 +146,7 @@
         <button class="btn" id="btn-world" type="button">🌍 Seluruh Dunia</button>
         <button class="btn" id="btn-indo" type="button">🇮🇩 Indonesia</button>
         <button class="btn" id="btn-fit" type="button">🎯 Fit Rute</button>
+        <button class="btn" id="btn-all-routes" type="button" title="Tampilkan atau sembunyikan semua jalur sekaligus">🛣️ Semua Jalur: Mati</button>
       </div>
       <div class="legend" id="map-legend">
         <div style="font-weight:700;margin-bottom:2px">Legenda Jalur &amp; Posisi</div>
@@ -203,6 +204,7 @@
 
     let allShipments = [];
     let selectedRef = null;
+    let showAllRoutes = false;
     let geoSearchMarker = null;
     let lastSyncTime = '-';
     const geoCache = {};
@@ -277,21 +279,31 @@
         const mMode = (s.mode || 'SEA').toUpperCase();
         const col = modeColor[mMode] || '#22d3ee';
         const isDelayed = Number(s.delay_hours) > 0;
+        const isSel = selectedRef === s.reference;
         const firstLine = s.lines[0] || [];
         const lastLine = s.lines[s.lines.length - 1] || [];
 
-        s.lines.forEach(latlngs => {
-          if (latlngs.length >= 2) {
+        if (isSel || showAllRoutes) {
+          s.lines.forEach(latlngs => {
+            if (latlngs.length < 2) return;
+            if (isSel) {
+              // Google-Maps-style smooth casing + crisp inner route line
+              L.polyline(latlngs, {
+                color: '#0f172a', weight: 6, opacity: 0.45, lineCap: 'round', lineJoin: 'round'
+              }).addTo(routeGroup);
+            }
             L.polyline(latlngs, {
               color: col,
-              weight: selectedRef === s.reference ? 3.5 : 2.3,
-              opacity: 0.85,
-              dashArray: mMode === 'TRUCK' ? '6 6' : null
+              weight: isSel ? 3.5 : 1.6,
+              opacity: isSel ? 0.96 : 0.45,
+              lineCap: 'round',
+              lineJoin: 'round',
+              dashArray: mMode === 'TRUCK' ? '7 7' : (mMode === 'AIR' ? '4 6' : null)
             }).addTo(routeGroup);
-          }
-        });
+          });
+        }
 
-        if (selectedRef === s.reference && firstLine.length && lastLine.length) {
+        if (isSel && firstLine.length && lastLine.length) {
           const origPt = firstLine[0];
           const destPt = lastLine[lastLine.length - 1];
           L.circleMarker(origPt, { radius: 6, fillColor: '#5B8DEF', color: '#fff', weight: 2, fillOpacity: 1 })
@@ -316,18 +328,27 @@
             `<small style="color:#94a3b8">Posisi terakhir tercatat / estimasi jadwal</small><br>` +
             `<a href="${s.detail_url || '#'}" style="color:#5B8DEF;font-weight:700">Detail Pengiriman &rarr;</a>`
           );
+          mk.on('click', () => {
+            selectedRef = s.reference;
+            render();
+          });
           markerCluster.addLayer(mk);
         }
 
         const card = document.createElement('div');
-        card.className = 'ship-card' + (selectedRef === s.reference ? ' active' : '') + (isDelayed ? ' delayed' : '');
+        card.className = 'ship-card' + (isSel ? ' active' : '') + (isDelayed ? ' delayed' : '');
         card.innerHTML = `<div class="ship-top"><span>${modeIcon[mMode] || '🚢'} ${s.reference}</span><span class="badge">${s.status}</span></div>
           <div style="font-size:12px;margin-top:4px">${s.origin_city || '-'} &rarr; ${s.destination_city || '-'}</div>
           <div style="font-size:11px;color:var(--muted)">${s.cargo || '-'}${isDelayed ? ' &bull; <span style="color:#f43f5e">+' + s.delay_hours + 'j</span>' : ''}</div>`;
         card.onclick = () => {
           selectedRef = s.reference;
-          if (s.point) map.flyTo(s.point, 5, { duration: 1 });
           render();
+          if (s.lines.length) {
+            const pts = s.lines.flat();
+            if (pts.length >= 2) map.fitBounds(L.latLngBounds(pts), { padding: [45, 45], maxZoom: 7 });
+          } else if (s.point) {
+            map.flyTo(s.point, 5, { duration: 1 });
+          }
         };
         listEl.appendChild(card);
       });
@@ -379,6 +400,11 @@
     document.getElementById('btn-fit').onclick = () => {
       const b = markerCluster.getBounds();
       if (b.isValid()) map.fitBounds(b, { padding: [30, 30] });
+    };
+    document.getElementById('btn-all-routes').onclick = (e) => {
+      showAllRoutes = !showAllRoutes;
+      e.currentTarget.textContent = showAllRoutes ? '🛣️ Semua Jalur: Nyala' : '🛣️ Semua Jalur: Mati';
+      render();
     };
 
     loadShipments();
