@@ -58,31 +58,43 @@
             <input id="cust-res-search" type="search" placeholder="Cari nomor resi atau kota tujuan..." class="w-full sm:w-72 px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white focus:outline-none">
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="cust-ship-grid">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="cust-ship-grid">
             @forelse($allShipments as $s)
             @php
                 $m = strtoupper($s->carrier?->mode ?? 'SEA');
                 $mIcon = $m === 'AIR' ? '✈️' : ($m === 'TRUCK' ? '🚚' : '🚢');
+                $stBadge = match($s->status) {
+                    'IN_TRANSIT', 'PICKED_UP' => 'bg-blue-500/20 text-blue-300 border-blue-400/40',
+                    'BOOKED' => 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+                    'DELIVERED' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+                    default => 'bg-slate-500/20 text-slate-300 border-slate-400/35',
+                };
             @endphp
-            <div class="cust-ship-card p-4 rounded-xl bg-darkBg/60 border border-theme space-y-2 flex flex-col justify-between"
+            <article class="cust-ship-card h-full min-w-0 bg-[#2a1f3d] border border-[#3d3260] rounded-xl p-4 flex flex-col gap-1.5"
                  data-search="{{ strtolower($s->reference . ' ' . ($s->origin?->city ?? '') . ' ' . ($s->destination?->city ?? '') . ' ' . $s->cargo_type) }}">
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-mono">
-                        <span class="font-bold text-brandBlue">{{ $mIcon }} {{ $s->reference }}</span>
-                        <span class="px-2 py-0.5 rounded bg-surface border border-theme text-[10px] font-bold">{{ $s->status }}</span>
-                    </div>
-                    <div class="text-sm font-semibold text-white">{{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})</div>
-                    <div class="text-xs text-gray-400">{{ $s->cargo_type }}</div>
-                    <div class="text-[11px] font-mono text-gray-300">
-                        ETA: <span class="text-accentGold font-semibold">{{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}</span>
-                    </div>
+                <div class="block w-full font-mono text-xs font-bold text-blue-400 whitespace-nowrap truncate">
+                    {{ $mIcon }} {{ $s->reference }}
                 </div>
-                <div class="pt-2 border-t border-theme/50 flex justify-end">
-                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3 py-1.5 rounded-lg bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 text-xs font-bold transition">
+                <div class="block">
+                    <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap {{ $stBadge }}">
+                        {{ $s->status }}
+                    </span>
+                </div>
+                <h3 class="text-base font-bold text-white leading-snug mt-2 mb-1 break-words">
+                    {{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})
+                </h3>
+                <p class="text-[13px] text-slate-300 leading-snug line-clamp-2 break-words m-0">
+                    {{ $s->cargo_type }}
+                </p>
+                <div class="mt-2 font-mono text-[11px] text-pink-400 break-words">
+                    ETA: {{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}
+                </div>
+                <div class="mt-auto pt-3 border-t border-[#3d3260] flex justify-end">
+                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-blue-600 text-blue-300 hover:text-white text-[13px] font-semibold transition">
                         Lihat Detail &rarr;
                     </a>
                 </div>
-            </div>
+            </article>
             @empty
             <div class="col-span-full py-6 text-center text-xs text-gray-400">Belum ada kiriman terdaftar untuk akun Anda.</div>
             @endforelse
@@ -216,31 +228,43 @@
             <input id="cust-res-search" type="search" placeholder="Cari nomor resi atau kota tujuan..." class="w-full sm:w-72 px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white focus:outline-none">
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="cust-ship-grid">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="cust-ship-grid">
             @forelse($allShipments as $s)
             @php
                 $m = strtoupper($s->carrier?->mode ?? 'SEA');
                 $mIcon = $m === 'AIR' ? '✈️' : ($m === 'TRUCK' ? '🚚' : '🚢');
+                $stBadge = match($s->status) {
+                    'IN_TRANSIT', 'PICKED_UP' => 'bg-blue-500/20 text-blue-300 border-blue-400/40',
+                    'BOOKED' => 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+                    'DELIVERED' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+                    default => 'bg-slate-500/20 text-slate-300 border-slate-400/35',
+                };
             @endphp
-            <div class="cust-ship-card p-4 rounded-xl bg-darkBg/60 border border-theme space-y-2 flex flex-col justify-between"
+            <article class="cust-ship-card h-full min-w-0 bg-[#2a1f3d] border border-[#3d3260] rounded-xl p-4 flex flex-col gap-1.5"
                  data-search="{{ strtolower($s->reference . ' ' . ($s->origin?->city ?? '') . ' ' . ($s->destination?->city ?? '') . ' ' . $s->cargo_type) }}">
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-mono">
-                        <span class="font-bold text-brandBlue">{{ $mIcon }} {{ $s->reference }}</span>
-                        <span class="px-2 py-0.5 rounded bg-surface border border-theme text-[10px] font-bold">{{ $s->status }}</span>
-                    </div>
-                    <div class="text-sm font-semibold text-white">{{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})</div>
-                    <div class="text-xs text-gray-400">{{ $s->cargo_type }}</div>
-                    <div class="text-[11px] font-mono text-gray-300">
-                        ETA: <span class="text-accentGold font-semibold">{{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}</span>
-                    </div>
+                <div class="block w-full font-mono text-xs font-bold text-blue-400 whitespace-nowrap truncate">
+                    {{ $mIcon }} {{ $s->reference }}
                 </div>
-                <div class="pt-2 border-t border-theme/50 flex justify-end">
-                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3 py-1.5 rounded-lg bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 text-xs font-bold transition">
+                <div class="block">
+                    <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap {{ $stBadge }}">
+                        {{ $s->status }}
+                    </span>
+                </div>
+                <h3 class="text-base font-bold text-white leading-snug mt-2 mb-1 break-words">
+                    {{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_name ?? '-' }})
+                </h3>
+                <p class="text-[13px] text-slate-300 leading-snug line-clamp-2 break-words m-0">
+                    {{ $s->cargo_type }}
+                </p>
+                <div class="mt-2 font-mono text-[11px] text-pink-400 break-words">
+                    ETA: {{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}
+                </div>
+                <div class="mt-auto pt-3 border-t border-[#3d3260] flex justify-end">
+                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-blue-600 text-blue-300 hover:text-white text-[13px] font-semibold transition">
                         Lihat Detail &rarr;
                     </a>
                 </div>
-            </div>
+            </article>
             @empty
             <div class="col-span-full py-6 text-center text-xs text-gray-400">Belum ada kiriman terdaftar untuk akun Anda.</div>
             @endforelse
