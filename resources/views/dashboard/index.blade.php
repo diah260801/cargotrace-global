@@ -508,13 +508,15 @@
 
             <!-- Bottom Left Telemetry Legend -->
             <div id="dash-legend-box" class="absolute bottom-3 left-3 z-[400] hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-lg bg-darkSurface/90 border border-theme text-[10px] font-mono text-gray-300 backdrop-blur-md">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-[#E3B95F] rounded"></span> Rute Terlampaui</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t border-dashed border-[#E9EDF8]"></span> Sisa Rute</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-[#E0B050] rounded"></span> Rute Terlampaui</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t-2 border-dashed border-[#38bdf8]"></span> Sisa Laut</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t-2 border-dashed border-[#a78bfa]"></span> Sisa Udara</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t-2 border-dashed border-[#f59e0b]"></span> Sisa Darat</span>
                 <span class="flex items-center gap-1.5">🚢 Kapal Laut</span>
                 <span class="flex items-center gap-1.5">✈️ Pesawat Kargo</span>
                 <span class="flex items-center gap-1.5">🚚 Truk Darat</span>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-sm bg-[#E0B050]"></span> Pin Tujuan</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-full bg-[#E3B95F] border border-[#0A0F20]"></span> Simpul (Pelabuhan / Bandara / Gudang Darat)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-full bg-[#facc15] border border-[#0A0F20]"></span> Pelabuhan / Bandara / Gudang Darat</span>
             </div>
         </div>
     </div>
@@ -1068,6 +1070,9 @@
         return cum;
     }
     function dashPointAt(pts, cum, f) {
+        if (!pts || pts.length < 2) {
+            return { pos: (pts && pts[0]) ? pts[0] : [-6.1, 106.88], bearing: 0, i: 1 };
+        }
         const total = cum[cum.length - 1];
         const T = total * Math.min(1, Math.max(0, f));
         let i = 1; while (i < cum.length - 1 && cum[i] < T) i++;
@@ -1256,12 +1261,13 @@
             (window.CARGOTRACE_SHIPMENTS || []).forEach(s => {
                 s.pts = dashRouteOf(s);
                 s.cum = dashMetrics(s.pts);
-                s.layerDone = L.polyline([], { color: s.mode === 'TRUCK' ? '#E0B050' : '#E3B95F', weight: 3, opacity: s.mode === 'TRUCK' ? 0.85 : 0.95 }).addTo(dashMap);
+                const restColors = { SEA: '#38bdf8', AIR: '#a78bfa', TRUCK: '#f59e0b', MULTIMODAL: '#38bdf8' };
+                s.layerDone = L.polyline([], { color: '#E0B050', weight: 3, opacity: 0.92 }).addTo(dashMap);
                 s.layerRest = L.polyline(s.pts, {
-                    color: s.mode === 'AIR' ? '#7FD0FF' : (s.mode === 'TRUCK' ? '#E0B050' : '#E9EDF8'),
-                    weight: 2,
-                    opacity: s.mode === 'TRUCK' ? 0.65 : 0.5,
-                    dashArray: s.mode === 'TRUCK' ? '6 6' : '5 7'
+                    color: restColors[s.mode] || '#38bdf8',
+                    weight: 2.2,
+                    opacity: 0.82,
+                    dashArray: '6 6'
                 }).addTo(dashMap);
 
                 const vehicleTooltip = `<div style="font-size:11px;line-height:1.4"><b>${s.ref}</b><br>${s.origin_city} &rarr; ${s.dest_city} (${s.dest_country})<br>ETA: <b>${s.eta}</b><br><span style="color:#94A3B8;font-size:10px;">Estimasi posisi berdasarkan jadwal</span></div>`;
@@ -1443,7 +1449,13 @@
                         : 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))';
                 }
             }
-            s.layerDone.setLatLngs([...s.pts.slice(0, p.i), p.pos]);
+            if (s.pts && s.pts.length >= 2) {
+                s.layerDone.setLatLngs([...s.pts.slice(0, p.i), p.pos]);
+                s.layerRest.setLatLngs([p.pos, ...s.pts.slice(p.i)]);
+            } else {
+                s.layerDone.setLatLngs([]);
+                s.layerRest.setLatLngs([]);
+            }
         });
 
         if (dashState.follow && dashState.sel) {
