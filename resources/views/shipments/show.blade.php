@@ -132,6 +132,12 @@
                     </div>
                 </div>
 
+                @if(isset($routeMeta) && !empty($routeMeta['route_note']))
+                <div class="px-3 py-2 rounded-xl text-xs font-mono border {{ ($routeMeta['route_available'] ?? true) ? 'bg-darkBg/60 border-theme text-cyan-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300' }}">
+                    {{ $routeMeta['route_note'] }}
+                </div>
+                @endif
+
                 <!-- Leaflet Interactive Map Div -->
                 <div id="shipment-map" class="w-full h-96 rounded-xl border border-darkBorder overflow-hidden bg-darkBg"></div>
 
@@ -413,12 +419,6 @@
             "🛰️ Esri Satellite": esriSatellite
         }).addTo(map);
 
-        @if(isset($routeMeta) && !empty($routeMeta['route_note']))
-        <div class="mb-2 px-3 py-2 rounded-xl text-xs font-mono border {{ ($routeMeta['route_available'] ?? true) ? 'bg-darkBg/60 border-theme text-cyan-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300' }}">
-            {{ $routeMeta['route_note'] }}
-        </div>
-        @endif
-
         // Realistic Route Polyline (Never draw fake straight line when route is unavailable)
         const hasValidRoute = Array.isArray(rawRoute) && rawRoute.length >= 2;
         const latlngs = hasValidRoute ? rawRoute.map(p => [p[0], p[1]]) : [];
@@ -490,7 +490,7 @@
         });
 
         L.marker(currentCoord, { icon: vehicleIcon }).addTo(map)
-            .bindPopup(`<b>{{ $shipment->reference }} &bull; ${progressPct}% Complete</b><br>{{ $shipment->carrier?->name }}<br>Heading: ${Math.round(bearing)}&deg;`)
+            .bindPopup(`<b>{{ $shipment->reference }} &bull; ${progressPct}% Complete</b><br>{{ $shipment->carrier?->name }}<br>Heading: ${Math.round(bearing)}&deg;<br><span style="font-size:10px;color:#94A3B8;">Estimasi posisi berdasarkan status/jadwal (belum ada GPS/AIS real-time)</span>`)
             .openPopup();
 
         // Fit bounds to route if available, otherwise fit to origin & destination markers
