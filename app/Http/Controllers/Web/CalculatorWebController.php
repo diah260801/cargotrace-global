@@ -9,6 +9,30 @@ use Illuminate\Http\Request;
 
 class CalculatorWebController extends Controller
 {
+    public const COUNTRY_CURRENCIES = [
+        'ID' => 'IDR', 'US' => 'USD', 'NL' => 'EUR', 'DE' => 'EUR', 'FR' => 'EUR',
+        'GB' => 'GBP', 'JP' => 'JPY', 'SG' => 'SGD', 'AU' => 'AUD', 'AE' => 'AED',
+        'CN' => 'CNY', 'MY' => 'MYR', 'IN' => 'INR', 'SA' => 'SAR', 'KR' => 'KRW',
+        'BR' => 'BRL',
+    ];
+
+    public const CURRENCY_RATES = [
+        'USD' => ['symbol' => '$', 'rate' => 1.0, 'label' => 'US Dollar (USD)'],
+        'IDR' => ['symbol' => 'Rp ', 'rate' => 15850.0, 'label' => 'Rupiah Indonesia (IDR)'],
+        'EUR' => ['symbol' => '€', 'rate' => 0.92, 'label' => 'Euro (EUR)'],
+        'GBP' => ['symbol' => '£', 'rate' => 0.79, 'label' => 'British Pound (GBP)'],
+        'JPY' => ['symbol' => '¥', 'rate' => 154.0, 'label' => 'Japanese Yen (JPY)'],
+        'SGD' => ['symbol' => 'S$', 'rate' => 1.34, 'label' => 'Singapore Dollar (SGD)'],
+        'AUD' => ['symbol' => 'A$', 'rate' => 1.53, 'label' => 'Australian Dollar (AUD)'],
+        'AED' => ['symbol' => 'AED ', 'rate' => 3.67, 'label' => 'UAE Dirham (AED)'],
+        'CNY' => ['symbol' => '¥', 'rate' => 7.24, 'label' => 'Chinese Yuan (CNY)'],
+        'MYR' => ['symbol' => 'RM ', 'rate' => 4.45, 'label' => 'Malaysian Ringgit (MYR)'],
+        'INR' => ['symbol' => '₹', 'rate' => 84.5, 'label' => 'Indian Rupee (INR)'],
+        'SAR' => ['symbol' => 'SAR ', 'rate' => 3.75, 'label' => 'Saudi Riyal (SAR)'],
+        'KRW' => ['symbol' => '₩', 'rate' => 1395.0, 'label' => 'South Korean Won (KRW)'],
+        'BRL' => ['symbol' => 'R$ ', 'rate' => 5.80, 'label' => 'Brazilian Real (BRL)'],
+    ];
+
     public function __construct(protected CarbonFootprintService $carbonService) {}
 
     public function index(Request $request)
@@ -92,6 +116,15 @@ class CalculatorWebController extends Controller
             ],
         ];
 
+        $destCountryCode = strtoupper($dest?->country_code ?? 'US');
+        $defaultCurrency = self::COUNTRY_CURRENCIES[$destCountryCode] ?? 'USD';
+        $currency = strtoupper($request->input('currency', $defaultCurrency));
+        if (!isset(self::CURRENCY_RATES[$currency])) {
+            $currency = 'USD';
+        }
+        $currencyMeta = self::CURRENCY_RATES[$currency];
+        $currencies = self::CURRENCY_RATES;
+
         return view('calculator.index', compact(
             'origins',
             'destinations',
@@ -104,7 +137,10 @@ class CalculatorWebController extends Controller
             'customsDutyPct',
             'customsDutyUsd',
             'insuranceUsd',
-            'comparison'
+            'comparison',
+            'currency',
+            'currencyMeta',
+            'currencies'
         ));
     }
 }

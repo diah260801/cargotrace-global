@@ -125,6 +125,11 @@
                     <span data-i18n="login_submit">Masuk Portal</span>
                 </button>
             </form>
+
+            <div class="pt-3 border-t card-theme text-center text-xs muted-theme">
+                Belum punya akun?
+                <a href="{{ route('register') }}" class="font-semibold underline" style="color: var(--accent);">Daftar Akun Baru</a>
+            </div>
         </div>
     </main>
 

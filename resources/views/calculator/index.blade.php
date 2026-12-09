@@ -20,7 +20,7 @@
 
     <!-- Interactive Calculator Form -->
     <form method="GET" action="{{ route('calculator.index') }}" class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <!-- Origin Port -->
             <div>
                 <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Origin Port (Indonesia)</label>
@@ -59,6 +59,16 @@
                 <select name="incoterm" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
                     @foreach(['CIF', 'FOB', 'EXW', 'DDP'] as $term)
                     <option value="{{ $term }}" {{ $incoterm === $term ? 'selected' : '' }}>{{ $term }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <!-- Mata Uang Negara -->
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Mata Uang ({{ $dest?->country_code ?? 'USD' }})</label>
+                <select name="currency" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white">
+                    @foreach($currencies as $code => $meta)
+                    <option value="{{ $code }}" {{ $currency === $code ? 'selected' : '' }}>{{ $code }} &mdash; {{ $meta['label'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -119,7 +129,14 @@
                         </div>
                         <div class="pt-2 border-t border-theme flex justify-between items-center">
                             <span class="font-bold text-white">Estimated Total:</span>
-                            <span class="text-lg font-bold font-mono text-brandBlue">${{ number_format($mode['cost_usd'], 2) }}</span>
+                            <div class="text-right">
+                                <span class="text-lg font-bold font-mono text-brandBlue block">${{ number_format($mode['cost_usd'], 2) }}</span>
+                                @if($currency !== 'USD')
+                                <span class="text-xs font-mono text-accentGold block">
+                                    {{ $currencyMeta['symbol'] }}{{ number_format($mode['cost_usd'] * $currencyMeta['rate'], in_array($currency, ['IDR', 'JPY', 'KRW']) ? 0 : 2) }} {{ $currency }}
+                                </span>
+                                @endif
+                            </div>
                         </div>
                     </div>
 
