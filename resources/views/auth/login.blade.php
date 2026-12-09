@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CargoTrace &bull; Masuk Portal</title>
+    <title>Nst Track &bull; Masuk Portal</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root, [data-theme="charcoal"] {
-            --bg: #070d1f;
-            --surface: #0f1b38;
-            --border: #1e325c;
+            --bg: #0f1629;
+            --surface: #17203a;
+            --border: #283558;
             --text: #f8fafc;
-            --muted: #94a3b8;
-            --accent: #22d3ee;
-            --accent-ink: #071324;
+            --muted: #cbd5e1;
+            --accent: #f472b6;
+            --accent-ink: #0f172a;
         }
         [data-theme="light"] {
             --bg: #faf9f6;
@@ -48,10 +48,10 @@
     <header class="border-b card-theme px-4 sm:px-6 py-3.5">
         <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <a href="/" class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-lg accent-btn font-bold text-sm flex items-center justify-center">CT</span>
+                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-pink-400 text-slate-950 font-bold text-sm flex items-center justify-center shadow">NT</span>
                 <div>
-                    <span class="font-bold text-base tracking-tight block leading-none">CargoTrace</span>
-                    <span class="text-[11px] muted-theme" data-i18n="brand_sub">Pelacakan Ekspor Indonesia</span>
+                    <span class="font-bold text-base tracking-tight block leading-none">Nst Track</span>
+                    <span class="text-[11px] muted-theme" data-i18n="brand_sub">Pengiriman Internasional</span>
                 </div>
             </a>
 

@@ -161,5 +161,62 @@
         </div>
     </div>
 
+    <!-- Perbandingan Mata Uang Antar Negara (Contoh: Rp 18.300 di Indonesia vs Luar Negeri) -->
+    <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="border-b border-theme pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-bold text-white font-mono uppercase">Perbandingan Nilai Mata Uang Antar Negara</h3>
+                <p class="text-xs text-gray-400">Masukkan nominal Rupiah (contoh: 18.300) untuk melihat perbandingannya di berbagai negara tujuan.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="idr-compare-input" class="text-xs font-mono text-pink-300">Nominal IDR (Rp):</label>
+                <input id="idr-compare-input" type="number" value="18300" min="0" step="100"
+                    class="w-36 px-3 py-1.5 rounded-lg bg-darkBg border border-theme text-xs text-white font-mono focus:outline-none focus:border-pink-400">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="currency-compare-grid">
+            @foreach($currencies as $code => $meta)
+            @if($code !== 'IDR')
+            <div class="p-3 rounded-xl bg-darkBg/70 border border-theme space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-mono">
+                    <span class="font-bold text-sky-300">{{ $code }}</span>
+                    <span class="text-gray-400">{{ $meta['symbol'] }}</span>
+                </div>
+                <div class="text-sm font-bold font-mono text-pink-300" data-cur-code="{{ $code }}" data-cur-rate="{{ $meta['rate'] }}" data-cur-sym="{{ $meta['symbol'] }}">
+                    -
+                </div>
+                <div class="text-[10px] text-gray-400 truncate">{{ $meta['label'] }}</div>
+            </div>
+            @endif
+            @endforeach
+        </div>
+    </div>
+
 </div>
+
+<script>
+    (function () {
+        const input = document.getElementById('idr-compare-input');
+        const cells = document.querySelectorAll('[data-cur-code]');
+        const idrRate = {{ $currencies['IDR']['rate'] ?? 15850 }};
+
+        function updateCompare() {
+            const idr = parseFloat(input?.value || '0') || 0;
+            const usd = idr / idrRate;
+            cells.forEach(el => {
+                const code = el.getAttribute('data-cur-code');
+                const rate = parseFloat(el.getAttribute('data-cur-rate') || '1');
+                const sym = el.getAttribute('data-cur-sym') || '';
+                const val = usd * rate;
+                const decimals = (code === 'JPY' || code === 'KRW') ? 0 : (val < 1 ? 4 : 2);
+                el.textContent = sym + val.toLocaleString('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+            });
+        }
+        if (input) {
+            input.addEventListener('input', updateCompare);
+            updateCompare();
+        }
+    })();
+</script>
 @endsection

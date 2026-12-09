@@ -25,12 +25,12 @@
             theme: {
                 extend: {
                     colors: {
-                        darkBg: '#0A0F20',
-                        darkSurface: '#121A34',
-                        darkBorder: '#1E294B',
-                        darkInk: '#E9EDF8',
-                        brandBlue: '#9DB0FF',
-                        accentGold: '#E3B95F',
+                        darkBg: '#0f1629',
+                        darkSurface: '#17203a',
+                        darkBorder: '#283558',
+                        darkInk: '#f1f5f9',
+                        brandBlue: '#93c5fd',
+                        accentGold: '#f472b6',
                         seaBlue: '#12498F',
                         seaDeep: '#082A5C',
                         lightBg: '#D6DCEB',
@@ -49,15 +49,15 @@
 
     <style>
         :root {
-            --bg: #0A0F20;
-            --bg-0: #0a0d1c;
-            --bg-1: #1a2140;
-            --bg-2: #0f1630;
-            --surface: #121A34;
-            --border: #1E294B;
-            --ink: #E9EDF8;
-            --brand: #9DB0FF;
-            --accent: #E3B95F;
+            --bg: #0f1629;
+            --bg-0: #0c1222;
+            --bg-1: #1b2544;
+            --bg-2: #141c36;
+            --surface: #17203a;
+            --border: #283558;
+            --ink: #f1f5f9;
+            --brand: #93c5fd;
+            --accent: #f472b6;
             --sea: #12498F;
             --lavender: #a5b4fc;
             --gold: #facc15;
@@ -233,9 +233,14 @@
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brandBlue to-accentGold flex items-center justify-center font-bold text-darkBg shadow-md">
                     CT
                 </div>
-                <div>
-                    <span class="heading-font font-bold text-sm text-brandBlue tracking-wide">CargoTrace</span>
-                    <span class="text-[10px] text-accentGold font-mono uppercase tracking-widest block -mt-1">Global Visibility</span>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-pink-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-md shadow-pink-500/20">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+                    </span>
+                    <div>
+                        <span class="heading-font font-bold text-sm bg-gradient-to-r from-sky-300 to-pink-300 bg-clip-text text-transparent tracking-wide">Nst Track</span>
+                        <span class="text-[10px] text-pink-300 font-mono uppercase tracking-widest block -mt-1">International Logistics</span>
+                    </div>
                 </div>
             </a>
 
