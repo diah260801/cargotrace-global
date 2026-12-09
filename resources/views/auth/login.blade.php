@@ -16,12 +16,12 @@
             --accent-ink: #0f172a;
         }
         [data-theme="light"] {
-            --bg: #faf9f6;
-            --surface: #ffffff;
-            --border: #e4e4e7;
-            --text: #18181b;
-            --muted: #52525b;
-            --accent: #0f766e;
+            --bg: #e8f0fe;
+            --surface: #f5f3ff;
+            --border: #c7d7fe;
+            --text: #1e293b;
+            --muted: #475569;
+            --accent: #ec4899;
             --accent-ink: #ffffff;
         }
         [data-theme="teal"] {

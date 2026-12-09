@@ -25,9 +25,9 @@
             theme: {
                 extend: {
                     colors: {
-                        darkBg: '#eef4ff',
-                        darkSurface: '#ffffff',
-                        darkBorder: '#dbeafe',
+                        darkBg: '#e8f0fe',
+                        darkSurface: '#f3f6ff',
+                        darkBorder: '#c7d7fe',
                         darkInk: '#1e293b',
                         brandBlue: '#3b82f6',
                         accentGold: '#ec4899',
@@ -49,12 +49,12 @@
 
     <style>
         :root {
-            --bg: #eef4ff;
-            --bg-0: #e0ecff;
+            --bg: #e8f0fe;
+            --bg-0: #dce8ff;
             --bg-1: #fce7f3;
-            --bg-2: #f5f8ff;
-            --surface: #ffffff;
-            --border: #dbeafe;
+            --bg-2: #f3f6ff;
+            --surface: #f3f6ff;
+            --border: #c7d7fe;
             --ink: #1e293b;
             --brand: #3b82f6;
             --accent: #ec4899;
