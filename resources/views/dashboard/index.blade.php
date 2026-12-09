@@ -1109,8 +1109,6 @@
             boxZoom: true,
             keyboard: true,
             worldCopyJump: true,
-            maxBounds: [[-85, -Infinity], [85, Infinity]],
-            maxBoundsViscosity: 0.5,
             zoomControl: false,
             attributionControl: true
         });
