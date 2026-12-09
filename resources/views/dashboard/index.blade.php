@@ -149,6 +149,179 @@
         </div>
     </div>
 
+    @if($user && $user->isOperator())
+    <!-- Operator Operational Work Queue & Quick Tracking Update -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <!-- Left 2 Cols: Work Table with Search & Filter -->
+        <div class="xl:col-span-2 bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme pb-3">
+                <div>
+                    <h2 class="text-base font-bold text-white heading-font">Antrean Pekerjaan Pengiriman</h2>
+                    <p class="text-xs text-gray-400">
+                        Perlu diproses: <b class="text-sky-400">{{ $pendingCount }}</b> &bull;
+                        Dalam perjalanan: <b class="text-amber-300">{{ $inTransitCount }}</b> &bull;
+                        Terlambat/Bermasalah: <b class="text-rose-400">{{ $delayedCount }}</b>
+                    </p>
+                </div>
+                <a href="{{ route('shipments.create') }}" class="px-3 py-1.5 rounded-lg bg-brandBlue text-white text-xs font-bold hover:brightness-110 self-start">
+                    + Buat Pengiriman
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <input id="op-search" type="search" placeholder="Cari resi, kota, komoditas..." class="px-3 py-2 rounded-lg bg-darkBg border border-theme text-white focus:outline-none">
+                <select id="op-status-filter" class="px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                    <option value="ALL">Semua Status</option>
+                    <option value="PROCESS">Perlu Diproses (Created / Booked)</option>
+                    <option value="TRANSIT">Dalam Perjalanan (Picked Up / In Transit)</option>
+                    <option value="DELAYED">Terlambat / Bermasalah</option>
+                    <option value="DELIVERED">Terkirim</option>
+                </select>
+                <select id="op-mode-filter" class="px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                    <option value="ALL">Semua Moda</option>
+                    <option value="SEA">🚢 Laut (Sea)</option>
+                    <option value="AIR">✈️ Udara (Air)</option>
+                    <option value="TRUCK">🚚 Darat (Truck)</option>
+                </select>
+            </div>
+
+            <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] font-mono uppercase text-gray-400 bg-darkBg/60 border-b border-theme sticky top-0">
+                        <tr>
+                            <th class="p-2.5">Resi</th>
+                            <th class="p-2.5">Rute &amp; Muatan</th>
+                            <th class="p-2.5">Moda</th>
+                            <th class="p-2.5">Status</th>
+                            <th class="p-2.5 text-right">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-theme/50">
+                        @foreach($allShipments as $s)
+                        @php
+                            $m = strtoupper($s->carrier?->mode ?? 'SEA');
+                            $isDel = (($s->manual_shift_hours ?? 0) > 0) || $s->exceptions->whereIn('status', ['OPEN', 'INVESTIGATING'])->isNotEmpty();
+                            $stGroup = in_array($s->status, ['CREATED', 'BOOKED']) ? 'PROCESS' : (in_array($s->status, ['PICKED_UP', 'IN_TRANSIT']) ? 'TRANSIT' : $s->status);
+                        @endphp
+                        <tr class="op-work-row hover:bg-darkBg/30"
+                            data-search="{{ strtolower($s->reference . ' ' . ($s->origin?->city ?? '') . ' ' . ($s->destination?->city ?? '') . ' ' . $s->cargo_type) }}"
+                            data-status="{{ $stGroup }}"
+                            data-delayed="{{ $isDel ? '1' : '0' }}"
+                            data-mode="{{ $m }}">
+                            <td class="p-2.5 font-mono font-bold text-brandBlue">{{ $s->reference }}</td>
+                            <td class="p-2.5">
+                                <div class="font-medium text-white">{{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }}</div>
+                                <div class="text-[10px] text-gray-400">{{ $s->cargo_type }}</div>
+                            </td>
+                            <td class="p-2.5 font-mono">{{ $m === 'AIR' ? '✈️' : ($m === 'TRUCK' ? '🚚' : '🚢') }} {{ $m }}</td>
+                            <td class="p-2.5 font-mono">
+                                <span>{{ $s->status }}</span>
+                                @if($isDel)<span class="block text-[10px] text-rose-400 font-bold">Terlambat / Exception</span>@endif
+                            </td>
+                            <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+                                @if($s->status !== 'DELIVERED')
+                                <button type="button" onclick="opSelectShipment({{ $s->id }})" class="px-2 py-1 rounded bg-brandBlue/20 text-brandBlue hover:bg-brandBlue/30 font-semibold">
+                                    Update
+                                </button>
+                                @endif
+                                <a href="{{ route('shipments.show', $s->id) }}" class="px-2 py-1 rounded bg-darkBg border border-theme text-gray-300 hover:text-white">
+                                    Detail
+                                </a>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right Col: Quick Status & Tracking Event Form -->
+        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-lg space-y-4">
+            <div class="border-b border-theme pb-2">
+                <h2 class="text-base font-bold text-white heading-font">Pembaruan Status &amp; Tracking</h2>
+                <p class="text-xs text-gray-400">Catat tracking event baru langsung dari dashboard.</p>
+            </div>
+
+            <form id="op-tracking-form" method="POST" action="{{ $allShipments->first() ? route('shipments.tracking', $allShipments->first()->id) : '#' }}" class="space-y-3 text-xs">
+                @csrf
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Pilih Pengiriman</label>
+                    <select id="op-shipment-select" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                        @foreach($allShipments->where('status', '!=', 'DELIVERED') as $s)
+                        <option value="{{ $s->id }}">{{ $s->reference }} &mdash; {{ $s->origin?->city }} &rarr; {{ $s->destination?->city }} ({{ $s->status }})</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Status Terbaru</label>
+                    <select name="status_at_time" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white" required>
+                        <option value="BOOKED">BOOKED (Terjadwal)</option>
+                        <option value="PICKED_UP">PICKED_UP (Diambil Carrier)</option>
+                        <option value="IN_TRANSIT" selected>IN_TRANSIT (Dalam Perjalanan)</option>
+                        <option value="DELIVERED">DELIVERED (Terkirim)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Lokasi Saat Ini</label>
+                    <input type="text" name="location_name" placeholder="Contoh: Pelabuhan Tanjung Priok / Singapura" required class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Keterangan Tracking Event</label>
+                    <textarea name="description" rows="2" placeholder="Contoh: Kontainer selesai muat dan berangkat sesuai jadwal." required class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-white"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold shadow hover:opacity-90 transition">
+                    Simpan Status &amp; Tracking Event
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('op-tracking-form');
+            const sel = document.getElementById('op-shipment-select');
+            if (sel && form) {
+                sel.addEventListener('change', () => {
+                    form.action = '/shipments/' + sel.value + '/tracking';
+                });
+            }
+            window.opSelectShipment = function (id) {
+                if (sel && form) {
+                    sel.value = String(id);
+                    form.action = '/shipments/' + id + '/tracking';
+                    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            };
+
+            const sInput = document.getElementById('op-search');
+            const stSel = document.getElementById('op-status-filter');
+            const mSel = document.getElementById('op-mode-filter');
+            function filterOpRows() {
+                const q = (sInput?.value || '').trim().toLowerCase();
+                const st = stSel?.value || 'ALL';
+                const md = mSel?.value || 'ALL';
+                document.querySelectorAll('.op-work-row').forEach(tr => {
+                    const hay = tr.getAttribute('data-search') || '';
+                    const rSt = tr.getAttribute('data-status') || '';
+                    const rDel = tr.getAttribute('data-delayed') === '1';
+                    const rMd = tr.getAttribute('data-mode') || '';
+                    let ok = true;
+                    if (q && !hay.includes(q)) ok = false;
+                    if (st === 'DELAYED' && !rDel) ok = false;
+                    else if (st !== 'ALL' && st !== 'DELAYED' && rSt !== st) ok = false;
+                    if (md !== 'ALL' && rMd !== md) ok = false;
+                    tr.style.display = ok ? '' : 'none';
+                });
+            }
+            [sInput, stSel, mSel].forEach(el => el && el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', filterOpRows));
+        })();
+    </script>
+    @endif
+
     <!-- ========================================================================= -->
     <!-- HERO FEATURE: EMBEDDED LIVE FLEET TELEMETRY & WORLD CORRIDOR RADAR MAP   -->
     <!-- ========================================================================= -->
@@ -228,6 +401,7 @@
         </div>
     </div>
 
+    @if(!($user && $user->isOperator()))
     <!-- 4 Chart.js Visualizers Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- Chart 1: Status Distribution -->
@@ -282,6 +456,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     <!-- Exception Triage Board with Rule-Based Recommendations -->
     <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-4">
