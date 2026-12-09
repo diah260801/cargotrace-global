@@ -59,6 +59,7 @@ Route::get('/products/{product}', [ProductWebController::class, 'show'])->name('
 // Authenticated Application Routes
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardWebController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/shipments-data', [DashboardWebController::class, 'shipmentsData'])->name('dashboard.shipments-data');
 
     // Shipments
     Route::get('/shipments', [ShipmentWebController::class, 'index'])->name('shipments.index');

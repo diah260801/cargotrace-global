@@ -216,4 +216,76 @@ class ShipmentCreateTest extends TestCase
 
         $this->assertSame('PICKED_UP', $shipment->fresh()->status);
     }
+
+    public function test_dashboard_single_store_reflects_truck_status_and_eta_updates_and_hides_module_guide_panel(): void
+    {
+        $this->seed(CargoTraceSeeder::class);
+        $operator = User::where('role', 'operator')->firstOrFail();
+        $customer = User::where('role', 'customer')->firstOrFail();
+        $origin = Location::where('code', 'IDJKT')->firstOrFail();
+        $bandung = Location::where('code', 'IDBDG')->firstOrFail();
+        $truckCarrier = Carrier::where('mode', 'TRUCK')->firstOrFail();
+
+        \Illuminate\Support\Facades\Http::fake([
+            'router.project-osrm.org/*' => \Illuminate\Support\Facades\Http::response([
+                'code' => 'Ok',
+                'routes' => [[
+                    'distance' => 150000,
+                    'geometry' => [
+                        'type' => 'LineString',
+                        'coordinates' => [
+                            [106.8833, -6.1044],
+                            [107.6931, -6.9445],
+                        ],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        // 1. Dashboard removes "Perbedaan Fungsi Modul" panel
+        $this->actingAs($operator)
+            ->get('/dashboard')
+            ->assertStatus(200)
+            ->assertDontSee('Perbedaan Fungsi Modul')
+            ->assertDontSee('Buka Direktori Shipments Lengkap')
+            ->assertSee('CARGOTRACE_SHIPMENTS');
+
+        // 2. Create TRUCK shipment
+        $this->actingAs($operator)->post('/shipments', [
+            'customer_id' => $customer->id,
+            'origin_id' => $origin->id,
+            'destination_id' => $bandung->id,
+            'carrier_id' => $truckCarrier->id,
+            'initial_status' => 'BOOKED',
+            'cargo_type' => 'Kopi Gayo Pre-Carriage',
+            'weight_kg' => 2000,
+            'volume_m3' => 5.0,
+            'expected_departure' => now()->addHour()->format('Y-m-d\TH:i'),
+            'expected_arrival' => now()->addHours(10)->format('Y-m-d\TH:i'),
+        ])->assertRedirect();
+
+        $shipment = Shipment::latest('id')->firstOrFail();
+
+        // 3. Advance status & shift ETA (+10h => MEDIUM delay)
+        $this->actingAs($operator)->post("/shipments/{$shipment->id}/tracking", [
+            'status_at_time' => 'PICKED_UP',
+            'location_name' => 'Jakarta Hub',
+            'description' => 'Picked up by NTR truck',
+        ]);
+        $shipment->update(['manual_shift_hours' => 10]);
+
+        // 4. Verify single store endpoint, map API, and Shipments directory all reflect updated state
+        $storeRes = $this->actingAs($operator)->getJson('/dashboard/shipments-data')->assertStatus(200);
+        $entry = collect($storeRes->json('shipments'))->firstWhere('id', $shipment->id);
+        $this->assertNotNull($entry);
+        $this->assertSame('TRUCK', $entry['mode']);
+        $this->assertSame('PICKED_UP', $entry['st']);
+        $this->assertSame(30, $entry['progress_pct']);
+        $this->assertSame('MEDIUM', $entry['severity']);
+        $this->assertGreaterThan(0, $entry['co2_kg']);
+        $this->assertTrue($entry['route_available']);
+
+        $this->actingAs($operator)->get('/shipments')->assertStatus(200)->assertSee($shipment->reference)->assertSee('PICKED_UP');
+        $this->actingAs($operator)->getJson('/api/map/shipments?mode=TRUCK')->assertStatus(200)->assertSee($shipment->reference);
+    }
 }

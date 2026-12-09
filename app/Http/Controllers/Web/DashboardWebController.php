@@ -11,6 +11,7 @@ use App\Models\ShipmentException;
 use App\Models\TrackingEvent;
 use App\Services\CarbonFootprintService;
 use App\Services\EtaService;
+use App\Services\MaritimeRoutingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -18,7 +19,8 @@ class DashboardWebController extends Controller
 {
     public function __construct(
         protected EtaService $etaService,
-        protected CarbonFootprintService $carbonService
+        protected CarbonFootprintService $carbonService,
+        protected MaritimeRoutingService $routingService
     ) {}
 
     public function index()
@@ -157,44 +159,7 @@ class DashboardWebController extends Controller
         ];
         $recentOrders = $scopedOrders->take(5);
 
-        $dashboardShipmentsJson = $allShipments->map(function ($s) {
-            $mode = $s->carrier?->mode ?? 'SEA';
-            $progress = match ($s->status) {
-                'CREATED' => 5,
-                'BOOKED' => 15,
-                'PICKED_UP' => 30,
-                'IN_TRANSIT' => 60,
-                'DELIVERED' => 100,
-                default => 50,
-            };
-
-            return [
-                'id' => $s->id,
-                'ref' => $s->reference,
-                'o' => $s->origin?->code ?? 'IDJKT',
-                'origin_city' => $s->origin?->city ?? 'Jakarta',
-                'origin_lat' => (float) ($s->origin?->latitude ?? -6.1044),
-                'origin_lon' => (float) ($s->origin?->longitude ?? 106.8833),
-                'd' => $s->destination?->code ?? 'NLRTM',
-                'dest_city' => $s->destination?->city ?? 'Rotterdam',
-                'dest_country' => $s->destination?->country_name ?? 'Netherlands',
-                'dest_country_code' => $s->destination?->country_code ?? 'NL',
-                'dest_lat' => (float) ($s->destination?->latitude ?? 51.95),
-                'dest_lon' => (float) ($s->destination?->longitude ?? 4.13),
-                'mode' => $mode,
-                'carrier' => $s->carrier?->name ?? 'CargoTrace Carrier',
-                'cargo' => $s->cargo_type,
-                'st' => $s->status,
-                'weight_kg' => (float) $s->weight_kg,
-                'delay_hours' => (float) ($s->eta_analysis['delay_hours'] ?? 0),
-                'severity' => $s->eta_analysis['severity'] ?? 'ON_TIME',
-                'distance_km' => (float) ($s->carbon_analysis['distance_km'] ?? 0),
-                'co2_kg' => (float) ($s->carbon_analysis['total_co2_kg'] ?? 0),
-                'progress_pct' => $progress,
-                'eta' => $s->expected_arrival?->format('d M Y H:i') ?? '-',
-                'detail_url' => route('shipments.show', $s->id),
-            ];
-        })->values();
+        $dashboardShipmentsJson = $this->buildShipmentsStore($allShipments);
 
         return view('dashboard.index', compact(
             'totalShipments',
@@ -219,5 +184,72 @@ class DashboardWebController extends Controller
             'recentOrders',
             'user'
         ));
+    }
+
+    public function shipmentsData(Request $request)
+    {
+        $user = Auth::user();
+        $query = Shipment::with(['origin', 'destination', 'carrier', 'customer', 'exceptions']);
+        if ($user && $user->isCustomer()) {
+            $query->where('customer_id', $user->id);
+        }
+        $shipments = $query->get();
+        foreach ($shipments as $s) {
+            $s->eta_analysis = $this->etaService->evaluateShipment($s);
+            $s->carbon_analysis = $this->carbonService->evaluateShipment($s);
+        }
+
+        return response()->json([
+            'shipments' => $this->buildShipmentsStore($shipments),
+        ]);
+    }
+
+    protected function buildShipmentsStore($shipments)
+    {
+        return $shipments->map(function ($s) {
+            $mode = $s->carrier?->mode ?? 'SEA';
+            $progress = match ($s->status) {
+                'CREATED' => 5,
+                'BOOKED' => 15,
+                'PICKED_UP' => 30,
+                'IN_TRANSIT' => 60,
+                'DELIVERED' => 100,
+                default => 50,
+            };
+
+            $routeMeta = ($s->origin && $s->destination)
+                ? $this->routingService->getRouteWithMeta($s->origin, $s->destination, $mode)
+                : ['coordinates' => [], 'route_available' => false, 'distance_km' => 0, 'route_note' => ''];
+
+            return [
+                'id' => $s->id,
+                'ref' => $s->reference,
+                'o' => $s->origin?->code ?? 'IDJKT',
+                'origin_city' => $s->origin?->city ?? 'Jakarta',
+                'origin_lat' => (float) ($s->origin?->latitude ?? -6.1044),
+                'origin_lon' => (float) ($s->origin?->longitude ?? 106.8833),
+                'd' => $s->destination?->code ?? 'NLRTM',
+                'dest_city' => $s->destination?->city ?? 'Rotterdam',
+                'dest_country' => $s->destination?->country_name ?? 'Netherlands',
+                'dest_country_code' => $s->destination?->country_code ?? 'NL',
+                'dest_lat' => (float) ($s->destination?->latitude ?? 51.95),
+                'dest_lon' => (float) ($s->destination?->longitude ?? 4.13),
+                'mode' => $mode,
+                'carrier' => $s->carrier?->name ?? 'CargoTrace Carrier',
+                'cargo' => $s->cargo_type,
+                'st' => $s->status,
+                'weight_kg' => (float) $s->weight_kg,
+                'delay_hours' => (float) ($s->eta_analysis['delay_hours'] ?? 0),
+                'severity' => $s->eta_analysis['severity'] ?? 'ON_TIME',
+                'distance_km' => (float) ($routeMeta['distance_km'] ?? $s->carbon_analysis['distance_km'] ?? 0),
+                'co2_kg' => (float) ($s->carbon_analysis['total_co2_kg'] ?? 0),
+                'progress_pct' => $progress,
+                'eta' => $s->expected_arrival?->format('d M Y H:i') ?? '-',
+                'detail_url' => route('shipments.show', $s->id),
+                'route_available' => (bool) ($routeMeta['route_available'] ?? false),
+                'route_note' => $routeMeta['route_note'] ?? '',
+                'route_pts' => $routeMeta['coordinates'] ?? [],
+            ];
+        })->values();
     }
 }

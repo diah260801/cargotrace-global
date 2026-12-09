@@ -646,20 +646,21 @@
     </div>
 
     <!-- Live Milestone & Telemetry Event Stream -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Live Milestone Events (2 Cols) -->
-        <div class="lg:col-span-2 bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-4">
-            <div class="flex items-center justify-between border-b border-theme pb-3">
+    <div class="grid grid-cols-1 gap-5">
+        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-theme pb-3">
                 <div>
                     <h3 class="text-base font-bold text-white heading-font flex items-center gap-2">
                         <span>Feed Peristiwa & Milestone Pelayaran Terkini</span>
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                     </h3>
                     <p class="text-xs text-gray-400 mt-0.5">
-                        Log append-only peristiwa armada kapal & pesawat ekspor Indonesia yang baru tercatat di sistem telemetri.
+                        Log append-only peristiwa armada kapal, pesawat, &amp; truk ekspor Indonesia yang tercatat di sistem.
                     </p>
                 </div>
-                <span class="text-xs text-gray-400 font-mono">Live Telemetry Feed</span>
+                <a href="{{ route('calculator.index') }}" class="px-3 py-1.5 rounded-lg bg-darkBg border border-theme text-gray-200 font-mono text-xs hover:border-brandBlue transition">
+                    🧮 Kalkulator Tarif &amp; Incoterms
+                </a>
             </div>
 
             <div class="space-y-3">
@@ -694,39 +695,6 @@
                 @empty
                 <div class="text-center py-6 text-gray-400 text-xs">Belum ada peristiwa tracking baru.</div>
                 @endforelse
-            </div>
-        </div>
-
-        <!-- Directory Switcher & Operations Guide Card (1 Col) -->
-        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
-            <div class="space-y-3">
-                <span class="px-2.5 py-1 rounded bg-accentGold/20 text-accentGold font-mono text-[10px] uppercase font-bold">
-                    Perbedaan Fungsi Modul
-                </span>
-                <h3 class="text-lg font-bold text-white heading-font">Dashboard vs Shipments</h3>
-                <p class="text-xs text-gray-300 leading-relaxed">
-                    Halaman <strong>Dashboard</strong> ini adalah <em>Executive Mission Control</em> untuk memantau radar pergerakan seluruh armada di peta dunia, radar selat maritim, jam dunia, serta analitik makro.
-                </p>
-                <div class="p-3 rounded-xl bg-darkBg/60 border border-theme text-xs space-y-2">
-                    <div class="font-bold text-white flex items-center gap-2">
-                        <span>📦 Direktori Shipments Berisi:</span>
-                    </div>
-                    <ul class="text-[11px] text-gray-300 space-y-1 list-disc list-inside">
-                        <li>Pencarian detail per nomor kontainer & B/L</li>
-                        <li>Filter komoditas (Kopi Gayo, Jati SVLK, Batik)</li>
-                        <li>Cetak Dokumen: Commercial Invoice & Packing List</li>
-                        <li>Cetak Bill of Lading & Checklist Bea Cukai BC 3.0</li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="pt-4 border-t border-theme/60 space-y-2">
-                <a href="{{ route('shipments.index') }}" class="block w-full py-2.5 rounded-xl bg-brandBlue text-darkBg font-bold text-xs text-center hover:brightness-110 shadow transition">
-                    Buka Direktori Shipments Lengkap &rarr;
-                </a>
-                <a href="{{ route('calculator.index') }}" class="block w-full py-2.5 rounded-xl bg-darkBg border border-theme text-gray-200 font-mono text-xs text-center hover:border-brandBlue transition">
-                    🧮 Kalkulator Tarif & Incoterms
-                </a>
             </div>
         </div>
     </div>
@@ -1053,6 +1021,12 @@
         return out;
     }
     function dashRouteOf(s) {
+        if (Array.isArray(s.route_pts) && s.route_pts.length >= 2) {
+            return s.route_pts;
+        }
+        if (s.route_available === false) {
+            return [[Number(s.origin_lat || -6.1), Number(s.origin_lon || 106.88)]];
+        }
         const o = DASH_PORTS[s.o];
         const d = DASH_PORTS[s.d];
         const A = o ? [o[3], o[4]] : [Number(s.origin_lat || -6.1), Number(s.origin_lon || 106.88)];
@@ -1211,6 +1185,21 @@
         dashUpdateVessels();
         setInterval(dashUpdateVessels, 2000);
         initDashCountrySearch();
+
+        // Auto-sync store when tab regains focus or every 30s without full page refresh
+        async function refreshCargoTraceStore() {
+            try {
+                const res = await fetch('{{ route('dashboard.shipments-data') }}', { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const json = await res.json();
+                if (json && Array.isArray(json.shipments)) {
+                    window.updateCargoTraceData(json.shipments);
+                }
+            } catch (e) {}
+        }
+        window.refreshCargoTraceStore = refreshCargoTraceStore;
+        window.addEventListener('focus', refreshCargoTraceStore);
+        setInterval(() => { if (!document.hidden) refreshCargoTraceStore(); }, 30000);
     }
 
     function dashFitWorld() {
