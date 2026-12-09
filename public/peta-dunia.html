@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CargoTrace - Peta Dunia Ekspor Indonesia</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <style>
+  .ct-cluster div{background:rgba(10,15,32,.92);color:#E0B050;border:2px solid #E0B050;border-radius:9999px;font-weight:800;font-size:11px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px rgba(224,176,80,.55)}
   :root{--bg:#0A0F20;--surface:#121A34;--surface2:#18224A;--ink:#E9EDF8;--ink2:#9AA7C7;--line:#243060;--accent:#E3B95F;--ok:#4CC38A;--crit:#F06A6A;--info:#7FA0FF}
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
@@ -86,6 +89,7 @@
     <button class="chip on" data-f="ALL">Semua</button>
     <button class="chip" data-f="SEA">🚢 Laut</button>
     <button class="chip" data-f="AIR">✈️ Udara</button>
+    <button class="chip" data-f="TRUCK">🚚 Darat</button>
     <a href="/map" class="chip" style="color:var(--accent);border-color:var(--accent)">🌐 3D Globe</a>
   </div>
   <div id="list"></div>
@@ -94,7 +98,6 @@
 <div id="wrap">
   <div id="map"></div>
   <div id="quick">
-    <button id="bWorld" type="button">Seluruh dunia</button>
     <button id="bId" type="button">Indonesia</button>
     <button id="bSel" type="button">Ke Shipment Terpilih</button>
     <button id="bFollow" type="button">Ikuti kapal</button>
@@ -103,18 +106,21 @@
   </div>
   <div id="legend" aria-label="Legenda Peta">
     <div style="font-weight:700;color:var(--accent);margin-bottom:2px">Legenda Peta</div>
-    <div class="leg-row"><img src="/assets/icons/ship.svg" alt="Kapal"> Kapal Laut (Simulasi)</div>
-    <div class="leg-row"><img src="/assets/icons/plane.svg" alt="Pesawat"> Pesawat Kargo (Simulasi)</div>
-    <div class="leg-row"><img src="/assets/icons/truck.svg" alt="Truk Darat"> Truk Darat (Jalur Darat)</div>
-    <div class="leg-row"><img src="/assets/icons/port.svg" alt="Pelabuhan"> Pelabuhan Asal / Transit</div>
-    <div class="leg-row"><span style="width:16px;height:3px;background:#E3B95F;display:inline-block"></span> Rute Ditempuh</div>
-    <div class="leg-row"><span style="width:16px;height:0;border-top:2px dashed #7FD0FF;display:inline-block"></span> Sisa Rute Udara</div>
+    <div class="leg-row"><img src="/assets/icons/ship.svg" alt="Kapal"> Kapal Laut</div>
+    <div class="leg-row"><img src="/assets/icons/plane.svg" alt="Pesawat"> Pesawat Kargo</div>
+    <div class="leg-row"><img src="/assets/icons/truck.svg" alt="Truk Darat"> Truk Darat</div>
+    <div class="leg-row"><img src="/assets/icons/port.svg" alt="Simpul"> Pelabuhan / Bandara / Gudang Darat</div>
+    <div class="leg-row"><span style="width:16px;height:3px;background:#E0B050;display:inline-block"></span> Rute Terlampaui</div>
+    <div class="leg-row"><span style="width:16px;height:0;border-top:2px dashed #38bdf8;display:inline-block"></span> Sisa Rute Laut</div>
+    <div class="leg-row"><span style="width:16px;height:0;border-top:2px dashed #a78bfa;display:inline-block"></span> Sisa Rute Udara</div>
+    <div class="leg-row"><span style="width:16px;height:0;border-top:2px dashed #f59e0b;display:inline-block"></span> Sisa Rute Darat</div>
   </div>
   <div id="tile-alert" role="status">Sebagian tile peta gagal dimuat. Coba ganti layer di pojok kanan atas.</div>
   <aside id="profile" hidden></aside>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 /* ============ DATA PELABUHAN & SHIPMENT EKSPOR INDONESIA ============ */
 const PORTS = {
@@ -337,11 +343,29 @@ const map = L.map('map', {
   minZoom: 1.5,
   zoomSnap: .25,
   zoomDelta: .5,
+  dragging: true,
+  scrollWheelZoom: true,
+  touchZoom: true,
+  doubleClickZoom: true,
   worldCopyJump: true,
   zoomControl: false,
-  attributionControl: true,
-  maxBoundsViscosity: .6
+  attributionControl: true
 });
+
+['quick', 'legend', 'profile', 'tile-alert'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el && L.DomEvent) {
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+  }
+});
+
+const vehicleCluster = (typeof L.markerClusterGroup === 'function')
+  ? L.markerClusterGroup({ maxClusterRadius: 40, showCoverageOnHover: false, iconCreateFunction: c => L.divIcon({ html: `<div>${c.getChildCount()}</div>`, className: 'ct-cluster', iconSize: [30, 30] }) }).addTo(map)
+  : L.layerGroup().addTo(map);
+const hubCluster = (typeof L.markerClusterGroup === 'function')
+  ? L.markerClusterGroup({ maxClusterRadius: 32, showCoverageOnHover: false, iconCreateFunction: c => L.divIcon({ html: `<div>${c.getChildCount()}</div>`, className: 'ct-cluster', iconSize: [26, 26] }) }).addTo(map)
+  : L.layerGroup().addTo(map);
 
 L.control.zoom({position:'topleft'}).addTo(map);
 L.control.scale({imperial:false, position:'bottomleft'}).addTo(map);
@@ -452,7 +476,8 @@ Object.entries(PORTS).forEach(([code, p]) => {
   const m = L.marker([p[3], p[4]], {
     icon: L.divIcon({className: '', html: '<div class="port" title="' + esc(p[0]) + '"></div>', iconSize: [10, 10]}),
     riseOnHover: true
-  }).addTo(map);
+  });
+  hubCluster.addLayer(m);
 
   m.bindTooltip(`<img class="fl" src="${flagUrl(p[2],20)}" alt=""> <b>${esc(p[1])}</b> (${code})`, {direction: 'top', offset: [0, -6]});
   m.on('click', async () => {
@@ -472,12 +497,13 @@ const state = {filter: 'ALL', sel: null, follow: false, items: []};
 SHIPMENTS.forEach(s => {
   s.pts = routeOf(s);
   s.cum = metrics(s.pts);
-  s.layerDone = L.polyline([], {color: '#E0B050', weight: 3, opacity: 0.72}).addTo(map);
+  const restColorMap = { SEA: '#38bdf8', AIR: '#a78bfa', TRUCK: '#f59e0b' };
+  s.layerDone = L.polyline([], {color: '#E0B050', weight: 3, opacity: 0.9}).addTo(map);
   s.layerRest = L.polyline(s.pts, {
-    color: s.mode === 'AIR' ? '#7FD0FF' : '#E9EDF8',
-    weight: 2,
-    opacity: .55,
-    dashArray: '6 8'
+    color: restColorMap[s.mode] || '#38bdf8',
+    weight: 2.2,
+    opacity: .8,
+    dashArray: '6 6'
   }).addTo(map);
 
   s.marker = L.marker(s.pts[0], {
@@ -488,7 +514,8 @@ SHIPMENTS.forEach(s => {
       html: `<div class="mk"><div class="rot" style="transform:rotate(0deg)">${s.mode === 'AIR' ? PLANE_SVG : SHIP_SVG}</div><span class="pct"></span></div>`
     }),
     zIndexOffset: 500
-  }).addTo(map);
+  });
+  vehicleCluster.addLayer(s.marker);
 
   s.marker.on('click', () => select(s.ref, false));
   state.items.push(s);
@@ -510,6 +537,7 @@ function updateAll(){
       if(mk) mk.classList.toggle('sel', state.sel === s.ref);
     }
     s.layerDone.setLatLngs([...s.pts.slice(0, p.i), p.pos]);
+    s.layerRest.setLatLngs([p.pos, ...s.pts.slice(p.i)]);
   });
   renderList(true);
   if(state.follow && state.sel){
@@ -752,7 +780,8 @@ async function showCountry(c){
 }
 
 /* ============ KONTROL NAVIGASI ============ */
-document.getElementById('bWorld').onclick = fitWorld;
+const bWorldEl = document.getElementById('bWorld');
+if (bWorldEl) bWorldEl.onclick = fitWorld;
 document.getElementById('bId').onclick = fitIndonesia;
 document.getElementById('bFollow').onclick = e => {
   state.follow = !state.follow;
@@ -794,8 +823,23 @@ document.getElementById('chips').addEventListener('click', e => {
   state.filter = b.dataset.f;
   state.items.forEach(s => {
     const show = state.filter === 'ALL' || s.mode === state.filter;
-    [s.marker, s.layerDone, s.layerRest].forEach(l => show ? l.addTo(map) : map.removeLayer(l));
+    if (show && !vehicleCluster.hasLayer(s.marker)) vehicleCluster.addLayer(s.marker);
+    else if (!show && vehicleCluster.hasLayer(s.marker)) vehicleCluster.removeLayer(s.marker);
+    [s.layerDone, s.layerRest].forEach(l => show ? l.addTo(map) : map.removeLayer(l));
   });
+  if (window.dbMapItems) {
+    window.dbMapItems.forEach(d => {
+      const show = state.filter === 'ALL' || d.mode === state.filter;
+      if (d.marker) {
+        if (show && !vehicleCluster.hasLayer(d.marker)) vehicleCluster.addLayer(d.marker);
+        else if (!show && vehicleCluster.hasLayer(d.marker)) vehicleCluster.removeLayer(d.marker);
+      }
+      if (d.line) {
+        if (show) d.line.addTo(map);
+        else map.removeLayer(d.line);
+      }
+    });
+  }
   document.getElementById('bSel').onclick = () => {
   const target = state.items.find(x => x.ref === state.sel) || state.items[0];
   if (target) select(target.ref, true);
@@ -826,26 +870,32 @@ setInterval(updateAll, 2000);
     if (!fc || !Array.isArray(fc.features)) return;
 
     const dbLayer = L.layerGroup().addTo(map);
-    const truckSvg = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" fill="#34D399" stroke="#0A0F20" stroke-width="1"/></svg>';
+    window.dbMapItems = [];
+    const truckSvg = '<svg viewBox="0 0 48 48" width="22" height="22"><rect x="4" y="14" width="26" height="18" rx="2" fill="#E0B050"/><path d="M30 20h7l5 6v6h-12z" fill="#E0B050"/><circle cx="12" cy="35" r="4" fill="#0b1226" stroke="#E0B050" stroke-width="2"/><circle cx="34" cy="35" r="4" fill="#0b1226" stroke="#E0B050" stroke-width="2"/><rect x="30" y="22" width="7" height="5" fill="#0b1226"/></svg>';
+    const restModeColor = { SEA: '#38bdf8', AIR: '#a78bfa', TRUCK: '#f59e0b' };
 
     fc.features.forEach(f => {
       if (!f.geometry) return;
+      const p = f.properties || {};
+      const mMode = (p.mode || 'SEA').toUpperCase();
       if (f.geometry.type === 'LineString' && Array.isArray(f.geometry.coordinates)) {
         const latlngs = f.geometry.coordinates.map(c => [c[1], c[0]]);
-        const isDone = f.properties && f.properties.segment === 'completed';
-        L.polyline(latlngs, {
-          color: isDone ? '#E0B050' : '#64748b',
-          weight: isDone ? 2.5 : 1.5,
-          dashArray: isDone ? null : '5 5',
-          opacity: isDone ? 0.72 : 0.45
+        const isDone = p.segment === 'completed';
+        const line = L.polyline(latlngs, {
+          color: isDone ? '#E0B050' : (restModeColor[mMode] || '#38bdf8'),
+          weight: isDone ? 2.8 : 2,
+          dashArray: isDone ? null : '6 6',
+          opacity: isDone ? 0.85 : 0.72
         }).addTo(dbLayer);
+        window.dbMapItems.push({ mode: mMode, line });
       } else if (f.geometry.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
-        const p = f.properties || {};
         const latlng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
         const iconHtml = p.icon === 'plane' ? PLANE_SVG : (p.icon === 'truck' ? truckSvg : SHIP_SVG);
         const m = L.marker(latlng, {
-          icon: L.divIcon({ className: 'db-ship-pin', html: `<div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">${iconHtml}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] })
-        }).addTo(dbLayer);
+          icon: L.divIcon({ className: 'db-ship-pin', html: `<div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">${iconHtml}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] })
+        });
+        vehicleCluster.addLayer(m);
+        window.dbMapItems.push({ mode: mMode, marker: m });
 
         m.bindPopup(`
           <div style="min-width:210px;font-size:12px;line-height:1.45">
