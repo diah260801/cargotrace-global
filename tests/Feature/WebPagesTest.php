@@ -81,6 +81,6 @@ class WebPagesTest extends TestCase
     {
         $response = $this->get('/');
         $response->assertStatus(200);
-        $response->assertSee('CargoTrace');
+        $response->assertSee('Nst Track');
     }
 }
