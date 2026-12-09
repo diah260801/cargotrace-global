@@ -930,7 +930,7 @@
         SIN: ['Singapore Port','Singapura','sg',1.26,103.82], PKG: ['Port Klang','Klang','my',3.00,101.39], TYO: ['Yokohama','Tokyo','jp',35.45,139.65],
         BOM: ['Nhava Sheva','Mumbai','in',18.95,72.95], DXB: ['Jebel Ali','Dubai','ae',25.01,55.06], RTM: ['Maasvlakte','Rotterdam','nl',51.95,4.14],
         HAM: ['Hamburg','Hamburg','de',53.54,9.97], FXT: ['Felixstowe','Felixstowe','gb',51.96,1.35], LAX: ['Port of Los Angeles','Los Angeles','us',33.73,-118.26],
-        SYD: ['Port Botany','Sydney','au',-33.97,151.21]
+        SYD: ['Port Botany','Sydney','au',-33.97,151.21], BDG: ['Gedebage Hub','Bandung','id',-6.9445,107.6931]
     };
 
     const MALACCA_PRE = [[-5,108],[-2.5,109.2],[0,106.5],[1.2,104.0],[2.0,101.9],[4.2,99.5],[5.4,98.5],[6.0,95.0]];
@@ -949,7 +949,8 @@
         'SUB>SYD': [[-8.7,114.6],[-8.8,115.8],[-10.8,120],[-11.2,125],[-9.8,134],[-10.4,141.5],[-12,144.5],[-17.5,148.8],[-24,153.5],[-33.2,152.4]],
         'BTG>LAX': [[8,135],[20,152],[33,175],[40,200],[36,225]],
         'LSW>PKG': [[5.7,98.4],[4.2,99.6]],
-        'SUB>BOM': [[-6.0,112],[-5.9,105.8],[-8,102],[0,85],[5.5,80.5],[7.2,76],[12,73.5],[16.5,72.3]]
+        'SUB>BOM': [[-6.0,112],[-5.9,105.8],[-8,102],[0,85],[5.5,80.5],[7.2,76],[12,73.5],[16.5,72.3]],
+        'BDG>JKT': [[-6.88,107.54],[-6.72,107.43],[-6.54,107.42],[-6.35,107.28],[-6.25,107.02],[-6.18,106.89]]
     };
 
     const H = 3600e3, NOW_DASH = Date.now();
@@ -964,7 +965,8 @@
         {ref:'CT-2611-0008',o:'JKT',d:'DXB',mode:'AIR',carrier:'SkyBridge Cargo',cargo:'Buah Tropis Segar & Manggis',dep:-4,hrs:9,st:'IN_TRANSIT'},
         {ref:'CT-2611-0009',o:'JKT',d:'SIN',mode:'SEA',carrier:'Atlas Freight',cargo:'Makanan Olahan Kemasan',dep:-400,hrs:60,st:'DELIVERED'},
         {ref:'CT-2611-0010',o:'LSW',d:'PKG',mode:'SEA',carrier:'Nusantara Lines',cargo:'Pinang Kering & Kopi',dep:20,hrs:90,st:'BOOKED'},
-        {ref:'CT-2611-0011',o:'SUB',d:'BOM',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Rempah Kayu Manis & Karet',dep:72,hrs:520,st:'CREATED'}
+        {ref:'CT-2611-0011',o:'SUB',d:'BOM',mode:'SEA',carrier:'Oceanic Arrow',cargo:'Rempah Kayu Manis & Karet',dep:72,hrs:520,st:'CREATED'},
+        {ref:'CT-2611-0012',o:'BDG',d:'JKT',mode:'TRUCK',carrier:'Nusantara Overland Trucking',cargo:'Batik & Tekstil Pickup Darat',dep:-2,hrs:4,st:'IN_TRANSIT'}
     ];
 
     const DASH_COUNTRIES = {
@@ -1040,6 +1042,7 @@
 
     const SHIP_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1.5 L17.2 9 V19 L12 22.5 L6.8 19 V9Z" fill="#E9EDF8" stroke="#0A0F20" stroke-width="1.2"/><rect x="9.2" y="11" width="5.6" height="5" fill="#E3B95F"/><rect x="9.6" y="5.5" width="4.8" height="3" fill="#7FA0FF"/></svg>';
     const PLANE_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1.5 L14 8.5 L22.5 14 V16.2 L14 13.6 L14 19 L17 21 V22.6 L12 21.4 L7 22.6 V21 L10 19 L10 13.6 L1.5 16.2 V14 L10 8.5Z" fill="#7FD0FF" stroke="#0A0F20" stroke-width="1.1"/></svg>';
+    const TRUCK_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="14" width="26" height="18" rx="2" fill="#E0B050"/><path d="M30 20h7l5 6v6h-12z" fill="#E0B050"/><circle cx="12" cy="35" r="4" fill="#0b1226" stroke="#E0B050" stroke-width="2"/><circle cx="34" cy="35" r="4" fill="#0b1226" stroke="#E0B050" stroke-width="2"/><rect x="30" y="22" width="7" height="5" fill="#0b1226"/></svg>';
 
     let dashMap = null;
     let dashState = { filter: 'ALL', sel: null, follow: false, items: [], wxOn: false };
@@ -1113,12 +1116,12 @@
         DASH_SHIPMENTS.forEach(s => {
             s.pts = dashRouteOf(s);
             s.cum = dashMetrics(s.pts);
-            s.layerDone = L.polyline([], { color: '#E3B95F', weight: 3, opacity: 0.95 }).addTo(dashMap);
+            s.layerDone = L.polyline([], { color: s.mode === 'TRUCK' ? '#E0B050' : '#E3B95F', weight: 3, opacity: s.mode === 'TRUCK' ? 0.85 : 0.95 }).addTo(dashMap);
             s.layerRest = L.polyline(s.pts, {
-                color: s.mode === 'AIR' ? '#7FD0FF' : '#E9EDF8',
+                color: s.mode === 'AIR' ? '#7FD0FF' : (s.mode === 'TRUCK' ? '#E0B050' : '#E9EDF8'),
                 weight: 2,
-                opacity: 0.5,
-                dashArray: '5 7'
+                opacity: s.mode === 'TRUCK' ? 0.65 : 0.5,
+                dashArray: s.mode === 'TRUCK' ? '6 6' : '5 7'
             }).addTo(dashMap);
 
             s.marker = L.marker(s.pts[0], {
@@ -1128,7 +1131,7 @@
                     iconAnchor: [16, 16],
                     html: `<div class="dash-mk" style="width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">
                         <div class="dash-rot" style="transform:rotate(0deg);width:28px;height:28px;">
-                            ${s.mode === 'AIR' ? PLANE_ICON_SVG : SHIP_ICON_SVG}
+                            ${s.mode === 'AIR' ? PLANE_ICON_SVG : (s.mode === 'TRUCK' ? TRUCK_ICON_SVG : SHIP_ICON_SVG)}
                         </div>
                     </div>`
                 }),
@@ -1197,7 +1200,7 @@
 
     function setDashFilter(mode) {
         dashState.filter = mode;
-        ['all', 'sea', 'air'].forEach(k => {
+        ['all', 'sea', 'air', 'truck'].forEach(k => {
             const b = document.getElementById('dash-btn-' + k);
             if (b) {
                 if (k.toUpperCase() === mode) {

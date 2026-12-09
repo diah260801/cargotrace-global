@@ -204,7 +204,7 @@
             </div>
         </section>
 
-        <!-- Key Export Features Section with Lottie Animations -->
+        <!-- Key Export Features Section -->
         <section id="fitur-utama" class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
             <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
@@ -214,44 +214,48 @@
                 <p class="text-sm muted-theme max-w-md">Dirancang untuk menghubungkan produsen lokal Indonesia dengan pembeli global secara transparan.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm">
-                <div class="p-5 rounded-xl border card-theme space-y-3">
-                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
-                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/export-catalog.json" aria-hidden="true">
-                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                        </div>
+                <div class="rounded-xl border card-theme overflow-hidden flex flex-col">
+                    <div class="relative h-40 sm:aspect-[16/10] sm:h-auto w-full overflow-hidden border-b" style="border-color: var(--border);">
+                        <img src="{{ asset('images/features/feature-katalog.jpg') }}" alt="Produk unggulan ekspor Nusantara seperti kopi Gayo, kain batik, rempah, dan kerajinan rotan" loading="lazy" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, var(--surface) 0%, rgba(11, 18, 38, 0.25) 55%, transparent 100%);"></div>
                     </div>
-                    <h3 class="font-bold text-base">Katalog Produk Nusantara</h3>
-                    <p class="text-xs muted-theme leading-relaxed">Produk kopi, teh, rempah, batik, tenun, kerajinan rotan, hingga olahan makanan lokal lengkap dengan MOQ dan kemasan ekspor.</p>
+                    <div class="p-5 space-y-2 flex-1">
+                        <h3 class="font-bold text-base">Katalog Produk Nusantara</h3>
+                        <p class="text-xs muted-theme leading-relaxed">Produk kopi, teh, rempah, batik, tenun, kerajinan rotan, hingga olahan makanan lokal lengkap dengan MOQ dan kemasan ekspor.</p>
+                    </div>
                 </div>
 
-                <div class="p-5 rounded-xl border card-theme space-y-3">
-                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
-                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/export-order.json" aria-hidden="true">
-                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        </div>
+                <div class="rounded-xl border card-theme overflow-hidden flex flex-col">
+                    <div class="relative h-40 sm:aspect-[16/10] sm:h-auto w-full overflow-hidden border-b" style="border-color: var(--border);">
+                        <img src="{{ asset('images/features/feature-pemesanan.jpg') }}" alt="Kemasan ekspor dan kontainer di terminal pelabuhan untuk transaksi pemesanan internasional" loading="lazy" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, var(--surface) 0%, rgba(11, 18, 38, 0.25) 55%, transparent 100%);"></div>
                     </div>
-                    <h3 class="font-bold text-base">Pemesanan &amp; Penawaran Ekspor</h3>
-                    <p class="text-xs muted-theme leading-relaxed">Ajukan pesanan langsung atau Minta Penawaran (RFQ) sesuai negara tujuan, Incoterms, dan moda pengiriman laut maupun udara.</p>
+                    <div class="p-5 space-y-2 flex-1">
+                        <h3 class="font-bold text-base">Pemesanan &amp; Penawaran Ekspor</h3>
+                        <p class="text-xs muted-theme leading-relaxed">Ajukan pesanan langsung atau Minta Penawaran (RFQ) sesuai negara tujuan, Incoterms, dan moda pengiriman laut maupun udara.</p>
+                    </div>
                 </div>
 
-                <div class="p-5 rounded-xl border card-theme space-y-3">
-                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
-                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/shipping-route.json" aria-hidden="true">
-                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg>
-                        </div>
+                <div class="rounded-xl border card-theme overflow-hidden flex flex-col">
+                    <div class="relative h-40 sm:aspect-[16/10] sm:h-auto w-full overflow-hidden border-b" style="border-color: var(--border);">
+                        <img src="{{ asset('images/features/feature-tracking.jpg') }}" alt="Kapal kontainer berlayar di lautan untuk pelacakan pengiriman global" loading="lazy" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, var(--surface) 0%, rgba(11, 18, 38, 0.25) 55%, transparent 100%);"></div>
                     </div>
-                    <h3 class="font-bold text-base">Tracking Pengiriman Global</h3>
-                    <p class="text-xs muted-theme leading-relaxed">Pantau nomor resi, timeline perjalanan, peta 2D interaktif, dan globe 3D rute ekspor langsung dari order yang disetujui.</p>
+                    <div class="p-5 space-y-2 flex-1">
+                        <h3 class="font-bold text-base">Tracking Pengiriman Global</h3>
+                        <p class="text-xs muted-theme leading-relaxed">Pantau nomor resi, timeline perjalanan, peta 2D interaktif, dan globe 3D rute ekspor langsung dari order yang disetujui.</p>
+                    </div>
                 </div>
 
-                <div class="p-5 rounded-xl border card-theme space-y-3">
-                    <div class="w-16 h-16 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center overflow-hidden">
-                        <div class="lottie-box w-14 h-14" data-lottie="/assets/lottie/order-management.json" aria-hidden="true">
-                            <svg class="w-8 h-8 text-cyan-400 lottie-fallback" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        </div>
+                <div class="rounded-xl border card-theme overflow-hidden flex flex-col">
+                    <div class="relative h-40 sm:aspect-[16/10] sm:h-auto w-full overflow-hidden border-b" style="border-color: var(--border);">
+                        <img src="{{ asset('images/features/feature-pengelolaan.jpg') }}" alt="Operator logistik mengelola pesanan dan pengiriman ekspor dengan laptop di gudang" loading="lazy" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, var(--surface) 0%, rgba(11, 18, 38, 0.25) 55%, transparent 100%);"></div>
                     </div>
-                    <h3 class="font-bold text-base">Pengelolaan Pesanan Terpadu</h3>
-                    <p class="text-xs muted-theme leading-relaxed">Operator &amp; Admin meninjau pesanan, memverifikasi pembayaran, menyiapkan barang, dan memperbarui status pengiriman dalam satu alur.</p>
+                    <div class="p-5 space-y-2 flex-1">
+                        <h3 class="font-bold text-base">Pengelolaan Pesanan Terpadu</h3>
+                        <p class="text-xs muted-theme leading-relaxed">Operator &amp; Admin meninjau pesanan, memverifikasi pembayaran, menyiapkan barang, dan memperbarui status pengiriman dalam satu alur.</p>
+                    </div>
                 </div>
             </div>
         </section>
