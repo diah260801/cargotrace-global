@@ -173,9 +173,11 @@ class NewsService
 
                 $items = isset($xml->channel->item) ? $xml->channel->item : ($xml->entry ?? []);
                 $perFeedCount = 0;
+                $rowsToUpsert = [];
+                $nowTs = now();
 
                 foreach ($items as $item) {
-                    if ($perFeedCount >= 14) {
+                    if ($perFeedCount >= 10) {
                         break;
                     }
 
@@ -235,21 +237,29 @@ class NewsService
                         }
                     }
 
-                    NewsItem::updateOrCreate(
-                        ['url' => $link],
-                        [
-                            'title' => Str::limit($title, 290),
-                            'image_url' => $imageUrl,
-                            'source' => Str::limit($sourceName, 90),
-                            'region' => $feed['region'] ?? 'intl',
-                            'category' => $category,
-                            'summary' => Str::limit($cleanDesc ?: $title, 500),
-                            'published_at' => $pubDate,
-                        ]
-                    );
+                    $rowsToUpsert[$link] = [
+                        'url' => $link,
+                        'title' => Str::limit($title, 290),
+                        'image_url' => $imageUrl,
+                        'source' => Str::limit($sourceName, 90),
+                        'region' => $feed['region'] ?? 'intl',
+                        'category' => $category,
+                        'summary' => Str::limit($cleanDesc ?: $title, 500),
+                        'published_at' => $pubDate,
+                        'created_at' => $nowTs,
+                        'updated_at' => $nowTs,
+                    ];
 
                     $savedCount++;
                     $perFeedCount++;
+                }
+
+                if (! empty($rowsToUpsert)) {
+                    NewsItem::upsert(
+                        array_values($rowsToUpsert),
+                        ['url'],
+                        ['title', 'image_url', 'source', 'region', 'category', 'summary', 'published_at', 'updated_at']
+                    );
                 }
             } catch (\Throwable $e) {
                 $errors[] = "Error processing {$feed['name']}: " . $e->getMessage();
