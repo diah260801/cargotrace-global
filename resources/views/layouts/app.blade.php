@@ -265,17 +265,17 @@
 </head>
 <body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
 
-    <!-- Space & Deep Ocean Horizon Background (Fixed, Non-Interactive, Subtle) -->
+    <!-- Space & Galaxy Soft Pink-Blue Horizon Background (Fixed, Non-Interactive, Subtle) -->
     <div id="animated-bg" data-variant="space-ocean" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
-        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 130% 65% at 50% 105%, rgba(14, 165, 233, 0.16) 0%, rgba(30, 58, 138, 0.18) 38%, rgba(7, 13, 31, 0) 72%), radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.08), transparent 45%);"></div>
-        <div style="position:absolute;left:-15%;right:-15%;bottom:-58vh;height:75vh;border-radius:50%;border-top:1px solid rgba(56, 189, 248, 0.22);box-shadow:0 -20px 80px rgba(14, 165, 233, 0.14) inset;"></div>
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 130% 65% at 50% 105%, rgba(236, 72, 153, 0.14) 0%, rgba(91, 141, 239, 0.15) 40%, rgba(27, 20, 41, 0) 74%), radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.10), transparent 45%);"></div>
+        <div style="position:absolute;left:-15%;right:-15%;bottom:-58vh;height:75vh;border-radius:50%;border-top:1px solid rgba(244, 114, 182, 0.22);box-shadow:0 -20px 80px rgba(91, 141, 239, 0.14) inset;"></div>
         <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.28' : '0.45' }};"></canvas>
     </div>
 
     <!-- Top Status & Ticker Bar -->
     <header class="border-b border-theme bg-surface/80 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs sticky top-0 z-40">
         <div class="flex items-center gap-3">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
+            <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brandBlue to-accentGold flex items-center justify-center font-bold text-darkBg shadow-md">
                     CT
                 </div>
@@ -351,6 +351,11 @@
                     </button>
                 </form>
             </div>
+            @else
+            <div class="flex items-center gap-2 pl-2 border-l border-theme">
+                <a href="{{ route('login') }}" class="px-2.5 py-1 rounded-md border border-theme text-gray-200 hover:text-white transition">Masuk</a>
+                <a href="{{ route('register') }}" class="px-3 py-1 rounded-md bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold shadow hover:opacity-90 transition">Daftar</a>
+            </div>
             @endauth
         </div>
     </header>
@@ -361,9 +366,24 @@
             <div class="space-y-1">
                 <div class="text-[10px] uppercase font-mono tracking-wider text-gray-400 px-3 py-1">Main Visibility</div>
 
+                @auth
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                     <span>{{ __('ui.dashboard') }}</span>
+                </a>
+                @else
+                <a href="{{ route('home') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('home') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Beranda</span>
+                </a>
+                @endauth
+
+                <a href="{{ route('news.index') }}" class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('news.*') ? 'bg-pink-500/20 text-pink-300 font-semibold border border-pink-400/30' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+                        <span>Berita &amp; Viral</span>
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-gradient-to-r from-pink-500 to-sky-500 text-white">LIVE</span>
                 </a>
 
                 <a href="{{ route('map.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('map.index') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
@@ -373,9 +393,10 @@
 
                 <a href="{{ route('map.leaflet') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('map.leaflet') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <svg class="w-4 h-4 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                    <span>Peta 2D (Dark)</span>
+                    <span>Peta 2D</span>
                 </a>
 
+                @auth
                 <a href="{{ route('shipments.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('shipments.*') ? 'bg-brandBlue/15 text-brandBlue font-semibold' : 'text-gray-300 hover:bg-darkBg/40 hover:text-white' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                     <span>{{ __('ui.shipments') }}</span>
@@ -385,6 +406,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                     <span>Tarif &amp; Mata Uang</span>
                 </a>
+                @endauth
 
                 @auth
                 @if(Auth::user()->isStaff())

@@ -52,6 +52,13 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/track', [PublicTrackWebController::class, 'search'])->name('public.search');
 });
 
+// Public News & Viral Intelligence (Accessible to Guests & All Logged-in Roles)
+Route::get('/news', [NewsWebController::class, 'index'])->name('news.index');
+Route::get('/news/trending', [NewsWebController::class, 'trending'])->name('news.trending');
+Route::get('/news/read/{newsItem}', [NewsWebController::class, 'show'])->name('news.show');
+Route::get('/news/poll', [NewsWebController::class, 'pollLatest'])->name('news.poll');
+Route::post('/news/refresh', [NewsWebController::class, 'refresh'])->middleware('throttle:10,1')->name('news.refresh');
+
 // Public Landing Page & Export Product Catalog Preview
 Route::get('/', [\App\Http\Controllers\Web\LandingWebController::class, 'index'])->name('home');
 Route::get('/landing', [\App\Http\Controllers\Web\LandingWebController::class, 'index'])->name('landing');
@@ -81,12 +88,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/shipments/{shipment}/documents/packing-list', [DocumentWebController::class, 'packingList'])->name('documents.packing-list');
     Route::get('/shipments/{shipment}/documents/bill-of-lading', [DocumentWebController::class, 'billOfLading'])->name('documents.bill-of-lading');
     Route::get('/shipments/{shipment}/documents/customs-checklist', [DocumentWebController::class, 'customsChecklist'])->name('documents.customs-checklist');
-
-    // Maritime & Trade News
-    Route::get('/news', [NewsWebController::class, 'index'])->name('news.index');
-    Route::get('/news/trending', [NewsWebController::class, 'trending'])->name('news.trending');
-    Route::post('/news/refresh', [NewsWebController::class, 'refresh'])->name('news.refresh');
-    Route::get('/news/poll', [NewsWebController::class, 'pollLatest'])->name('news.poll');
 
     // Global Freight & Incoterms Calculator
     Route::get('/calculator', [CalculatorWebController::class, 'index'])->name('calculator.index');

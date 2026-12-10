@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\NewsItem;
 use App\Models\Shipment;
 use Carbon\Carbon;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -22,11 +24,40 @@ class NewsService
         'Politik Dunia' => ['election', 'parliament', 'diplomacy', 'sanctions', 'nato', 'un ', 'summit', 'geopolitik', 'ceasefire', 'white house'],
         'Artis dan Selebriti' => ['artis', 'selebriti', 'aktor', 'aktris', 'penyanyi', 'konser', 'nikah', 'viral artis', 'sinetron', 'celebrity'],
         'Entertainment' => ['film', 'movie', 'music', 'festival', 'hollywood', 'k-pop', 'drama', 'netflix', 'cinema', 'album'],
-        'Ekonomi dan Bisnis' => ['ihsg', 'rupiah', 'inflasi', 'bank indonesia', 'saham', 'investasi', 'economy', 'market', 'gdp', 'trade', 'bisnis'],
-        'Teknologi dan AI' => ['ai ', 'artificial intelligence', 'kecerdasan buatan', 'startup', 'cyber', 'chip', 'apple', 'google', 'openai', 'teknologi', 'robot'],
+        'Ekonomi dan Bisnis' => ['ihsg', 'rupiah', 'inflasi', 'bank indonesia', 'saham', 'investasi', 'economy', 'market', 'gdp', 'trade', 'bisnis', 'tarif'],
+        'Teknologi dan AI' => ['ai ', 'artificial intelligence', 'kecerdasan buatan', 'startup', 'cyber', 'chip', 'apple', 'google', 'openai', 'teknologi', 'robot', 'tiktok', 'medsos'],
         'Olahraga' => ['sepak bola', 'timnas', 'liga', 'badminton', 'motogp', 'f1', 'olympic', 'football', 'champions', 'piala'],
         'Kriminal dan Hukum' => ['polisi', 'polri', 'kejaksaan', 'pengadilan', 'tersangka', 'korupsi', 'kasus', 'hukum', 'crime', 'court'],
         'Sosial dan Masyarakat' => ['pendidikan', 'kesehatan', 'bansos', 'masyarakat', 'bencana', 'cuaca ekstrem', 'komunitas', 'sosial'],
+    ];
+
+    /**
+     * Viral / Booming signal terms in Indonesian & English headlines
+     */
+    protected const VIRAL_SIGNALS = [
+        'viral', 'trending', 'booming', 'ramai', 'heboh', 'sorotan', 'populer', 'breaking',
+        'terbaru', 'resmi', 'darurat', 'rekor', 'melonjak', 'geger', 'meledak', 'dunia',
+        'global', 'presiden', 'menteri', 'timnas', 'ai ', 'tiktok', 'rupiah', 'emas',
+        'tarif', 'ekspor', 'krisis', 'perang', 'alert', 'surge', 'record', 'historic',
+        'crisis', 'billion', 'world', 'top', 'exclusive', 'shock', 'urgent', 'boom',
+    ];
+
+    /**
+     * Top-tier feeds that publish high-engagement / trending stories
+     */
+    protected const TOP_VIRAL_SOURCES = [
+        'Google News Top Indonesia',
+        'Google News Global Viral',
+        'Antara Top News',
+        'Antara Terkini',
+        'CNN Indonesia Nasional',
+        'CNN Indonesia Ekonomi',
+        'CNBC Indonesia Terkini',
+        'BBC Top Stories',
+        'BBC World',
+        'CNN Internasional (ID)',
+        'NYTimes World',
+        'Al Jazeera Global',
     ];
 
     /**
@@ -45,27 +76,89 @@ class NewsService
     ];
 
     /**
-     * Synchronize news from configured RSS feeds
+     * Automatically refresh RSS feeds when cache window expires or database is empty
+     */
+    public function ensureFreshFeeds(): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $ttlMinutes = max(3, (int) config('cargotrace.news.auto_refresh_minutes', 10));
+        $needsSync = NewsItem::count() === 0 || ! Cache::has('cargotrace_news_auto_sync_lock');
+
+        if (! $needsSync) {
+            return;
+        }
+
+        // Set lock immediately so concurrent visitors don't trigger duplicate syncs
+        Cache::put('cargotrace_news_auto_sync_lock', now()->toIso8601String(), now()->addMinutes($ttlMinutes));
+
+        try {
+            $this->refreshFeeds();
+        } catch (\Throwable $e) {
+            Log::warning('Auto news refresh skipped: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Return last successful RSS sync time in Asia/Jakarta
+     */
+    public function getLastSyncTime(): Carbon
+    {
+        $cached = Cache::get('cargotrace_news_last_sync_at');
+        if ($cached) {
+            try {
+                return Carbon::parse($cached)->setTimezone('Asia/Jakarta');
+            } catch (\Throwable) {
+                // fallback below
+            }
+        }
+
+        $latestItem = NewsItem::latest('updated_at')->first();
+        return ($latestItem?->updated_at ?? now())->setTimezone('Asia/Jakarta');
+    }
+
+    /**
+     * Synchronize news concurrently from configured domestic & international RSS feeds
      */
     public function refreshFeeds(): array
     {
         $feeds = config('cargotrace.news.feeds', []);
         $keywords = config('cargotrace.news.keywords', []);
-        $timeout = (int) config('cargotrace.news.http_timeout_seconds', 5);
-        $maxItems = (int) config('cargotrace.news.max_items', 150);
+        $timeout = (int) config('cargotrace.news.http_timeout_seconds', 4);
+        $maxItems = (int) config('cargotrace.news.max_items', 360);
 
         $savedCount = 0;
         $errors = [];
 
-        foreach ($feeds as $feed) {
-            try {
-                $response = Http::timeout($timeout)
-                    ->retry(2, 500)
-                    ->withHeaders(['User-Agent' => 'CargoTrace-Enterprise-Bot/2.0'])
-                    ->get($feed['url']);
+        if (empty($feeds)) {
+            return ['saved' => 0, 'total_active' => NewsItem::count(), 'errors' => []];
+        }
 
-                if (!$response->successful()) {
-                    $errors[] = "Feed [{$feed['name']}] HTTP {$response->status()}";
+        $headers = [
+            'User-Agent' => 'Mozilla/5.0 (compatible; NstTrack-NewsSync/2.5; +https://cargotrace.global)',
+            'Accept' => 'application/rss+xml, application/xml, text/xml, */*',
+        ];
+
+        $responses = Http::pool(function (Pool $pool) use ($feeds, $timeout, $headers) {
+            foreach ($feeds as $idx => $feed) {
+                $pool->as((string) $idx)
+                    ->timeout($timeout)
+                    ->withHeaders($headers)
+                    ->get($feed['url']);
+            }
+        });
+
+        foreach ($feeds as $idx => $feed) {
+            try {
+                $response = $responses[(string) $idx] ?? null;
+
+                if (! $response || $response instanceof \Throwable || ! $response->successful()) {
+                    $status = $response instanceof \Throwable
+                        ? $response->getMessage()
+                        : ($response ? $response->status() : 'no_response');
+                    $errors[] = "Feed [{$feed['name']}] {$status}";
                     continue;
                 }
 
@@ -73,30 +166,47 @@ class NewsService
                 libxml_use_internal_errors(true);
                 $xml = simplexml_load_string($body, SimpleXMLElement::class, LIBXML_NOCDATA);
 
-                if (!$xml) {
+                if (! $xml) {
                     $errors[] = "Feed [{$feed['name']}] XML parsing failed";
                     continue;
                 }
 
                 $items = isset($xml->channel->item) ? $xml->channel->item : ($xml->entry ?? []);
+                $perFeedCount = 0;
 
                 foreach ($items as $item) {
-                    $title = trim((string) ($item->title ?? ''));
+                    if ($perFeedCount >= 14) {
+                        break;
+                    }
+
+                    $title = trim(html_entity_decode(strip_tags((string) ($item->title ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                     $link = trim((string) ($item->link ?? ''));
 
                     if (empty($link) && isset($item->link)) {
-                        $link = (string) $item->link['href'];
+                        $link = trim((string) $item->link['href']);
                     }
 
-                    if (empty($title) || empty($link) || !str_starts_with($link, 'http')) {
+                    if (empty($title) || empty($link) || ! str_starts_with($link, 'http')) {
                         continue;
                     }
 
-                    $rawDesc = (string) ($item->description ?? $item->summary ?? $item->content ?? '');
-                    $cleanDesc = strip_tags($rawDesc);
+                    $sourceName = $feed['name'];
+                    if (! empty($feed['use_item_source']) && isset($item->source) && trim((string) $item->source) !== '') {
+                        $sourceName = trim((string) $item->source);
+                        $suffix = ' - ' . $sourceName;
+                        if (str_ends_with($title, $suffix)) {
+                            $title = trim(substr($title, 0, -strlen($suffix)));
+                        }
+                    }
 
-                    // Broad keyword check for generic national news
-                    if (!empty($keywords) && in_array($feed['name'], ['Antara Ekonomi', 'CNBC Indonesia', 'BBC Business'])) {
+                    $rawDesc = (string) ($item->description ?? $item->summary ?? $item->content ?? '');
+                    $cleanDesc = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($rawDesc), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                    if ($cleanDesc === '' || mb_strtolower($cleanDesc) === mb_strtolower($title)) {
+                        $cleanDesc = "Laporan terkini dari {$sourceName}: {$title}. Klik untuk membaca berita selengkapnya di sumber resmi.";
+                    }
+
+                    // Keep keyword check on dedicated trade-economy feeds
+                    if (! empty($keywords) && in_array($feed['name'], ['Antara Ekonomi', 'BBC Business'], true)) {
                         $haystack = strtolower($title . ' ' . $cleanDesc);
                         $matched = false;
                         foreach ($keywords as $kw) {
@@ -105,25 +215,23 @@ class NewsService
                                 break;
                             }
                         }
-                        if (!$matched) continue;
+                        if (! $matched) {
+                            continue;
+                        }
                     }
 
-                    // Auto-categorize
-                    $category = $this->determineCategory($title . ' ' . $cleanDesc, $feed['category'] ?? 'Logistik');
-
-                    // Extract Image: 1. RSS Enclosures/Media, 2. Page og:image fallback
+                    $category = $this->determineCategory($title . ' ' . $cleanDesc, $feed['category'] ?? 'Berita Terkini');
                     $imageUrl = $this->extractImageUrl($item, $rawDesc);
-                    if (!$imageUrl && !empty($link)) {
-                        $imageUrl = $this->fetchOgImageWithCache($link);
-                    }
 
                     $pubDateStr = (string) ($item->pubDate ?? $item->published ?? $item->updated ?? '');
-                    $pubDate = null;
-                    if (!empty($pubDateStr)) {
+                    $pubDate = now()->setTimezone('Asia/Jakarta');
+                    if (! empty($pubDateStr)) {
                         try {
-                            $pubDate = Carbon::parse($pubDateStr)->setTimezone('Asia/Jakarta');
+                            $parsed = Carbon::parse($pubDateStr)->setTimezone('Asia/Jakarta');
+                            // Guard against malformed future RSS timestamps
+                            $pubDate = $parsed->isFuture() ? now()->setTimezone('Asia/Jakarta') : $parsed;
                         } catch (\Throwable) {
-                            $pubDate = null;
+                            $pubDate = now()->setTimezone('Asia/Jakarta');
                         }
                     }
 
@@ -132,7 +240,7 @@ class NewsService
                         [
                             'title' => Str::limit($title, 290),
                             'image_url' => $imageUrl,
-                            'source' => $feed['name'],
+                            'source' => Str::limit($sourceName, 90),
                             'region' => $feed['region'] ?? 'intl',
                             'category' => $category,
                             'summary' => Str::limit($cleanDesc ?: $title, 500),
@@ -141,6 +249,7 @@ class NewsService
                     );
 
                     $savedCount++;
+                    $perFeedCount++;
                 }
             } catch (\Throwable $e) {
                 $errors[] = "Error processing {$feed['name']}: " . $e->getMessage();
@@ -154,6 +263,10 @@ class NewsService
             $idsToKeep = NewsItem::orderBy('published_at', 'desc')->take($maxItems)->pluck('id');
             NewsItem::whereNotIn('id', $idsToKeep)->delete();
         }
+
+        $ttlMinutes = max(3, (int) config('cargotrace.news.auto_refresh_minutes', 10));
+        Cache::put('cargotrace_news_last_sync_at', now()->toIso8601String(), 86400);
+        Cache::put('cargotrace_news_auto_sync_lock', now()->toIso8601String(), now()->addMinutes($ttlMinutes));
 
         return [
             'saved' => $savedCount,
@@ -179,68 +292,113 @@ class NewsService
     }
 
     /**
-     * Extract image from XML namespaces (media:thumbnail, media:content, enclosure)
+     * Extract image from XML namespaces (media:thumbnail, media:content, enclosure, img tag)
      */
     protected function extractImageUrl($item, string $description): ?string
     {
+        $normalize = function (?string $url): ?string {
+            if (! $url) {
+                return null;
+            }
+            $url = trim($url);
+            if (str_starts_with($url, 'http://')) {
+                $url = 'https://' . substr($url, 7);
+            }
+            return str_starts_with($url, 'https://') ? $url : null;
+        };
+
         $namespaces = $item->getNamespaces(true);
         if (isset($namespaces['media'])) {
             $media = $item->children($namespaces['media']);
             if (isset($media->thumbnail)) {
                 $attrs = $media->thumbnail->attributes();
-                if (isset($attrs['url']) && str_starts_with((string) $attrs['url'], 'https')) {
-                    return (string) $attrs['url'];
+                if (isset($attrs['url']) && ($u = $normalize((string) $attrs['url']))) {
+                    return $u;
                 }
             }
             if (isset($media->content)) {
-                $attrs = $media->content->attributes();
-                if (isset($attrs['url']) && str_starts_with((string) $attrs['url'], 'https')) {
-                    return (string) $attrs['url'];
+                foreach ($media->content as $mc) {
+                    $attrs = $mc->attributes();
+                    if (isset($attrs['url']) && ($u = $normalize((string) $attrs['url']))) {
+                        return $u;
+                    }
                 }
             }
         }
 
         if (isset($item->enclosure)) {
             $attrs = $item->enclosure->attributes();
-            if (isset($attrs['url']) && str_starts_with((string) $attrs['url'], 'https')) {
-                return (string) $attrs['url'];
+            if (isset($attrs['url']) && ($u = $normalize((string) $attrs['url']))) {
+                return $u;
             }
         }
 
-        if (preg_match('/<img[^>]+src=["\'](https:\/\/[^"\']+)["\']/i', $description, $matches)) {
-            return $matches[1];
+        if (preg_match('/<img[^>]+src=["\'](https?:\/\/[^"\']+)["\']/i', $description, $matches)) {
+            return $normalize($matches[1]);
         }
 
         return null;
     }
 
     /**
-     * Scrape og:image tag with caching
+     * Compute viral / booming heat score for an individual article
      */
-    protected function fetchOgImageWithCache(string $url): ?string
+    public function computeViralScore(NewsItem $item, array $clusterUrlBoost = []): float
     {
-        $cacheKey = 'og_img_' . md5($url);
+        $now = now();
+        $hoursOld = $item->published_at ? max(0, $item->published_at->diffInHours($now)) : 36;
+        $freshness = max(0.5, 8.0 - ($hoursOld * 0.28));
 
-        return Cache::remember($cacheKey, 86400, function () use ($url) {
-            try {
-                $res = Http::timeout(2)
-                    ->withHeaders(['User-Agent' => 'CargoTrace-Enterprise-Bot/2.0'])
-                    ->get($url);
-
-                if ($res->successful()) {
-                    $html = $res->body();
-                    if (preg_match('/<meta[^>]+property=["\']og:image["\'][^>]+content=["\'](https:\/\/[^"\']+)["\']/i', $html, $m)) {
-                        return $m[1];
-                    }
-                    if (preg_match('/<meta[^>]+content=["\'](https:\/\/[^"\']+)["\'][^>]+property=["\']og:image["\']/i', $html, $m)) {
-                        return $m[1];
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Non-fatal
+        $text = mb_strtolower($item->title . ' ' . $item->summary);
+        $signalMatches = 0;
+        foreach (self::VIRAL_SIGNALS as $sig) {
+            if (str_contains($text, $sig)) {
+                $signalMatches++;
             }
-            return null;
-        });
+        }
+
+        $sourceBoost = in_array($item->source, self::TOP_VIRAL_SOURCES, true) ? 2.2 : 1.0;
+        $imageBoost = ! empty($item->image_url) ? 1.0 : 0.0;
+        $multiSourceBoost = $clusterUrlBoost[$item->url] ?? 0.0;
+
+        return round($freshness + min(5.0, $signalMatches * 1.15) + $sourceBoost + $imageBoost + $multiSourceBoost, 2);
+    }
+
+    /**
+     * Return top viral / booming articles balanced across Indonesia & International
+     */
+    public function getViralArticles(?string $region = null, int $limit = 8): Collection
+    {
+        $topics = $this->getTrendingTopics($region, null, 25);
+        $clusterUrlBoost = [];
+        foreach ($topics as $topic) {
+            $boost = max(0, ($topic['source_count'] - 1) * 3.0);
+            foreach ($topic['articles'] as $art) {
+                $clusterUrlBoost[$art->url] = $boost;
+            }
+        }
+
+        $query = NewsItem::orderBy('published_at', 'desc');
+        if ($region && in_array($region, ['id', 'intl'], true)) {
+            $query->where('region', $region);
+        }
+
+        $candidates = $query->take(100)->get();
+        foreach ($candidates as $item) {
+            $item->viral_score = $this->computeViralScore($item, $clusterUrlBoost);
+            $item->is_viral = $item->viral_score >= 9.5;
+        }
+
+        if (! $region) {
+            // Balance top viral stories from both Dalam Negeri (id) and Luar Negeri (intl)
+            $half = (int) ceil($limit / 2);
+            $topId = $candidates->where('region', 'id')->sortByDesc('viral_score')->take($half);
+            $topIntl = $candidates->where('region', 'intl')->sortByDesc('viral_score')->take($half);
+
+            return $topId->concat($topIntl)->sortByDesc('viral_score')->values()->take($limit);
+        }
+
+        return $candidates->sortByDesc('viral_score')->values()->take($limit);
     }
 
     /**
@@ -294,7 +452,6 @@ class NewsService
                 if ($response->successful()) {
                     $data = $response->json();
                     $rates = $data['rates'] ?? [];
-                    // Add IDR & CNY approximate benchmark
                     $rates['IDR'] = 16250.0;
                     $rates['CNY'] = 7.24;
                     $rates['USD'] = 1.0;
@@ -307,10 +464,9 @@ class NewsService
                     ];
                 }
             } catch (\Throwable $e) {
-                Log::warning("Forex API fallback: " . $e->getMessage());
+                Log::warning('Forex API fallback: ' . $e->getMessage());
             }
 
-            // Benchmark fallback
             return [
                 'base' => 'USD',
                 'date' => now()->toDateString(),
@@ -340,7 +496,7 @@ class NewsService
 
     /**
      * Group articles into trending/viral topics using normalized Jaccard title similarity
-     * and popularity signals (unique media source count + recency decay).
+     * and popularity signals (unique media source count + viral signals + recency decay).
      */
     public function getTrendingTopics(?string $region = null, ?string $category = null, int $limit = 15): array
     {
@@ -352,12 +508,12 @@ class NewsService
             $query->where('category', $category);
         }
 
-        $articles = $query->take(120)->get();
-        $stopwords = ['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'ini', 'itu', 'the', 'and', 'for', 'with', 'in', 'on', 'of', 'to', 'a', 'is'];
+        $articles = $query->take(160)->get();
+        $stopwords = ['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'ini', 'itu', 'dengan', 'dalam', 'the', 'and', 'for', 'with', 'in', 'on', 'of', 'to', 'a', 'is', 'at', 'by'];
 
         $tokenize = function (string $title) use ($stopwords): array {
             $clean = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', mb_strtolower($title));
-            $words = array_filter(explode(' ', $clean), fn ($w) => mb_strlen($w) >= 3 && !in_array($w, $stopwords, true));
+            $words = array_filter(explode(' ', $clean), fn ($w) => mb_strlen($w) >= 3 && ! in_array($w, $stopwords, true));
             return array_values(array_unique($words));
         };
 
@@ -373,7 +529,7 @@ class NewsService
                 $inter = count(array_intersect($tokens, $cluster['tokens']));
                 $union = count(array_unique(array_merge($tokens, $cluster['tokens'])));
                 $jaccard = $union > 0 ? $inter / $union : 0;
-                if ($jaccard >= 0.35) {
+                if ($jaccard >= 0.28) {
                     $matchedIdx = $idx;
                     break;
                 }
@@ -382,11 +538,15 @@ class NewsService
             if ($matchedIdx !== null) {
                 $clusters[$matchedIdx]['articles'][] = $article;
                 $clusters[$matchedIdx]['sources'][$article->source] = true;
+                if (empty($clusters[$matchedIdx]['image_url']) && ! empty($article->image_url)) {
+                    $clusters[$matchedIdx]['image_url'] = $article->image_url;
+                }
             } else {
                 $clusters[] = [
                     'headline' => $article->title,
                     'category' => $article->category,
                     'region' => $article->region,
+                    'image_url' => $article->image_url,
                     'published_at' => $article->published_at,
                     'tokens' => $tokens,
                     'sources' => [$article->source => true],
@@ -399,13 +559,23 @@ class NewsService
         $scored = array_map(function (array $c) use ($now) {
             $uniqueSources = count($c['sources']);
             $hoursOld = $c['published_at'] ? max(0, $c['published_at']->diffInHours($now)) : 48;
-            $recencyWeight = max(0.2, 6.0 - ($hoursOld * 0.15));
-            $score = round(($uniqueSources * 2.5) + $recencyWeight, 2);
+            $recencyWeight = max(0.3, 6.5 - ($hoursOld * 0.16));
+
+            $lowerHeadline = mb_strtolower($c['headline']);
+            $viralHits = 0;
+            foreach (self::VIRAL_SIGNALS as $sig) {
+                if (str_contains($lowerHeadline, $sig)) {
+                    $viralHits++;
+                }
+            }
+
+            $score = round(($uniqueSources * 2.8) + $recencyWeight + min(3.5, $viralHits * 0.9), 2);
 
             return [
                 'headline' => $c['headline'],
                 'category' => $c['category'],
                 'region' => $c['region'],
+                'image_url' => $c['image_url'] ?? null,
                 'published_at' => $c['published_at'],
                 'source_count' => $uniqueSources,
                 'sources' => array_keys($c['sources']),

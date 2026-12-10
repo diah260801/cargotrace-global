@@ -74,7 +74,7 @@ class WebPagesTest extends TestCase
         $user = User::first();
         $response = $this->actingAs($user)->get('/news');
         $response->assertStatus(200);
-        $response->assertSee('Intelijen Maritim Global');
+        $response->assertSee('Berita Terkini');
     }
 
     public function test_landing_page_loads(): void

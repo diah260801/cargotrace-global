@@ -87,4 +87,52 @@ XML;
             ->assertSee('Trending Now')
             ->assertSee('2 Sumber Media');
     }
+
+    public function test_public_guest_can_access_news_hub_viral_filter_and_article_detail(): void
+    {
+        $domestic = NewsItem::create([
+            'url' => 'https://www.cnnindonesia.com/nasional/contoh-berita-viral',
+            'title' => 'Viral Ekspor Produk Indonesia Melonjak Tajam di Pasar Global',
+            'source' => 'CNN Indonesia Nasional',
+            'region' => 'id',
+            'category' => 'Nasional',
+            'summary' => 'Berita viral dalam negeri terkait lonjakan perdagangan internasional.',
+            'published_at' => now(),
+        ]);
+
+        $intl = NewsItem::create([
+            'url' => 'https://www.bbc.com/news/world-viral-global-story',
+            'title' => 'Breaking Global Trade & AI Boom Across International Markets',
+            'source' => 'BBC Top Stories',
+            'region' => 'intl',
+            'category' => 'Berita Dunia',
+            'summary' => 'International breaking news from global markets.',
+            'published_at' => now(),
+        ]);
+
+        // Guest accesses main News hub
+        $this->get('/news')
+            ->assertStatus(200)
+            ->assertSee($domestic->title)
+            ->assertSee($intl->title)
+            ->assertSee('Dalam Negeri')
+            ->assertSee('Luar Negeri');
+
+        // Guest accesses Viral tab & region filters
+        $this->get('/news?tab=viral')->assertStatus(200)->assertSee('Sedang Viral');
+        $this->get('/news?region=id')->assertStatus(200)->assertSee($domestic->title);
+        $this->get('/news?region=intl')->assertStatus(200)->assertSee($intl->title);
+
+        // Guest opens accessible in-app Article Reader detail page
+        $this->get("/news/read/{$domestic->id}")
+            ->assertStatus(200)
+            ->assertSee($domestic->title)
+            ->assertSee($domestic->summary)
+            ->assertSee($domestic->url);
+
+        // Polling endpoint returns JSON cleanly
+        $this->getJson('/news/poll?last_id=0')
+            ->assertStatus(200)
+            ->assertJsonStructure(['latest_id', 'has_new', 'new_count', 'last_sync']);
+    }
 }

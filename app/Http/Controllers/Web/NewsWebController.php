@@ -15,15 +15,10 @@ class NewsWebController extends Controller
 
     public function index(Request $request)
     {
-        if (NewsItem::count() === 0 && ! app()->runningUnitTests()) {
-            try {
-                $this->newsService->refreshFeeds();
-            } catch (\Throwable $e) {
-                // Keep page usable with empty state & retry button if RSS feeds fail
-            }
-        }
+        $this->newsService->ensureFreshFeeds();
 
         $region = $request->query('region');
+        $tab = $request->query('tab');
         $search = $request->query('q');
 
         $query = NewsItem::latest('published_at');
@@ -35,29 +30,39 @@ class NewsWebController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('summary', 'like', "%{$search}%")
-                  ->orWhere('source', 'like', "%{$search}%");
+                    ->orWhere('summary', 'like', "%{$search}%")
+                    ->orWhere('source', 'like', "%{$search}%");
             });
         }
 
-        // Get Hero Breaking News article (most recent with image)
-        $heroArticle = (clone $query)->whereNotNull('image_url')->where('image_url', '!=', '')->first();
-        if (!$heroArticle) {
-            $heroArticle = (clone $query)->first();
+        // Top Viral / Booming Highlights (balanced Dalam Negeri & Luar Negeri)
+        $viralHighlights = $this->newsService->getViralArticles($region, 4);
+
+        // If user selected ?tab=viral, filter main list to top viral IDs
+        if ($tab === 'viral') {
+            $viralPoolIds = $this->newsService->getViralArticles($region, 24)->pluck('id')->all();
+            if (! empty($viralPoolIds)) {
+                $query->whereIn('id', $viralPoolIds);
+            }
         }
 
-        // If hero article is present, evaluate its impacted shipments
+        // Editorial Hero Breaking News article (most recent with image)
+        $heroArticle = (clone $query)->whereNotNull('image_url')->where('image_url', '!=', '')->first()
+            ?: (clone $query)->first();
+
         $heroImpact = $heroArticle ? $this->newsService->detectImpactedShipments($heroArticle) : [];
 
-        // Paginate remaining
         $news = $query->paginate(12)->withQueryString();
 
-        // Attach impact detection to each item on the current page
         foreach ($news as $item) {
+            $item->viral_score = $this->newsService->computeViralScore($item);
+            $item->is_viral = $item->viral_score >= 9.5;
             $item->impact = $this->newsService->detectImpactedShipments($item);
         }
 
-        // Live Market Data Widget
+        $idCount = NewsItem::where('region', 'id')->count();
+        $intlCount = NewsItem::where('region', 'intl')->count();
+        $lastSyncAt = $this->newsService->getLastSyncTime();
         $forex = $this->newsService->getLiveExchangeRates();
         $benchmarks = $this->newsService->getMarketBenchmarks();
 
@@ -65,43 +70,62 @@ class NewsWebController extends Controller
             'news',
             'heroArticle',
             'heroImpact',
+            'viralHighlights',
             'region',
+            'tab',
             'search',
+            'idCount',
+            'intlCount',
+            'lastSyncAt',
             'forex',
             'benchmarks'
         ));
     }
 
-    public function trending(Request $request)
+    public function show(NewsItem $newsItem)
     {
-        $region = $request->query('region');
-        $category = $request->query('category');
-        $topics = $this->newsService->getTrendingTopics($region, $category, 15);
+        $newsItem->viral_score = $this->newsService->computeViralScore($newsItem);
+        $newsItem->is_viral = $newsItem->viral_score >= 9.5;
+        $impact = $this->newsService->detectImpactedShipments($newsItem);
 
-        $trendingCategories = [
-            'Politik Indonesia',
-            'Politik Dunia',
-            'Artis dan Selebriti',
-            'Entertainment',
-            'Teknologi dan AI',
-            'Olahraga',
-            'Sosial dan Masyarakat',
-            'Ekonomi dan Bisnis',
-        ];
+        // Related news from same region + top viral from opposite region
+        $relatedRegion = NewsItem::where('id', '!=', $newsItem->id)
+            ->where('region', $newsItem->region)
+            ->latest('published_at')
+            ->take(3)
+            ->get();
 
-        return view('news.trending', compact('topics', 'region', 'category', 'trendingCategories'));
+        $otherRegion = $newsItem->region === 'id' ? 'intl' : 'id';
+        $viralOther = $this->newsService->getViralArticles($otherRegion, 3);
+
+        return view('news.show', compact('newsItem', 'impact', 'relatedRegion', 'viralOther'));
     }
 
-    public function refresh()
+    public function trending(Request $request)
+    {
+        $this->newsService->ensureFreshFeeds();
+
+        $region = $request->query('region');
+        $topics = $this->newsService->getTrendingTopics($region, null, 16);
+        $lastSyncAt = $this->newsService->getLastSyncTime();
+
+        return view('news.trending', compact('topics', 'region', 'lastSyncAt'));
+    }
+
+    public function refresh(Request $request)
     {
         $result = $this->newsService->refreshFeeds();
 
-        return redirect()->route('news.index')
-            ->with('success', "RSS Feeds Synchronized! Processed {$result['saved']} verified articles.");
+        $backTo = $request->input('redirect_to') === 'trending' ? 'news.trending' : 'news.index';
+
+        return redirect()->route($backTo)
+            ->with('success', "Berita berhasil diperbarui! {$result['saved']} artikel terkini dari dalam & luar negeri telah disinkronkan.");
     }
 
     public function pollLatest(Request $request)
     {
+        $this->newsService->ensureFreshFeeds();
+
         $lastId = (int) $request->query('last_id', 0);
         $latest = NewsItem::latest('id')->first();
 
@@ -112,6 +136,7 @@ class NewsWebController extends Controller
             'latest_id' => $latest?->id ?? 0,
             'has_new' => $hasNew,
             'new_count' => $newCount,
+            'last_sync' => $this->newsService->getLastSyncTime()->format('H:i') . ' WIB',
         ]);
     }
 }

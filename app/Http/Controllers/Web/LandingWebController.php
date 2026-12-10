@@ -5,16 +5,22 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Location;
 use App\Models\Shipment;
-use Illuminate\Http\Request;
+use App\Services\NewsService;
 use Illuminate\Support\Facades\Auth;
 
 class LandingWebController extends Controller
 {
+    public function __construct(
+        protected NewsService $newsService
+    ) {}
+
     public function index()
     {
         if (Auth::check()) {
             return redirect()->route('dashboard');
         }
+
+        $this->newsService->ensureFreshFeeds();
 
         $originCount = Location::where('is_origin', true)->count();
         $destCount = Location::where('is_origin', false)->count();
@@ -26,12 +32,15 @@ class LandingWebController extends Controller
             ->take(6)
             ->get();
 
+        $latestNews = $this->newsService->getViralArticles(null, 6);
+
         return view('landing', compact(
             'originCount',
             'destCount',
             'totalShipments',
             'totalTonnage',
-            'sampleShipments'
+            'sampleShipments',
+            'latestNews'
         ));
     }
 }

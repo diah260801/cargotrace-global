@@ -50,10 +50,13 @@
                 </div>
             </a>
 
-            <nav class="flex items-center gap-2 text-xs sm:text-sm">
+            <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                 <button id="theme-toggle" type="button" class="px-3 py-1.5 rounded-lg border inner-box hover:opacity-85 transition" title="Ganti Mode Terang / Gelap">
                     ☀️ / 🌙
                 </button>
+                <a href="{{ route('news.index') }}" class="px-3 py-1.5 rounded-lg border inner-box text-pink-400 font-semibold hover:opacity-85 transition">
+                    🔥 Berita &amp; Viral
+                </a>
                 <a href="{{ route('public.search') }}" class="px-3 py-1.5 rounded-lg border inner-box hover:opacity-85 transition">
                     Lacak Resi
                 </a>
@@ -88,6 +91,9 @@
                 </a>
                 <a href="{{ route('public.search') }}" class="px-6 py-3 rounded-xl border inner-box font-semibold text-sm hover:opacity-85 transition">
                     Lacak Pengiriman
+                </a>
+                <a href="{{ route('news.index') }}" class="px-6 py-3 rounded-xl border inner-box font-semibold text-sm text-pink-400 hover:opacity-85 transition">
+                    🔥 Berita Terkini &amp; Viral
                 </a>
             </div>
         </section>
@@ -136,6 +142,68 @@
                 </div>
                 @endforeach
             </div>
+        </section>
+
+        <!-- Live Viral & Breaking News (Domestic & International) -->
+        <section class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-bold flex items-center gap-2">
+                        <span>🔥 Berita Terkini &amp; Sedang Viral</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-gradient-to-r from-sky-500 to-pink-500 text-white">AUTO-UPDATE</span>
+                    </h2>
+                    <p class="text-xs muted-txt">Berita terbaru yang sedang ramai dari dalam negeri (Indonesia) maupun luar negeri.</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs font-semibold">
+                    <a href="{{ route('news.trending') }}" class="text-pink-400 hover:underline">Topik Trending &rarr;</a>
+                    <a href="{{ route('news.index') }}" class="text-sky-400 hover:underline">Semua Berita &rarr;</a>
+                </div>
+            </div>
+
+            @if(isset($latestNews) && $latestNews->count() > 0)
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach($latestNews as $n)
+                <article class="rounded-2xl border card-box overflow-hidden flex flex-col justify-between card-anim">
+                    <div>
+                        <a href="{{ route('news.show', $n->id) }}" class="block h-40 w-full relative overflow-hidden" style="background: linear-gradient(135deg, #352352 0%, #2a2248 55%, #22304c 100%);">
+                            @if(!empty($n->image_url))
+                            <img src="{{ $n->image_url }}" alt="{{ $n->title }}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.display='none'">
+                            @else
+                            <div class="w-full h-full flex flex-col items-center justify-center text-center p-4 opacity-80">
+                                <span class="text-2xl mb-1">{{ $n->region === 'id' ? '🇮🇩' : '🌍' }}</span>
+                                <span class="text-[11px] font-mono text-pink-300">{{ $n->source }}</span>
+                            </div>
+                            @endif
+                            <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1 text-[10px] font-mono">
+                                <span class="px-2 py-0.5 rounded-full bg-black/70 text-white truncate max-w-[140px]">{{ $n->source }}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-black/70 {{ $n->region === 'id' ? 'text-pink-300' : 'text-sky-300' }}">
+                                    {{ $n->region === 'id' ? '🇮🇩 Dalam Negeri' : '🌍 Luar Negeri' }}
+                                </span>
+                            </div>
+                        </a>
+                        <div class="p-4 space-y-2">
+                            <div class="text-[11px] font-mono muted-txt">
+                                {{ $n->published_at?->setTimezone('Asia/Jakarta')->diffForHumans() ?? 'Baru saja' }}
+                            </div>
+                            <h3 class="text-sm font-bold leading-snug line-clamp-2">
+                                <a href="{{ route('news.show', $n->id) }}" class="hover:text-sky-400 transition">{{ $n->title }}</a>
+                            </h3>
+                            <p class="text-xs muted-txt line-clamp-2">{{ $n->summary }}</p>
+                        </div>
+                    </div>
+                    <div class="px-4 py-2.5 border-t inner-box flex items-center justify-between text-xs">
+                        <a href="{{ route('news.show', $n->id) }}" class="text-sky-400 font-semibold hover:underline">Baca Berita &rarr;</a>
+                        <a href="{{ $n->url }}" target="_blank" rel="noopener noreferrer" class="text-pink-400 font-mono text-[11px] hover:underline">Sumber Asli &nearr;</a>
+                    </div>
+                </article>
+                @endforeach
+            </div>
+            @else
+            <div class="rounded-2xl border card-box p-6 text-center space-y-2">
+                <p class="text-xs muted-txt">Klik tombol di bawah untuk membuka halaman berita terkini dalam &amp; luar negeri.</p>
+                <a href="{{ route('news.index') }}" class="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white text-xs font-bold">Buka Portal Berita</a>
+            </div>
+            @endif
         </section>
     </main>
 
