@@ -530,75 +530,95 @@
     @endif
 
     @if($user && !$user->isCustomer())
-    <!-- Exception Triage Board with Rule-Based Recommendations -->
+    <!-- Kendala Pengiriman Aktif (Clean & Compact Table Layout) -->
     <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme pb-3">
             <div>
-                <h3 class="text-base font-bold text-white heading-font flex items-center gap-2">
-                    <span>Papan Triage Exception & Rekomendasi Tindakan</span>
-                    <span class="px-2 py-0.5 rounded text-[10px] mono-font bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                        {{ $activeExceptionsCount }} Memerlukan Penanganan
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <h3 class="text-base font-bold text-white heading-font">Kendala Pengiriman Aktif</h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] mono-font font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                        {{ $activeExceptionsCount }} Perlu Ditangani
                     </span>
-                </h3>
+                </div>
                 <p class="text-xs text-gray-400 mt-0.5">
-                    Rekomendasi otomatis berbasis aturan SOP logistik maritim untuk mitigasi hambatan pengiriman.
+                    Daftar pengiriman yang mengalami keterlambatan atau kendala beserta langkah penanganannya.
                 </p>
             </div>
-            <span class="text-xs text-gray-400 font-mono">Rule-Based Decision Engine</span>
+            <a href="{{ route('shipments.index') }}" class="text-xs font-semibold text-brandBlue hover:underline shrink-0">
+                Lihat Semua Pengiriman &rarr;
+            </a>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            @forelse($openExceptions as $exc)
-            @php
-                $rec = $ruleRecommendations[$exc->type] ?? [
-                    'action' => 'Inspeksi Dokumen & Koordinasi Carrier',
-                    'steps' => 'Hubungi operator kapal untuk konfirmasi status kargo.',
-                    'priority' => 'HIGH'
-                ];
-            @endphp
-            <div class="p-4 rounded-xl bg-darkBg/60 border border-theme hover:border-brandBlue/50 transition space-y-3 flex flex-col justify-between">
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                        <a href="{{ route('shipments.show', $exc->shipment_id) }}" class="font-mono font-bold text-brandBlue hover:underline">
-                            {{ $exc->shipment?->reference }}
-                        </a>
-                        <span class="px-2 py-0.5 rounded text-[10px] mono-font font-bold
-                            {{ $rec['priority'] === 'CRITICAL' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40' }}">
-                            {{ $rec['priority'] }}
-                        </span>
-                    </div>
-
-                    <div class="text-xs font-bold text-white flex items-center gap-1.5">
-                        <span class="text-rose-400">⚠️</span>
-                        <span>{{ str_replace('_', ' ', $exc->type) }}</span>
-                    </div>
-
-                    <p class="text-xs text-gray-300 leading-relaxed">
-                        {{ $exc->description }}
-                    </p>
-
-                    <div class="p-2.5 rounded-lg bg-surface border border-theme space-y-1 text-xs">
-                        <div class="text-[10px] font-mono font-bold text-accentGold flex items-center gap-1">
-                            <span>💡 Rekomendasi Tindakan:</span>
-                        </div>
-                        <div class="font-semibold text-white text-[11px]">{{ $rec['action'] }}</div>
-                        <div class="text-[10px] text-gray-400 leading-tight">{{ $rec['steps'] }}</div>
-                    </div>
-                </div>
-
-                <div class="pt-2 border-t border-theme/50 flex items-center justify-between text-[11px] font-mono">
-                    <span class="text-gray-400">Delay: <strong class="text-rose-300">+{{ $exc->delay_hours }} jam</strong></span>
-                    <a href="{{ route('shipments.show', $exc->shipment_id) }}" class="text-brandBlue hover:underline">
-                        Buka Konsinyasi &rarr;
-                    </a>
-                </div>
-            </div>
-            @empty
-            <div class="col-span-full py-8 text-center text-gray-400 text-xs">
-                Tidak ada exception aktif. Seluruh pengiriman berjalan normal!
-            </div>
-            @endforelse
+        @if($openExceptions->count() > 0)
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-theme text-[11px] font-mono uppercase text-gray-400">
+                        <th class="py-2.5 px-3 whitespace-nowrap">No. Resi</th>
+                        <th class="py-2.5 px-3">Jenis &amp; Keterangan Kendala</th>
+                        <th class="py-2.5 px-3">Saran Penanganan</th>
+                        <th class="py-2.5 px-3 whitespace-nowrap">Prioritas</th>
+                        <th class="py-2.5 px-3 whitespace-nowrap">Keterlambatan</th>
+                        <th class="py-2.5 px-3 text-right whitespace-nowrap">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    @foreach($openExceptions as $exc)
+                    @php
+                        $rec = $ruleRecommendations[$exc->type] ?? [
+                            'action' => 'Inspeksi Dokumen & Koordinasi Carrier',
+                            'steps' => 'Hubungi operator kapal untuk konfirmasi status kargo.',
+                            'priority' => 'HIGH'
+                        ];
+                        $prio = $rec['priority'] ?? 'HIGH';
+                        $prioBadge = $prio === 'CRITICAL'
+                            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            : ($prio === 'MEDIUM'
+                                ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                : 'bg-amber-500/15 text-amber-300 border-amber-500/30');
+                    @endphp
+                    <tr class="hover:bg-darkBg/40 transition align-middle">
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <a href="{{ route('shipments.show', $exc->shipment_id) }}" class="font-mono font-bold text-brandBlue hover:underline">
+                                {{ $exc->shipment?->reference ?? '-' }}
+                            </a>
+                        </td>
+                        <td class="py-3 px-3 max-w-xs">
+                            <div class="font-semibold text-white">
+                                {{ ucwords(strtolower(str_replace('_', ' ', $exc->type))) }}
+                            </div>
+                            <p class="text-[11px] text-gray-400 line-clamp-1 mt-0.5" title="{{ $exc->description }}">
+                                {{ $exc->description }}
+                            </p>
+                        </td>
+                        <td class="py-3 px-3 max-w-xs">
+                            <div class="text-gray-200 font-medium line-clamp-1" title="{{ $rec['steps'] }}">
+                                {{ $rec['action'] }}
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-md border text-[10px] mono-font font-bold {{ $prioBadge }}">
+                                {{ $prio }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap font-mono text-rose-300 font-semibold">
+                            +{{ $exc->delay_hours }} jam
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <a href="{{ route('shipments.show', $exc->shipment_id) }}" class="inline-block px-3 py-1.5 rounded-lg bg-darkBg/70 border border-theme hover:border-brandBlue text-gray-200 hover:text-white font-semibold transition">
+                                Detail &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
+        @else
+        <div class="py-6 text-center text-gray-400 text-xs">
+            Tidak ada kendala pengiriman aktif. Seluruh pengiriman berjalan sesuai jadwal.
+        </div>
+        @endif
     </div>
     @endif
 
