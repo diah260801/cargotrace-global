@@ -130,7 +130,7 @@
                     $mode = strtoupper($s->carrier?->mode ?? 'SEA');
                     $icon = $mode === 'AIR' ? '✈️' : ($mode === 'TRUCK' ? '🚚' : '🚢');
                 @endphp
-                <div class="rounded-2xl border card-box p-4 space-y-2 card-anim">
+                <a href="{{ route('shipments.show', $s->id) }}" class="block rounded-2xl border card-box p-4 space-y-2 card-anim hover:border-sky-400/60 transition">
                     <div class="flex items-center justify-between text-xs font-mono">
                         <span class="font-bold text-sky-400">{{ $icon }} {{ $s->reference }}</span>
                         <span class="px-2 py-0.5 rounded-full border inner-box text-[10px]">{{ $s->status }}</span>
@@ -139,7 +139,7 @@
                         {{ $s->origin?->city ?? '-' }} &rarr; {{ $s->destination?->city ?? '-' }} ({{ $s->destination?->country_code ?? '-' }})
                     </div>
                     <div class="text-xs muted-txt">{{ $s->cargo_type }} &bull; {{ number_format($s->weight_kg) }} kg</div>
-                </div>
+                </a>
                 @endforeach
             </div>
         </section>
@@ -192,8 +192,8 @@
                         </div>
                     </div>
                     <div class="px-4 py-2.5 border-t inner-box flex items-center justify-between text-xs">
-                        <a href="{{ route('news.show', $n->id) }}" class="text-sky-400 font-semibold hover:underline">Baca Berita &rarr;</a>
-                        <a href="{{ $n->url }}" target="_blank" rel="noopener noreferrer" class="text-pink-400 font-mono text-[11px] hover:underline">Sumber Asli &nearr;</a>
+                        <a href="{{ route('news.show', $n->id) }}" class="text-sky-400 font-semibold hover:underline">Login untuk Baca &rarr;</a>
+                        <a href="{{ route('news.index') }}" class="text-pink-400 font-mono text-[11px] hover:underline">Portal Berita &rarr;</a>
                     </div>
                 </article>
                 @endforeach

@@ -88,8 +88,10 @@ XML;
             ->assertSee('2 Sumber Media');
     }
 
-    public function test_public_guest_can_access_news_hub_viral_filter_and_article_detail(): void
+    public function test_guest_redirected_to_login_and_authenticated_user_can_access_news_hub(): void
     {
+        $user = \App\Models\User::factory()->create();
+
         $domestic = NewsItem::create([
             'url' => 'https://www.cnnindonesia.com/nasional/contoh-berita-viral',
             'title' => 'Viral Ekspor Produk Indonesia Melonjak Tajam di Pasar Global',
@@ -110,28 +112,36 @@ XML;
             'published_at' => now(),
         ]);
 
-        // Guest accesses main News hub
-        $this->get('/news')
+        // Unauthenticated guests must be redirected to login before entering news pages
+        $this->get('/news')->assertRedirect('/login');
+        $this->get('/news/trending')->assertRedirect('/login');
+        $this->get("/news/read/{$domestic->id}")->assertRedirect('/login');
+
+        // Authenticated user accesses main News hub
+        $this->actingAs($user)
+            ->get('/news')
             ->assertStatus(200)
             ->assertSee($domestic->title)
             ->assertSee($intl->title)
             ->assertSee('Dalam Negeri')
             ->assertSee('Luar Negeri');
 
-        // Guest accesses Viral tab & region filters
-        $this->get('/news?tab=viral')->assertStatus(200)->assertSee('Sedang Viral');
-        $this->get('/news?region=id')->assertStatus(200)->assertSee($domestic->title);
-        $this->get('/news?region=intl')->assertStatus(200)->assertSee($intl->title);
+        // Authenticated user accesses Viral tab & region filters
+        $this->actingAs($user)->get('/news?tab=viral')->assertStatus(200)->assertSee('Sedang Viral');
+        $this->actingAs($user)->get('/news?region=id')->assertStatus(200)->assertSee($domestic->title);
+        $this->actingAs($user)->get('/news?region=intl')->assertStatus(200)->assertSee($intl->title);
 
-        // Guest opens accessible in-app Article Reader detail page
-        $this->get("/news/read/{$domestic->id}")
+        // Authenticated user opens accessible in-app Article Reader detail page
+        $this->actingAs($user)
+            ->get("/news/read/{$domestic->id}")
             ->assertStatus(200)
             ->assertSee($domestic->title)
             ->assertSee($domestic->summary)
             ->assertSee($domestic->url);
 
-        // Polling endpoint returns JSON cleanly
-        $this->getJson('/news/poll?last_id=0')
+        // Authenticated polling endpoint returns JSON cleanly
+        $this->actingAs($user)
+            ->getJson('/news/poll?last_id=0')
             ->assertStatus(200)
             ->assertJsonStructure(['latest_id', 'has_new', 'new_count', 'last_sync']);
     }
