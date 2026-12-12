@@ -473,60 +473,158 @@
     </div>
 
     @if($user && $user->isAdmin())
-    <!-- 4 Chart.js Visualizers Grid (Admin Only) -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- Chart 1: Status Distribution -->
-        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-theme pb-2">
-                <h3 class="text-sm font-bold text-white font-mono uppercase flex items-center gap-1.5">
-                    <span>1. Siklus Status Pengiriman Ekspor</span>
-                </h3>
-                <span class="text-xs text-gray-400 font-mono">Doughnut</span>
+    <!-- Executive Analytics Bento Grid (Admin Only) -->
+    @php
+        $statusPalette = [
+            'CREATED'    => ['label' => 'Dibuat',           'dot' => 'bg-slate-400',  'hex' => '#94A3B8'],
+            'BOOKED'     => ['label' => 'Dipesan',          'dot' => 'bg-sky-400',    'hex' => '#38BDF8'],
+            'PICKED_UP'  => ['label' => 'Diambil',          'dot' => 'bg-violet-400', 'hex' => '#A78BFA'],
+            'IN_TRANSIT' => ['label' => 'Dalam Perjalanan', 'dot' => 'bg-pink-400',   'hex' => '#F472B6'],
+            'DELIVERED'  => ['label' => 'Terkirim',         'dot' => 'bg-teal-400',   'hex' => '#2DD4BF'],
+        ];
+        $totalStatusCount = max(1, array_sum($statusCounts));
+    @endphp
+    <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+                <h2 class="text-base sm:text-lg font-bold text-white heading-font">Ringkasan Analitik Pengiriman</h2>
+                <p class="text-xs text-gray-400">Visualisasi status pengiriman, negara tujuan utama, ketepatan jadwal, dan emisi karbon per moda.</p>
             </div>
-            <div class="h-60 flex items-center justify-center">
-                <canvas id="statusChart"></canvas>
+            <span class="px-3 py-1 rounded-full text-[11px] font-mono bg-pink-500/15 text-pink-300 border border-pink-400/30">
+                Sinkron Data Aktif
+            </span>
+        </div>
+
+        <!-- Row 1: Asymmetric 5 / 7 Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Card 1 (5 cols): Status Pengiriman — Thin Ring + Clean Legend List -->
+            <div class="lg:col-span-5 bg-surface border border-theme rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white heading-font">Status Pengiriman</h3>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Sebaran siklus kiriman aktif saat ini</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-darkBg/70 border border-theme text-[10px] font-mono text-sky-300">
+                        {{ array_sum($statusCounts) }} Total
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-4 my-auto">
+                    <div class="sm:col-span-6 relative h-48 flex items-center justify-center">
+                        <canvas id="statusChart"></canvas>
+                        <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="status-center-total" class="text-2xl font-extrabold font-mono text-white leading-none">{{ array_sum($statusCounts) }}</span>
+                            <span class="text-[10px] font-mono text-gray-400 mt-1 uppercase tracking-wider">Kiriman</span>
+                        </div>
+                    </div>
+                    <div class="sm:col-span-6 space-y-2">
+                        @foreach($statusCounts as $stKey => $stVal)
+                        @php
+                            $meta = $statusPalette[$stKey] ?? ['label' => $stKey, 'dot' => 'bg-sky-400'];
+                            $pct = round(($stVal / $totalStatusCount) * 100);
+                        @endphp
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-darkBg/50 border border-theme/60 text-xs">
+                            <span class="flex items-center gap-2 text-gray-200 truncate">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $meta['dot'] }}"></span>
+                                <span class="truncate">{{ $meta['label'] }}</span>
+                            </span>
+                            <span class="font-mono font-semibold text-white shrink-0">
+                                {{ $stVal }} <span class="text-[10px] text-gray-400 font-normal">({{ $pct }}%)</span>
+                            </span>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 (7 cols): Negara Tujuan Utama — Pill Horizontal Bar with Integer Ticks -->
+            <div class="lg:col-span-7 bg-surface border border-theme rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white heading-font">Negara Tujuan Ekspor Terbesar</h3>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Jumlah pengiriman berdasarkan negara tujuan</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-darkBg/70 border border-theme text-[10px] font-mono text-pink-300">
+                        Top {{ count($topDestinations) }} Negara
+                    </span>
+                </div>
+                <div class="h-56 w-full">
+                    <canvas id="destinationChart"></canvas>
+                </div>
             </div>
         </div>
 
-        <!-- Chart 2: Destination Countries -->
-        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-theme pb-2">
-                <h3 class="text-sm font-bold text-white font-mono uppercase flex items-center gap-1.5">
-                    <span>2. Negara Tujuan Mitra Ekspor Terbesar</span>
-                </h3>
-                <span class="text-xs text-gray-400 font-mono">Horizontal Bar</span>
-            </div>
-            <div class="h-60 flex items-center justify-center">
-                <canvas id="destinationChart"></canvas>
-            </div>
-        </div>
+        <!-- Row 2: Balanced 6 / 6 Split with Mini KPI Strips -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Card 3 (6 cols): Ketepatan Jadwal (ETA) — Clean Bar + 4 Metric Pills -->
+            <div class="lg:col-span-6 bg-surface border border-theme rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white heading-font">Ketepatan Jadwal Pengiriman</h3>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Perbandingan kiriman tepat waktu dan tingkat keterlambatan</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-darkBg/70 border border-theme text-[10px] font-mono text-teal-300">
+                        ETA Monitor
+                    </span>
+                </div>
 
-        <!-- Chart 3: Reliability & Delay Severity Radar -->
-        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-theme pb-2">
-                <h3 class="text-sm font-bold text-white font-mono uppercase flex items-center gap-1.5">
-                    <span>3. Tingkat Keandalan Jadwal (EtaService)</span>
-                </h3>
-                <span class="text-xs text-gray-400 font-mono">Polar Area</span>
-            </div>
-            <div class="h-60 flex items-center justify-center">
-                <canvas id="severityChart"></canvas>
-            </div>
-        </div>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="px-2 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">Tepat Waktu</div>
+                        <div id="sev-ontime-val" class="text-base font-bold font-mono text-teal-300 mt-0.5">0</div>
+                    </div>
+                    <div class="px-2 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">Delay &le;6j</div>
+                        <div id="sev-low-val" class="text-base font-bold font-mono text-sky-300 mt-0.5">0</div>
+                    </div>
+                    <div class="px-2 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">Delay &le;18j</div>
+                        <div id="sev-med-val" class="text-base font-bold font-mono text-amber-300 mt-0.5">0</div>
+                    </div>
+                    <div class="px-2 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">Delay &gt;18j</div>
+                        <div id="sev-high-val" class="text-base font-bold font-mono text-pink-400 mt-0.5">0</div>
+                    </div>
+                </div>
 
-        <!-- Chart 4: CO2 Emission Comparison (Sea vs Air) -->
-        <div class="bg-surface border border-theme rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-theme pb-2">
-                <h3 class="text-sm font-bold text-white font-mono uppercase flex items-center gap-1.5">
-                    <span>4. Jejak Karbon ESG per Moda Angkutan</span>
-                </h3>
-                <span class="text-xs text-gray-400 font-mono">Bar Chart</span>
+                <div class="h-44 w-full">
+                    <canvas id="severityChart"></canvas>
+                </div>
             </div>
-            <div class="h-60 flex items-center justify-center">
-                <canvas id="carbonChart"></canvas>
+
+            <!-- Card 4 (6 cols): Estimasi Emisi Karbon per Moda — Theme-Harmonized Slim Bars + Summary -->
+            <div class="lg:col-span-6 bg-surface border border-theme rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white heading-font">Estimasi Emisi Karbon per Moda</h3>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Total estimasi jejak karbon (kg CO&#8322;) untuk jalur laut, udara, dan darat</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md bg-darkBg/70 border border-theme text-[10px] font-mono text-sky-300">
+                        kg CO&#8322;
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="px-2.5 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">🚢 Laut</div>
+                        <div id="co2-sea-val" class="text-sm font-bold font-mono text-sky-300 mt-0.5">0 kg</div>
+                    </div>
+                    <div class="px-2.5 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">✈️ Udara</div>
+                        <div id="co2-air-val" class="text-sm font-bold font-mono text-pink-400 mt-0.5">0 kg</div>
+                    </div>
+                    <div class="px-2.5 py-2 rounded-xl bg-darkBg/55 border border-theme">
+                        <div class="text-[10px] text-gray-400">🚚 Darat</div>
+                        <div id="co2-truck-val" class="text-sm font-bold font-mono text-violet-300 mt-0.5">0 kg</div>
+                    </div>
+                </div>
+
+                <div class="h-44 w-full">
+                    <canvas id="carbonChart"></canvas>
+                </div>
             </div>
         </div>
-    </div>
+    </section>
     @endif
 
     @if($user && !$user->isCustomer())
@@ -744,54 +842,112 @@
     });
 
     /* ========================================================================= */
-    /* 3. CHART.JS ANALYTICAL VISUALIZERS                                        */
+    /* 3. CHART.JS ANALYTICAL VISUALIZERS (THEME-AWARE & CLEAN BENTO)            */
     /* ========================================================================= */
-    // Chart 1: Status Doughnut
-    const statusCtx = document.getElementById('statusChart').getContext('2d');
-    new Chart(statusCtx, {
-        type: 'doughnut',
-        data: {
-            labels: {!! json_encode(array_keys($statusCounts)) !!},
-            datasets: [{
-                data: {!! json_encode(array_values($statusCounts)) !!},
-                backgroundColor: ['#64748B', '#38BDF8', '#818CF8', '#F59E0B', '#10B981'],
-                borderWidth: 2,
-                borderColor: '#121A34'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { position: 'bottom', labels: { color: '#E9EDF8', font: { family: 'IBM Plex Mono', size: 10 } } }
-            }
-        }
-    });
+    function getChartPalette() {
+        const isLight = document.documentElement.classList.contains('light');
+        return {
+            tick: isLight ? '#475569' : '#CBD5E1',
+            mutedTick: isLight ? '#64748B' : '#94A3B8',
+            grid: isLight ? 'rgba(91, 141, 239, 0.14)' : 'rgba(255, 255, 255, 0.06)',
+            tooltipBg: isLight ? '#27324A' : '#1b1429',
+            tooltipBorder: isLight ? '#dfc8ea' : '#423363',
+        };
+    }
 
-    // Chart 2: Top Destinations Horizontal Bar
-    const destCtx = document.getElementById('destinationChart').getContext('2d');
-    new Chart(destCtx, {
-        type: 'bar',
-        data: {
-            labels: {!! json_encode(array_keys($topDestinations)) !!},
-            datasets: [{
-                label: 'Export Shipments',
-                data: {!! json_encode(array_values($topDestinations)) !!},
-                backgroundColor: '#9DB0FF',
-                borderRadius: 6,
-            }]
-        },
-        options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: { ticks: { color: '#94A3B8', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-                y: { ticks: { color: '#E9EDF8', font: { family: 'IBM Plex Sans', size: 11 } }, grid: { display: false } }
+    const chartPal = getChartPalette();
+
+    // Chart 1: Status Thin-Ring Doughnut
+    const statusCanvas = document.getElementById('statusChart');
+    if (statusCanvas) {
+        window.statusChartInstance = new Chart(statusCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Dibuat', 'Dipesan', 'Diambil', 'Dalam Perjalanan', 'Terkirim'],
+                datasets: [{
+                    data: {!! json_encode(array_values($statusCounts)) !!},
+                    backgroundColor: ['#94A3B8', '#38BDF8', '#A78BFA', '#F472B6', '#2DD4BF'],
+                    hoverOffset: 6,
+                    borderWidth: 0,
+                    borderRadius: 6,
+                    spacing: 3
+                }]
             },
-            plugins: { legend: { display: false } }
-        }
-    });
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '72%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: chartPal.tooltipBg,
+                        borderColor: chartPal.tooltipBorder,
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                }
+            }
+        });
+    }
+
+    // Chart 2: Top Destinations Sleek Horizontal Pill Bar (Integer Ticks)
+    const destCanvas = document.getElementById('destinationChart');
+    if (destCanvas) {
+        const destCtx = destCanvas.getContext('2d');
+        const destGrad = destCtx.createLinearGradient(0, 0, 420, 0);
+        destGrad.addColorStop(0, '#60A5FA');
+        destGrad.addColorStop(1, '#F472B6');
+
+        window.destChartInstance = new Chart(destCtx, {
+            type: 'bar',
+            data: {
+                labels: {!! json_encode(array_keys($topDestinations)) !!},
+                datasets: [{
+                    label: 'Jumlah Kiriman',
+                    data: {!! json_encode(array_values($topDestinations)) !!},
+                    backgroundColor: destGrad,
+                    borderRadius: 999,
+                    borderSkipped: false,
+                    barThickness: 16
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0,
+                            color: chartPal.mutedTick,
+                            font: { family: 'IBM Plex Mono', size: 10 }
+                        },
+                        grid: { color: chartPal.grid }
+                    },
+                    y: {
+                        ticks: { color: chartPal.tick, font: { family: 'IBM Plex Sans', size: 11, weight: '500' } },
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: chartPal.tooltipBg,
+                        borderColor: chartPal.tooltipBorder,
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: ctx => ` ${ctx.raw} pengiriman`
+                        }
+                    }
+                }
+            }
+        });
+    }
 
     // Single Source of Truth from Database ($allShipments -> CARGOTRACE_SHIPMENTS)
     const EMISSION_FACTORS = @json(config('cargotrace.co2_emission_factors'));
@@ -826,76 +982,151 @@
         };
     }
 
-    // Chart 3: Schedule Severity Polar Area (Dynamic from Single Source)
-    const initialSev = computeSeverityCounts(window.CARGOTRACE_SHIPMENTS);
-    const sevCtx = document.getElementById('severityChart').getContext('2d');
-    window.severityChartInstance = new Chart(sevCtx, {
-        type: 'polarArea',
-        data: {
-            labels: ['On Time', 'Low Delay (<=6h)', 'Medium Delay (<=18h)', 'High Delay (>18h)'],
-            datasets: [{
-                data: [initialSev.ON_TIME, initialSev.LOW, initialSev.MEDIUM, initialSev.HIGH],
-                backgroundColor: [
-                    'rgba(16, 185, 129, 0.75)',
-                    'rgba(56, 189, 248, 0.75)',
-                    'rgba(245, 158, 11, 0.75)',
-                    'rgba(244, 63, 94, 0.75)'
-                ],
-                borderWidth: 1,
-                borderColor: '#121A34'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { r: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { display: false } } },
-            plugins: {
-                legend: { position: 'bottom', labels: { color: '#E9EDF8', font: { family: 'IBM Plex Mono', size: 9 } } }
-            }
-        }
-    });
+    function updateSeverityPills(sev) {
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('sev-ontime-val', sev.ON_TIME);
+        setTxt('sev-low-val', sev.LOW);
+        setTxt('sev-med-val', sev.MEDIUM);
+        setTxt('sev-high-val', sev.HIGH);
+    }
 
-    // Chart 4: Carbon Emission by Mode Bar (SEA, AIR, TRUCK in kg CO2)
-    const initialCo2 = computeCo2ByMode(window.CARGOTRACE_SHIPMENTS);
-    const carbonCtx = document.getElementById('carbonChart').getContext('2d');
-    window.carbonChartInstance = new Chart(carbonCtx, {
-        type: 'bar',
-        data: {
-            labels: ['🚢 Laut (16g/t.km)', '✈️ Udara (500g/t.km)', '🚚 Darat (95g/t.km)'],
-            datasets: [{
-                label: 'Total Emisi (kg CO2)',
-                data: [initialCo2.SEA, initialCo2.AIR, initialCo2.TRUCK],
-                backgroundColor: ['#10B981', '#38BDF8', '#E0B050'],
-                borderRadius: 6
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: { ticks: { color: '#E9EDF8', font: { family: 'IBM Plex Sans', size: 10 } }, grid: { display: false } },
-                y: {
-                    beginAtZero: true,
-                    ticks: { color: '#94A3B8', font: { family: 'IBM Plex Mono', size: 10 }, callback: v => v + ' kg' },
-                    grid: { color: 'rgba(255,255,255,0.05)' }
-                }
+    function updateCo2Pills(co2) {
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = `${Number(val).toLocaleString('id-ID')} kg`; };
+        setTxt('co2-sea-val', co2.SEA);
+        setTxt('co2-air-val', co2.AIR);
+        setTxt('co2-truck-val', co2.TRUCK);
+    }
+
+    // Chart 3: Schedule Reliability Clean Rounded Bar (Replaces lopsided Polar Area)
+    const initialSev = computeSeverityCounts(window.CARGOTRACE_SHIPMENTS);
+    updateSeverityPills(initialSev);
+    const sevCanvas = document.getElementById('severityChart');
+    if (sevCanvas) {
+        window.severityChartInstance = new Chart(sevCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Tepat Waktu', 'Delay ≤6j', 'Delay ≤18j', 'Delay >18j'],
+                datasets: [{
+                    label: 'Jumlah Kiriman',
+                    data: [initialSev.ON_TIME, initialSev.LOW, initialSev.MEDIUM, initialSev.HIGH],
+                    backgroundColor: ['#2DD4BF', '#38BDF8', '#FBBF24', '#F472B6'],
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    maxBarThickness: 38
+                }]
             },
-            plugins: { legend: { display: false } }
-        }
-    });
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        ticks: { color: chartPal.tick, font: { family: 'IBM Plex Sans', size: 11 } },
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0, color: chartPal.mutedTick, font: { family: 'IBM Plex Mono', size: 10 } },
+                        grid: { color: chartPal.grid }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: chartPal.tooltipBg,
+                        borderColor: chartPal.tooltipBorder,
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: ctx => ` ${ctx.raw} kiriman`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Chart 4: Carbon Emission by Mode (Theme-Harmonized Sky, Pink, Violet Slim Bars)
+    const initialCo2 = computeCo2ByMode(window.CARGOTRACE_SHIPMENTS);
+    updateCo2Pills(initialCo2);
+    const carbonCanvas = document.getElementById('carbonChart');
+    if (carbonCanvas) {
+        window.carbonChartInstance = new Chart(carbonCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Laut (16g/t.km)', 'Udara (500g/t.km)', 'Darat (95g/t.km)'],
+                datasets: [{
+                    label: 'Total Emisi (kg CO2)',
+                    data: [initialCo2.SEA, initialCo2.AIR, initialCo2.TRUCK],
+                    backgroundColor: ['#38BDF8', '#F472B6', '#A78BFA'],
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    maxBarThickness: 44
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        ticks: { color: chartPal.tick, font: { family: 'IBM Plex Sans', size: 11 } },
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: chartPal.mutedTick,
+                            font: { family: 'IBM Plex Mono', size: 10 },
+                            callback: v => Number(v).toLocaleString('id-ID') + ' kg'
+                        },
+                        grid: { color: chartPal.grid }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: chartPal.tooltipBg,
+                        borderColor: chartPal.tooltipBorder,
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: ctx => ` ${Number(ctx.raw).toLocaleString('id-ID')} kg CO2`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function applyThemeToCharts() {
+        const p = getChartPalette();
+        [window.destChartInstance, window.severityChartInstance, window.carbonChartInstance].forEach(ch => {
+            if (!ch) return;
+            if (ch.options.scales?.x?.ticks) ch.options.scales.x.ticks.color = p.tick;
+            if (ch.options.scales?.x?.grid) ch.options.scales.x.grid.color = p.grid;
+            if (ch.options.scales?.y?.ticks) ch.options.scales.y.ticks.color = p.mutedTick;
+            if (ch.options.scales?.y?.grid) ch.options.scales.y.grid.color = p.grid;
+            ch.update('none');
+        });
+    }
+    window.addEventListener('cargotrace:theme-changed', applyThemeToCharts);
 
     function syncChartsWithData(modeFilter = 'ALL') {
         const activeItems = modeFilter === 'ALL'
             ? window.CARGOTRACE_SHIPMENTS
             : window.CARGOTRACE_SHIPMENTS.filter(s => (s.mode || 'SEA').toUpperCase() === modeFilter);
 
+        const sev = computeSeverityCounts(activeItems);
+        updateSeverityPills(sev);
         if (window.severityChartInstance) {
-            const sev = computeSeverityCounts(activeItems);
             window.severityChartInstance.data.datasets[0].data = [sev.ON_TIME, sev.LOW, sev.MEDIUM, sev.HIGH];
             window.severityChartInstance.update();
         }
+
+        const co2 = computeCo2ByMode(activeItems);
+        updateCo2Pills(co2);
         if (window.carbonChartInstance) {
-            const co2 = computeCo2ByMode(activeItems);
             window.carbonChartInstance.data.datasets[0].data = [co2.SEA, co2.AIR, co2.TRUCK];
             window.carbonChartInstance.update();
         }
