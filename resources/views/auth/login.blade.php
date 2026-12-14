@@ -56,7 +56,8 @@
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                @include('partials.world-language-switcher')
                 <select id="theme-select" aria-label="Pilih Tema" class="px-2.5 py-1.5 rounded-lg border card-theme focus:outline-none cursor-pointer">
                     <option value="charcoal" data-i18n="theme_charcoal">Gelap Arang</option>
                     <option value="light" data-i18n="theme_light">Terang</option>

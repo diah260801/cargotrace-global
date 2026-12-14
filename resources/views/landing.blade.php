@@ -51,6 +51,7 @@
             </a>
 
             <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                @include('partials.world-language-switcher')
                 <button id="theme-toggle" type="button" class="px-3 py-1.5 rounded-lg border inner-box hover:opacity-85 transition" title="Ganti Mode Terang / Gelap">
                     ☀️ / 🌙
                 </button>

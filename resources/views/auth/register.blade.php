@@ -47,7 +47,8 @@
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                @include('partials.world-language-switcher')
                 <a href="{{ route('login') }}" class="px-3 py-1.5 rounded-lg border card-theme hover:opacity-80">Masuk</a>
                 <a href="{{ route('public.search') }}" class="px-3 py-1.5 rounded-lg border card-theme hover:opacity-80">Lacak Kiriman</a>
             </div>

@@ -307,11 +307,8 @@
                 <kbd class="px-1.5 py-0.5 rounded bg-darkSurface border border-theme text-[10px] mono-font">Ctrl+K</kbd>
             </button>
 
-            <!-- Language Switcher -->
-            <div class="flex items-center border border-theme rounded-md overflow-hidden text-[11px] mono-font">
-                <a href="{{ route('locale.switch', 'en') }}" class="px-2 py-1 {{ app()->getLocale() == 'en' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">EN</a>
-                <a href="{{ route('locale.switch', 'id') }}" class="px-2 py-1 {{ app()->getLocale() == 'id' ? 'bg-brandBlue text-darkBg font-bold' : 'text-gray-400 hover:text-white' }}">ID</a>
-            </div>
+            <!-- World Language Switcher -->
+            @include('partials.world-language-switcher')
 
             <!-- Animation Toggle -->
             <button id="btn-anim-toggle" onclick="toggleBgAnimation()" class="px-2 py-1 rounded-md border border-theme text-[11px] font-mono text-gray-300 hover:text-white hover:border-brandBlue transition" title="Toggle Background Animation">
