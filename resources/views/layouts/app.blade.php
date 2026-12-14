@@ -239,13 +239,57 @@
             border-color: #dfc8ea !important;
             box-shadow: 0 4px 18px rgba(91, 141, 239, 0.08);
         }
-        html.light .bg-darkBg, html.light .bg-darkBg\/70, html.light .bg-darkBg\/60 {
+        html.light .bg-darkBg,
+        html.light .bg-darkBg\/30,
+        html.light .bg-darkBg\/40,
+        html.light .bg-darkBg\/50,
+        html.light .bg-darkBg\/55,
+        html.light .bg-darkBg\/60,
+        html.light .bg-darkBg\/70,
+        html.light .bg-darkBg\/80,
+        html.light .bg-darkBg\/90 {
             background-color: #ece0f4 !important;
             color: #27324A !important;
-            border-color: #dfc8ea !important;
+            border-color: #d8c0e6 !important;
         }
         html.light .text-white { color: #27324A !important; }
-        html.light .text-gray-300, html.light .text-gray-400 { color: #5A6782 !important; }
+        html.light .text-gray-300,
+        html.light .text-gray-400 { color: #4A5568 !important; }
+
+        /* Keep light-mode pastel accent texts crisp & readable on soft lavender/blush */
+        html.light .text-sky-300,
+        html.light .text-sky-400 { color: #0369a1 !important; }
+        html.light .text-pink-300,
+        html.light .text-pink-400 { color: #be185d !important; }
+        html.light .text-teal-300,
+        html.light .text-teal-400 { color: #0f766e !important; }
+        html.light .text-violet-300,
+        html.light .text-violet-400 { color: #6d28d9 !important; }
+        html.light .text-amber-300,
+        html.light .text-amber-400 { color: #b45309 !important; }
+        html.light .text-rose-300,
+        html.light .text-rose-400 { color: #be123c !important; }
+        html.light .text-emerald-300,
+        html.light .text-emerald-400 { color: #047857 !important; }
+
+        /* Preserve white text on solid/gradient CTA buttons & dark image overlays in Light Mode */
+        html.light [class*="bg-gradient-to-"].text-white,
+        html.light [class*="bg-gradient-to-"] .text-white,
+        html.light .bg-sky-500.text-white,
+        html.light .bg-pink-500.text-white,
+        html.light .bg-blue-500.text-white,
+        html.light .bg-blue-600.text-white,
+        html.light .bg-black\/65 .text-white,
+        html.light .bg-black\/70 .text-white,
+        html.light .bg-black\/65.text-white,
+        html.light .bg-black\/70.text-white {
+            color: #ffffff !important;
+        }
+        html.light .bg-black\/65 .text-pink-300,
+        html.light .bg-black\/70 .text-pink-300 { color: #f9a8d4 !important; }
+        html.light .bg-black\/65 .text-sky-300,
+        html.light .bg-black\/70 .text-sky-300 { color: #7dd3fc !important; }
+
         html.dark body {
             background: linear-gradient(135deg, #1b1429 0%, #241938 55%, #1d1630 100%) !important;
             color: #F6F7FF !important;
@@ -254,9 +298,22 @@
             background-color: #2a1f40 !important;
             border-color: #423363 !important;
         }
-        html.dark .bg-darkBg, html.dark .bg-darkBg\/70, html.dark .bg-darkBg\/60 {
+        html.dark .bg-darkBg,
+        html.dark .bg-darkBg\/30,
+        html.dark .bg-darkBg\/40,
+        html.dark .bg-darkBg\/50,
+        html.dark .bg-darkBg\/55,
+        html.dark .bg-darkBg\/60,
+        html.dark .bg-darkBg\/70,
+        html.dark .bg-darkBg\/80,
+        html.dark .bg-darkBg\/90 {
             background-color: #211833 !important;
+            color: #F6F7FF !important;
             border-color: #423363 !important;
+        }
+        html.dark select option {
+            background-color: #211833;
+            color: #F6F7FF;
         }
         @media (prefers-reduced-motion: reduce) {
             main .rounded-2xl, main .rounded-xl { animation: none !important; transition: none !important; }
