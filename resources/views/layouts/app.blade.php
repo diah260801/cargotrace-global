@@ -183,47 +183,34 @@
             border-color: var(--border);
         }
 
-        /* Responsive navigation rail */
+        /* Responsive navigation rail: Right-side slide-in drawer on mobile */
         @media (max-width: 900px) {
             html, body {
                 overflow-x: hidden;
             }
             .nav-rail {
                 position: fixed;
-                bottom: 0;
-                left: 0;
+                top: 0;
                 right: 0;
-                height: 62px;
-                flex-direction: row;
-                align-items: center;
-                z-index: 50;
-                width: 100% !important;
-                padding: 0 8px !important;
-                overflow-x: auto;
-                overflow-y: hidden;
-                -webkit-overflow-scrolling: touch;
-                border-top: 1px solid var(--border);
+                bottom: 0;
+                left: auto;
+                width: 260px !important;
+                height: 100vh;
+                flex-direction: column;
+                z-index: 60;
+                border-left: 1px solid var(--border);
                 border-right: none !important;
                 background-color: var(--surface);
+                transform: translateX(100%);
+                transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+                overflow-y: auto;
+                box-shadow: -8px 0 28px rgba(0, 0, 0, 0.35);
             }
-            .nav-rail > div:first-child {
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                gap: 4px;
-                width: max-content;
-            }
-            .nav-rail > div:first-child > * {
-                margin-top: 0 !important;
-                white-space: nowrap;
-                flex-shrink: 0;
-            }
-            .nav-rail .text-\[10px\].uppercase,
-            .nav-rail > div:last-child {
-                display: none !important;
+            .nav-rail.mobile-open {
+                transform: translateX(0);
             }
             .main-content {
-                padding-bottom: 84px;
+                padding-bottom: 24px;
                 margin-left: 0 !important;
                 min-width: 0;
                 width: 100%;
@@ -349,18 +336,37 @@
 </head>
 <body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
 
-    <!-- Space & Galaxy Soft Pink-Blue Horizon Background (Fixed, Non-Interactive, Subtle) -->
+    <!-- Sea & Air Soft Pink-Blue Horizon Background (Fixed, Non-Interactive, Subtle) -->
     <div id="animated-bg" data-variant="space-ocean" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
-        <div class="aurora-blob" style="width:420px;height:420px;top:-80px;left:-60px;background:radial-gradient(circle,rgba(244,114,182,0.35),transparent 70%);animation:auroraFloat1 18s ease-in-out infinite;"></div>
-        <div class="aurora-blob" style="width:460px;height:460px;bottom:-120px;right:-80px;background:radial-gradient(circle,rgba(56,189,248,0.32),transparent 70%);animation:auroraFloat2 22s ease-in-out infinite;"></div>
-        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 130% 65% at 50% 105%, rgba(236, 72, 153, 0.14) 0%, rgba(91, 141, 239, 0.15) 40%, rgba(27, 20, 41, 0) 74%), radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.10), transparent 45%);"></div>
-        <div style="position:absolute;left:-15%;right:-15%;bottom:-58vh;height:75vh;border-radius:50%;border-top:1px solid rgba(244, 114, 182, 0.22);box-shadow:0 -20px 80px rgba(91, 141, 239, 0.14) inset;"></div>
-        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.38' : '0.52' }};"></canvas>
+        <div class="aurora-blob" style="width:420px;height:420px;top:-80px;left:-60px;background:radial-gradient(circle,rgba(244,114,182,0.32),transparent 70%);animation:auroraFloat1 18s ease-in-out infinite;"></div>
+        <div class="aurora-blob" style="width:460px;height:460px;bottom:-120px;right:-80px;background:radial-gradient(circle,rgba(56,189,248,0.30),transparent 70%);animation:auroraFloat2 22s ease-in-out infinite;"></div>
+        <!-- Subtle Air Plane Drift -->
+        <div style="position:absolute;top:14%;left:-10%;opacity:0.22;animation:airDrift 34s linear infinite;">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#f472b6" transform="rotate(90 12 12)"/>
+            </svg>
+        </div>
+        <!-- Subtle Sea Wave Horizon -->
+        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" style="position:absolute;bottom:0;left:0;width:100%;height:110px;opacity:0.22;">
+            <path d="M0,96 C240,140 480,50 720,96 C960,142 1200,56 1440,96 L1440,160 L0,160 Z" fill="rgba(56,189,248,0.35)"/>
+            <path d="M0,116 C320,76 640,152 960,112 C1180,86 1320,118 1440,124 L1440,160 L0,160 Z" fill="rgba(244,114,182,0.28)"/>
+        </svg>
+        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.35' : '0.48' }};"></canvas>
     </div>
+    <style>
+        @keyframes airDrift {
+            0% { transform: translateX(0) translateY(0); }
+            50% { transform: translateX(58vw) translateY(-14px); }
+            100% { transform: translateX(118vw) translateY(6px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #animated-bg div { animation: none !important; }
+        }
+    </style>
 
     <!-- Top Status & Ticker Bar -->
     <header class="border-b border-theme bg-surface/80 backdrop-blur px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sticky top-0 z-40">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 order-2 sm:order-1">
             <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center gap-2.5">
                 <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-9 h-9 rounded-xl shadow-md">
                 <div>
@@ -380,8 +386,8 @@
             </div>
         </div>
 
-        <!-- Right Controls -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Right Controls (Appears Top-Left on Mobile for Mode, Notif, Logout) -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 order-1 sm:order-2">
             <!-- Ctrl+K Command Palette Trigger -->
             <button onclick="toggleCommandPalette()" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-darkBg/60 border border-theme text-gray-400 hover:text-white transition">
                 <span>Search / Action</span>
@@ -435,8 +441,25 @@
                 <a href="{{ route('register') }}" class="px-3 py-1 rounded-md bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold shadow hover:opacity-90 transition">Daftar</a>
             </div>
             @endauth
+            <!-- Mobile Right-Side Menu Toggle -->
+            <button type="button" onclick="toggleMobileNav()" class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold text-xs shadow">
+                <span>☰</span>
+                <span>Menu</span>
+            </button>
         </div>
     </header>
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="mobile-nav-backdrop" onclick="toggleMobileNav()" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden"></div>
+    <script>
+        function toggleMobileNav() {
+            const nav = document.querySelector('.nav-rail');
+            const bd = document.getElementById('mobile-nav-backdrop');
+            if (!nav) return;
+            const isOpen = nav.classList.toggle('mobile-open');
+            if (bd) bd.classList.toggle('hidden', !isOpen);
+        }
+    </script>
 
     <div class="flex flex-1">
         <!-- Left Navigation Rail (Desktop) -->
