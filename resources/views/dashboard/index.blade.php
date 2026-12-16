@@ -1245,9 +1245,23 @@
         }
         return out;
     }
+    function unwrapAntimeridian(pts) {
+        if (!Array.isArray(pts) || pts.length < 2) return pts;
+        const out = [[Number(pts[0][0]), Number(pts[0][1])]];
+        for (let i = 1; i < pts.length; i++) {
+            const lat = Number(pts[i][0]);
+            let lon = Number(pts[i][1]);
+            const prevLon = out[i - 1][1];
+            while (lon - prevLon > 180) lon -= 360;
+            while (lon - prevLon < -180) lon += 360;
+            out.push([lat, lon]);
+        }
+        return out;
+    }
+
     function dashRouteOf(s) {
         if (Array.isArray(s.route_pts) && s.route_pts.length >= 2) {
-            return s.route_pts;
+            return unwrapAntimeridian(s.route_pts);
         }
         if (s.route_available === false) {
             return [[Number(s.origin_lat || -6.1), Number(s.origin_lon || 106.88)]];
@@ -1508,22 +1522,6 @@
                 s.marker.bindTooltip(vehicleTooltip, { direction: 'top', offset: [0, -12] });
                 s.marker.bindPopup(vehicleTooltip + `<a href="${s.detail_url}" style="display:inline-block;margin-top:4px;color:#38BDF8;font-weight:700;text-decoration:underline">Detail Pengiriman &rarr;</a>`);
                 s.marker.on('click', () => dashSelectShipment(s.ref));
-
-                // Destination Pin Marker (#E0B050) for active shipments
-                if (s.st !== 'CANCELLED' && s.dest_lat && s.dest_lon) {
-                    s.destMarker = L.marker([Number(s.dest_lat), Number(s.dest_lon)], {
-                        icon: L.divIcon({
-                            className: '',
-                            iconSize: [22, 22],
-                            iconAnchor: [11, 20],
-                            html: `<div style="width:22px;height:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">${DEST_PIN_SVG}</div>`
-                        }),
-                        zIndexOffset: 420
-                    });
-                    if (window.dashDestCluster) window.dashDestCluster.addLayer(s.destMarker);
-                    else s.destMarker.addTo(dashMap);
-                    s.destMarker.bindTooltip(`<b>Tujuan ${s.ref}:</b> ${s.dest_city}, ${s.dest_country}`, { direction: 'top', offset: [0, -14] });
-                }
 
                 dashState.items.push(s);
             });
