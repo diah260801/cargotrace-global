@@ -1574,17 +1574,24 @@
         if (btn) btn.classList.toggle('text-accentGold', dashState.wxOn);
 
         if (dashState.wxOn) {
+            const placed = [];
             for (const [code, p] of Object.entries(DASH_PORTS)) {
                 if (!dashState.wxOn) break;
+                const lat = p[3], lon = p[4];
+                if (placed.some(pt => Math.abs(pt[0] - lat) < 3.2 && Math.abs(pt[1] - lon) < 3.8)) {
+                    continue;
+                }
+                placed.push([lat, lon]);
                 try {
-                    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[3]}&longitude=${p[4]}&current=temperature_2m`);
+                    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`);
                     if (r.ok) {
                         const j = await r.json();
-                        const wm = L.marker([p[3], p[4]], {
+                        const wm = L.marker([lat, lon], {
                             interactive: false,
                             icon: L.divIcon({
-                                html: `<div style="transform:translate(8px,-18px);background:#0A0F20;color:#E9EDF8;border:1px solid #243060;border-radius:6px;padding:1px 5px;font-size:10px;font-family:monospace;white-space:nowrap;font-weight:bold;">${Math.round(j.current.temperature_2m)}&deg;C</div>`,
-                                iconSize: [0, 0]
+                                className: '',
+                                html: `<div style="transform:translate(8px,-16px);display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,rgba(255,255,255,0.96),rgba(252,231,243,0.96));color:#27324A;border:1.5px solid #ec4899;border-radius:999px;padding:2px 7px;font-size:10px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;font-weight:700;box-shadow:0 3px 10px rgba(59,130,246,0.22);"><span>☀️</span><span>${Math.round(j.current.temperature_2m)}&deg;C</span></div>`,
+                                iconSize: null
                             })
                         }).addTo(dashMap);
                         dashWxMarkers.push(wm);
