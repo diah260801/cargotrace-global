@@ -391,7 +391,7 @@
             <!-- Ctrl+K Command Palette Trigger -->
             <button onclick="toggleCommandPalette()" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-darkBg/60 border border-theme text-gray-400 hover:text-white transition">
                 <span>Search / Action</span>
-                <kbd class="px-1.5 py-0.5 rounded bg-darkSurface border border-theme text-[10px] mono-font">Ctrl+K</kbd>
+                <kbd class="px-1.5 py-0.5 rounded bg-surface border border-theme text-[10px] mono-font">Ctrl+K</kbd>
             </button>
 
             <!-- World Language Switcher -->
