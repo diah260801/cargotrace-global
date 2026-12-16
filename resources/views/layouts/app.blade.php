@@ -341,15 +341,15 @@
         <div class="aurora-blob" style="width:420px;height:420px;top:-80px;left:-60px;background:radial-gradient(circle,rgba(244,114,182,0.32),transparent 70%);animation:auroraFloat1 18s ease-in-out infinite;"></div>
         <div class="aurora-blob" style="width:460px;height:460px;bottom:-120px;right:-80px;background:radial-gradient(circle,rgba(56,189,248,0.30),transparent 70%);animation:auroraFloat2 22s ease-in-out infinite;"></div>
         <!-- Subtle Air Plane Drift -->
-        <div style="position:absolute;top:14%;left:-10%;opacity:0.22;animation:airDrift 34s linear infinite;">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+        <div style="position:absolute;top:14%;left:-10%;opacity:0.36;animation:airDrift 32s linear infinite;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
                 <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#f472b6" transform="rotate(90 12 12)"/>
             </svg>
         </div>
         <!-- Subtle Sea Wave Horizon -->
-        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" style="position:absolute;bottom:0;left:0;width:100%;height:110px;opacity:0.22;">
-            <path d="M0,96 C240,140 480,50 720,96 C960,142 1200,56 1440,96 L1440,160 L0,160 Z" fill="rgba(56,189,248,0.35)"/>
-            <path d="M0,116 C320,76 640,152 960,112 C1180,86 1320,118 1440,124 L1440,160 L0,160 Z" fill="rgba(244,114,182,0.28)"/>
+        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" style="position:absolute;bottom:0;left:0;width:100%;height:120px;opacity:0.32;">
+            <path d="M0,96 C240,140 480,50 720,96 C960,142 1200,56 1440,96 L1440,160 L0,160 Z" fill="rgba(56,189,248,0.38)"/>
+            <path d="M0,116 C320,76 640,152 960,112 C1180,86 1320,118 1440,124 L1440,160 L0,160 Z" fill="rgba(244,114,182,0.32)"/>
         </svg>
         <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.35' : '0.48' }};"></canvas>
     </div>
@@ -585,8 +585,8 @@
     </div>
 
     <!-- Quick Command Palette Modal (Ctrl+K) -->
-    <div id="command-palette" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-start justify-center pt-24">
-        <div class="bg-darkSurface border border-theme w-full max-w-lg rounded-xl shadow-2xl p-4 space-y-3">
+    <div id="command-palette" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-start justify-center pt-24 px-4">
+        <div class="bg-surface border border-theme w-full max-w-lg rounded-xl shadow-2xl p-4 space-y-3">
             <div class="flex items-center gap-2 border-b border-theme pb-2">
                 <svg class="w-5 h-5 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <input id="command-input" type="text" placeholder="Type a reference (CT-2411-...) or navigation..." class="bg-transparent text-sm w-full outline-none text-white placeholder-gray-400">
@@ -594,11 +594,11 @@
             </div>
             <div class="text-xs space-y-1">
                 <div class="text-gray-400 text-[10px] uppercase font-mono">Quick Links</div>
-                <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">📊 Open Dashboard</a>
-                <a href="{{ route('shipments.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">🚢 View All Shipments</a>
-                <a href="{{ route('calculator.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">🧮 Freight & Incoterm Calculator</a>
-                <a href="{{ route('news.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-gray-200">📰 Maritime & Trade News</a>
-                <a href="{{ route('map.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-accentGold">🌐 Buka Peta 3D Globe &amp; Rute</a>
+                <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-white">📊 Open Dashboard</a>
+                <a href="{{ route('shipments.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-white">🚢 View All Shipments</a>
+                <a href="{{ route('calculator.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-white">🧮 Freight &amp; Incoterm Calculator</a>
+                <a href="{{ route('news.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-white">📰 Berita &amp; Viral</a>
+                <a href="{{ route('map.index') }}" class="block px-3 py-2 rounded hover:bg-brandBlue/20 text-pink-400 font-semibold">🌐 Buka Peta 3D Globe &amp; Rute</a>
             </div>
         </div>
     </div>
