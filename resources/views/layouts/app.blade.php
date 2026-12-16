@@ -185,22 +185,49 @@
 
         /* Responsive navigation rail */
         @media (max-width: 900px) {
+            html, body {
+                overflow-x: hidden;
+            }
             .nav-rail {
                 position: fixed;
                 bottom: 0;
                 left: 0;
                 right: 0;
-                height: 64px;
+                height: 62px;
                 flex-direction: row;
+                align-items: center;
                 z-index: 50;
                 width: 100% !important;
+                padding: 0 8px !important;
+                overflow-x: auto;
+                overflow-y: hidden;
+                -webkit-overflow-scrolling: touch;
                 border-top: 1px solid var(--border);
                 border-right: none !important;
                 background-color: var(--surface);
             }
+            .nav-rail > div:first-child {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 4px;
+                width: max-content;
+            }
+            .nav-rail > div:first-child > * {
+                margin-top: 0 !important;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .nav-rail .text-\[10px\].uppercase,
+            .nav-rail > div:last-child {
+                display: none !important;
+            }
             .main-content {
-                padding-bottom: 80px;
+                padding-bottom: 84px;
                 margin-left: 0 !important;
+                min-width: 0;
+                width: 100%;
+                overflow-x: hidden;
             }
         }
 
@@ -332,7 +359,7 @@
     </div>
 
     <!-- Top Status & Ticker Bar -->
-    <header class="border-b border-theme bg-surface/80 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs sticky top-0 z-40">
+    <header class="border-b border-theme bg-surface/80 backdrop-blur px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sticky top-0 z-40">
         <div class="flex items-center gap-3">
             <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center gap-2.5">
                 <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-9 h-9 rounded-xl shadow-md">
@@ -354,7 +381,7 @@
         </div>
 
         <!-- Right Controls -->
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <!-- Ctrl+K Command Palette Trigger -->
             <button onclick="toggleCommandPalette()" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-darkBg/60 border border-theme text-gray-400 hover:text-white transition">
                 <span>Search / Action</span>
