@@ -1390,7 +1390,32 @@
         });
         const darkCarto = L.layerGroup([darkBase, darkRef]);
 
-        osmStreet.addTo(dashMap);
+        const isLightTheme = document.documentElement.classList.contains('light');
+        if (isLightTheme) {
+            osmStreet.addTo(dashMap);
+        } else {
+            darkCarto.addTo(dashMap);
+        }
+
+        window.addEventListener('cargotrace:theme-changed', () => {
+            if (!dashMap) return;
+            const toLight = document.documentElement.classList.contains('light');
+            if (toLight) {
+                if (dashMap.hasLayer(darkCarto)) dashMap.removeLayer(darkCarto);
+                if (!dashMap.hasLayer(osmStreet)) osmStreet.addTo(dashMap);
+            } else {
+                if (dashMap.hasLayer(osmStreet)) dashMap.removeLayer(osmStreet);
+                if (!dashMap.hasLayer(darkCarto)) darkCarto.addTo(dashMap);
+            }
+        });
+
+        dashMap.on('click', () => {
+            dashState.sel = null;
+            dashState.items.forEach(x => {
+                x.layerDone?.setStyle({ weight: 3, opacity: 0.92 });
+                x.layerRest?.setStyle({ weight: 2.2, opacity: 0.82 });
+            });
+        });
         window.addEventListener('resize', () => dashMap && dashMap.invalidateSize());
         setTimeout(() => dashMap && dashMap.invalidateSize(), 250);
 
@@ -1716,7 +1741,13 @@
         if (!s) return;
 
         dashState.items.forEach(x => {
-            x.layerRest.setStyle({ weight: x === s ? 3 : 2, opacity: x === s ? 0.9 : 0.4 });
+            const isSel = x === s;
+            x.layerDone?.setStyle({ weight: isSel ? 4.5 : 1.5, opacity: isSel ? 1 : 0.14 });
+            x.layerRest?.setStyle({ weight: isSel ? 3.5 : 1.2, opacity: isSel ? 0.95 : 0.14 });
+            if (isSel) {
+                x.layerDone?.bringToFront();
+                x.layerRest?.bringToFront();
+            }
         });
 
         dashMap.flyToBounds(L.latLngBounds(s.pts), { padding: [50, 50], duration: 1.2, maxZoom: 6 });
