@@ -118,7 +118,7 @@
             background-image: radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.06), transparent 40%), linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
             color: #0f172a;
         }
-        html.light #animated-bg { opacity: 0.08 !important; }
+        html.light #animated-bg { opacity: 0.65 !important; }
         html.light .bg-surface,
         html.light .bg-surface\/90,
         html.light .bg-surface\/80 { background-color: #ffffff !important; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
@@ -324,9 +324,11 @@
 
     <!-- Space & Galaxy Soft Pink-Blue Horizon Background (Fixed, Non-Interactive, Subtle) -->
     <div id="animated-bg" data-variant="space-ocean" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
+        <div class="aurora-blob" style="width:420px;height:420px;top:-80px;left:-60px;background:radial-gradient(circle,rgba(244,114,182,0.35),transparent 70%);animation:auroraFloat1 18s ease-in-out infinite;"></div>
+        <div class="aurora-blob" style="width:460px;height:460px;bottom:-120px;right:-80px;background:radial-gradient(circle,rgba(56,189,248,0.32),transparent 70%);animation:auroraFloat2 22s ease-in-out infinite;"></div>
         <div style="position:absolute;inset:0;background:radial-gradient(ellipse 130% 65% at 50% 105%, rgba(236, 72, 153, 0.14) 0%, rgba(91, 141, 239, 0.15) 40%, rgba(27, 20, 41, 0) 74%), radial-gradient(circle at 18% 18%, rgba(56, 189, 248, 0.10), transparent 45%);"></div>
         <div style="position:absolute;left:-15%;right:-15%;bottom:-58vh;height:75vh;border-radius:50%;border-top:1px solid rgba(244, 114, 182, 0.22);box-shadow:0 -20px 80px rgba(91, 141, 239, 0.14) inset;"></div>
-        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.28' : '0.45' }};"></canvas>
+        <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.38' : '0.52' }};"></canvas>
     </div>
 
     <!-- Top Status & Ticker Bar -->
@@ -646,11 +648,15 @@
             if (animOn && !document.hidden) {
                 const w = window.innerWidth;
                 const h = window.innerHeight;
+                const isLight = document.documentElement.classList.contains('light');
                 ctx.clearRect(0, 0, w, h);
-                for (const s of stars) {
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
                     s.a += s.da;
                     if (s.a <= 0.1 || s.a >= 0.9) s.da *= -1;
-                    ctx.fillStyle = `rgba(226, 232, 240, ${s.a.toFixed(2)})`;
+                    ctx.fillStyle = isLight
+                        ? (i % 2 === 0 ? `rgba(91, 141, 239, ${(s.a * 0.55).toFixed(2)})` : `rgba(236, 72, 153, ${(s.a * 0.48).toFixed(2)})`)
+                        : `rgba(226, 232, 240, ${s.a.toFixed(2)})`;
                     ctx.beginPath();
                     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
                     ctx.fill();
