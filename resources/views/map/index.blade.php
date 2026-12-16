@@ -56,6 +56,11 @@
                 <span id="proj-label">Mode: 3D Globe</span>
             </button>
 
+            <!-- Auto-Rotate Globe Toggle -->
+            <button type="button" onclick="toggleGlobeSpin()" id="btn-spin-globe" class="px-3 py-1.5 rounded-lg bg-surface border border-pink-400/40 text-pink-300 hover:text-white text-xs font-mono transition">
+                🌐 Putar Globe: Nyala
+            </button>
+
             <!-- 2D Leaflet World Map View -->
             <a href="{{ route('map.leaflet') }}" class="px-3 py-1.5 rounded-lg bg-surface border border-theme text-gray-200 hover:text-white hover:border-brandBlue text-xs font-mono flex items-center gap-1.5 transition" title="Buka Peta 2D Dark Matter (Leaflet)">
                 <svg class="w-3.5 h-3.5 text-brandBlue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
@@ -1257,6 +1262,46 @@
         map.setProjection({ type: newProj });
         document.getElementById('proj-label').innerText = isGlobeProjection ? 'Mode: 3D Globe' : 'Mode: 2D Mercator';
     }
+
+    // Gentle Auto-Rotation for 3D Globe (pauses on user interaction)
+    let globeSpinEnabled = true;
+    let userInteracting = false;
+
+    window.toggleGlobeSpin = function () {
+        globeSpinEnabled = !globeSpinEnabled;
+        const btn = document.getElementById('btn-spin-globe');
+        if (btn) btn.textContent = globeSpinEnabled ? '🌐 Putar Globe: Nyala' : '⏸️ Putar Globe: Mati';
+    };
+
+    if (typeof map !== 'undefined' && map) {
+        map.on('mousedown', () => { userInteracting = true; });
+        map.on('touchstart', () => { userInteracting = true; });
+        map.on('mouseup', () => { userInteracting = false; });
+        map.on('touchend', () => { userInteracting = false; });
+    }
+
+    setInterval(() => {
+        if (!map || !globeSpinEnabled || !isGlobeProjection || userInteracting || document.hidden) return;
+        const c = map.getCenter();
+        c.lng -= 0.45;
+        map.easeTo({ center: c, duration: 950, easing: t => t });
+    }, 1000);
+
+    // Real-time 15s sync from /api/map/shipments without resetting camera
+    setInterval(async () => {
+        if (!map || document.hidden) return;
+        try {
+            const res = await fetch('/api/map/shipments', { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            const liveGeo = await res.json();
+            if (liveGeo && Array.isArray(liveGeo.features)) {
+                currentGeoJson = liveGeo;
+                if (map.getSource('shipments-source')) {
+                    map.getSource('shipments-source').setData(currentGeoJson);
+                }
+            }
+        } catch (e) {}
+    }, 15000);
 
     function switchTileLayer(mode) {
         if (!map || mode === currentTileMode) return;
