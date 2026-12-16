@@ -1407,15 +1407,11 @@
             maxZoom: 17,
             attribution: '&copy; OpenTopoMap'
         });
-        const darkBase = L.tileLayer('{{ config('cargotrace.map.dark_base_url') }}', {
-            maxZoom: 16,
-            attribution: 'Tiles &copy; Esri &mdash; World Dark Gray Canvas'
+        const darkCarto = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            subdomains: 'abcd',
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap &copy; CARTO'
         });
-        const darkRef = L.tileLayer('{{ config('cargotrace.map.dark_ref_url') }}', {
-            maxZoom: 16,
-            opacity: 0.65
-        });
-        const darkCarto = L.layerGroup([darkBase, darkRef]);
 
         const isLightTheme = document.documentElement.classList.contains('light');
         if (isLightTheme) {
