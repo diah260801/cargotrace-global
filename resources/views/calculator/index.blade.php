@@ -103,7 +103,7 @@
                         <span class="px-2.5 py-1 rounded-full text-[10px] mono-font border font-bold whitespace-nowrap {{ $mode['tag_class'] }}">
                             {{ $mode['tag'] }}
                         </span>
-                        <span class="px-2 py-0.5 rounded text-[10px] mono-font font-bold bg-[#1e1b3a] border border-theme text-emerald-400 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded text-[10px] mono-font font-bold bg-darkBg/70 border border-theme text-emerald-400 whitespace-nowrap">
                             ESG: {{ $mode['green_grade'] }}
                         </span>
                     </div>
@@ -114,7 +114,7 @@
                     </div>
 
                     <!-- Cost Breakdown -->
-                    <div class="p-3.5 rounded-lg bg-[#1e1b3a] border border-theme space-y-2 text-xs">
+                    <div class="p-3.5 rounded-lg bg-darkBg/70 border border-theme space-y-2 text-xs">
                         <div class="flex justify-between text-slate-200">
                             <span>Base Freight Charge:</span>
                             <span class="font-mono font-semibold text-white">${{ number_format($mode['freight_only_usd'], 2) }}</span>
@@ -142,11 +142,11 @@
 
                     <!-- Transit Time & Emissions -->
                     <div class="grid grid-cols-2 gap-2 text-xs font-mono">
-                        <div class="p-2.5 rounded bg-[#1e1b3a] border border-theme text-center">
+                        <div class="p-2.5 rounded bg-darkBg/70 border border-theme text-center">
                             <span class="text-[10px] text-slate-200 block">Transit Time</span>
                             <span class="text-sm font-bold text-white">~{{ $mode['duration_days'] }} Days</span>
                         </div>
-                        <div class="p-2.5 rounded bg-[#1e1b3a] border border-theme text-center">
+                        <div class="p-2.5 rounded bg-darkBg/70 border border-theme text-center">
                             <span class="text-[10px] text-slate-200 block">Carbon Footprint</span>
                             <span class="text-sm font-bold text-emerald-400">{{ number_format($mode['co2_kg']) }} kg</span>
                         </div>
