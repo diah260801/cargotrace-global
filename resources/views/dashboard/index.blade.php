@@ -458,7 +458,7 @@
             </div>
 
             <!-- Bottom Left Telemetry Legend -->
-            <div id="dash-legend-box" class="absolute bottom-3 left-3 z-[400] hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-lg bg-darkSurface/90 border border-theme text-[10px] font-mono text-gray-300 backdrop-blur-md">
+            <div id="dash-legend-box" class="absolute bottom-3 left-3 z-[400] hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-lg bg-surface border border-theme text-[10px] font-mono text-white shadow-md">
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 bg-[#E0B050] rounded"></span> Rute Terlampaui</span>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t-2 border-dashed border-[#38bdf8]"></span> Sisa Laut</span>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-1 border-t-2 border-dashed border-[#a78bfa]"></span> Sisa Udara</span>
