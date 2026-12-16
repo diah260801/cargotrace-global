@@ -336,28 +336,40 @@
 </head>
 <body class="flex flex-col min-h-screen selection:bg-brandBlue selection:text-darkBg">
 
-    <!-- Sea & Air Soft Pink-Blue Horizon Background (Fixed, Non-Interactive, Subtle) -->
+    <!-- Sea & Air Soft Pink-Blue Horizon Background (Always On, Non-Interactive) -->
     <div id="animated-bg" data-variant="space-ocean" style="position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;">
-        <div class="aurora-blob" style="width:420px;height:420px;top:-80px;left:-60px;background:radial-gradient(circle,rgba(244,114,182,0.32),transparent 70%);animation:auroraFloat1 18s ease-in-out infinite;"></div>
-        <div class="aurora-blob" style="width:460px;height:460px;bottom:-120px;right:-80px;background:radial-gradient(circle,rgba(56,189,248,0.30),transparent 70%);animation:auroraFloat2 22s ease-in-out infinite;"></div>
-        <!-- Subtle Air Plane Drift -->
-        <div style="position:absolute;top:14%;left:-10%;opacity:0.36;animation:airDrift 32s linear infinite;">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+        <div class="aurora-blob" style="width:440px;height:440px;top:-90px;left:-70px;background:radial-gradient(circle,rgba(244,114,182,0.38),transparent 70%);animation:auroraFloat1 16s ease-in-out infinite;"></div>
+        <div class="aurora-blob" style="width:480px;height:480px;bottom:-110px;right:-80px;background:radial-gradient(circle,rgba(56,189,248,0.36),transparent 70%);animation:auroraFloat2 20s ease-in-out infinite;"></div>
+        <!-- Air Plane 1 & 2 -->
+        <div style="position:absolute;top:13%;left:-10%;opacity:0.42;animation:airDrift 28s linear infinite;">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
                 <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#f472b6" transform="rotate(90 12 12)"/>
             </svg>
         </div>
-        <!-- Subtle Sea Wave Horizon -->
-        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" style="position:absolute;bottom:0;left:0;width:100%;height:120px;opacity:0.32;">
-            <path d="M0,96 C240,140 480,50 720,96 C960,142 1200,56 1440,96 L1440,160 L0,160 Z" fill="rgba(56,189,248,0.38)"/>
-            <path d="M0,116 C320,76 640,152 960,112 C1180,86 1320,118 1440,124 L1440,160 L0,160 Z" fill="rgba(244,114,182,0.32)"/>
-        </svg>
+        <div style="position:absolute;top:26%;left:-14%;opacity:0.28;animation:airDrift 40s linear infinite 9s;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#38bdf8" transform="rotate(90 12 12)"/>
+            </svg>
+        </div>
+        <!-- Animated Layered Sea Waves -->
+        <div style="position:absolute;bottom:0;left:0;width:200%;height:125px;opacity:0.36;animation:waveSlide 18s linear infinite;">
+            <svg viewBox="0 0 1440 160" preserveAspectRatio="none" style="width:100%;height:100%;">
+                <path d="M0,96 C240,140 480,50 720,96 C960,142 1200,56 1440,96 L1440,160 L0,160 Z" fill="rgba(56,189,248,0.42)"/>
+                <path d="M0,118 C320,76 640,152 960,112 C1180,86 1320,118 1440,124 L1440,160 L0,160 Z" fill="rgba(244,114,182,0.34)"/>
+            </svg>
+        </div>
         <canvas id="bg-stars-canvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:{{ request()->routeIs('dashboard') ? '0.35' : '0.48' }};"></canvas>
     </div>
     <style>
         @keyframes airDrift {
             0% { transform: translateX(0) translateY(0); }
             50% { transform: translateX(58vw) translateY(-14px); }
-            100% { transform: translateX(118vw) translateY(6px); }
+            100% { transform: translateX(120vw) translateY(6px); }
+        }
+        @keyframes waveSlide {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(-25%); }
+            100% { transform: translateX(0); }
         }
         @media (prefers-reduced-motion: reduce) {
             #animated-bg div { animation: none !important; }
@@ -365,20 +377,36 @@
     </style>
 
     <!-- Top Status & Ticker Bar -->
-    <header class="border-b border-theme bg-surface/80 backdrop-blur px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sticky top-0 z-40">
-        <div class="flex items-center gap-3 order-2 sm:order-1">
+    <header class="border-b border-theme bg-surface/80 backdrop-blur px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sticky top-0 z-40">
+        <!-- Mobile Top Row: Keluar (Left), Nst Track (Center/Top), Menu (Right) | Desktop: Left Brand -->
+        <div class="flex items-center justify-between w-full sm:w-auto gap-3">
+            @auth
+            <form action="{{ route('logout') }}" method="POST" class="sm:hidden">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-300 text-xs font-semibold" title="Keluar">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    <span>Keluar</span>
+                </button>
+            </form>
+            @endauth
+
             <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-9 h-9 rounded-xl shadow-md">
+                <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-md">
                 <div>
                     <span class="heading-font font-bold text-sm bg-gradient-to-r from-sky-400 to-pink-400 bg-clip-text text-transparent tracking-wide">Nst Track</span>
                     <span class="text-[10px] text-pink-400 font-mono uppercase tracking-widest block -mt-1">International Logistics</span>
                 </div>
             </a>
 
+            <button type="button" onclick="toggleMobileNav()" class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold text-xs shadow">
+                <span>☰</span>
+                <span>Menu</span>
+            </button>
+
             <!-- Maritime Strait Status Pill -->
             <div class="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Malacca Strait: Open & Clear</span>
+                <span>Malacca Strait: Open &amp; Clear</span>
             </div>
             <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
@@ -386,8 +414,8 @@
             </div>
         </div>
 
-        <!-- Right Controls (Appears Top-Left on Mobile for Mode, Notif, Logout) -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3 order-1 sm:order-2">
+        <!-- Right Controls (Desktop: right side; Mobile: compact scrollable row below brand) -->
+        <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto sm:overflow-visible pb-0.5 sm:pb-0">
             <!-- Ctrl+K Command Palette Trigger -->
             <button onclick="toggleCommandPalette()" class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-darkBg/60 border border-theme text-gray-400 hover:text-white transition">
                 <span>Search / Action</span>
@@ -396,11 +424,6 @@
 
             <!-- World Language Switcher -->
             @include('partials.world-language-switcher')
-
-            <!-- Animation Toggle -->
-            <button id="btn-anim-toggle" onclick="toggleBgAnimation()" class="px-2 py-1 rounded-md border border-theme text-[11px] font-mono text-gray-300 hover:text-white hover:border-brandBlue transition" title="Toggle Background Animation">
-                Animasi: Nyala
-            </button>
 
             <!-- Theme Toggle -->
             <button onclick="toggleTheme()" class="p-1.5 rounded-md border border-theme text-gray-400 hover:text-accentGold transition" title="Toggle Dark/Light Mode">
@@ -428,7 +451,7 @@
                         {{ Auth::user()->role }}
                     </span>
                 </div>
-                <form action="{{ route('logout') }}" method="POST">
+                <form action="{{ route('logout') }}" method="POST" class="hidden sm:block">
                     @csrf
                     <button type="submit" class="p-1.5 rounded-md hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 transition" title="Logout">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
@@ -441,11 +464,6 @@
                 <a href="{{ route('register') }}" class="px-3 py-1 rounded-md bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold shadow hover:opacity-90 transition">Daftar</a>
             </div>
             @endauth
-            <!-- Mobile Right-Side Menu Toggle -->
-            <button type="button" onclick="toggleMobileNav()" class="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold text-xs shadow">
-                <span>☰</span>
-                <span>Menu</span>
-            </button>
         </div>
     </header>
 
