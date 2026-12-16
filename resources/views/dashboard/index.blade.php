@@ -70,12 +70,39 @@
         </div>
     </div>
 
+    <!-- Desktop Real Logistics Visual Banner (All Roles) -->
+    <div class="hidden lg:flex items-center justify-between gap-6 rounded-2xl border border-theme bg-surface overflow-hidden shadow-sm">
+        <div class="p-5 space-y-2 max-w-xl">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-pink-500/15 text-pink-300 border border-pink-400/30">
+                GLOBAL LOGISTICS &amp; 3D TRACKING
+            </span>
+            <h2 class="text-base font-bold text-white heading-font">
+                Pantau Pengiriman Laut, Udara &amp; Darat Secara Interaktif
+            </h2>
+            <p class="text-xs text-gray-300 leading-relaxed">
+                Akses tampilan bola dunia 3D interaktif atau peta 2D lengkap dengan rute pelabuhan, jalur penerbangan, dan rute jalan raya OSRM.
+            </p>
+            <div class="flex items-center gap-2.5 pt-1">
+                <a href="{{ route('map.index') }}" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white text-xs font-semibold shadow hover:opacity-90 transition">
+                    🌐 Buka Bola Dunia 3D
+                </a>
+                <a href="{{ route('map.leaflet') }}" class="px-3.5 py-1.5 rounded-xl bg-darkBg/70 border border-theme hover:border-sky-400 text-xs font-semibold text-white transition">
+                    🗺️ Buka Peta 2D
+                </a>
+            </div>
+        </div>
+        <div class="relative w-80 h-40 shrink-0 overflow-hidden">
+            <img src="{{ asset('images/features/feature-tracking.jpg') }}" alt="Pengiriman Kontainer & Logistik Global Nst Track" class="w-full h-full object-cover" loading="lazy">
+            <div class="absolute inset-0 bg-gradient-to-r from-[#2a1f40] via-transparent to-transparent"></div>
+        </div>
+    </div>
+
     <!-- ========================================================================= -->
-    <!-- 5 CORE KPI HERO STAT CARDS (REAL DATABASE COMPUTATION)                    -->
+    <!-- 5 CORE KPI HERO STAT CARDS (SWIPEABLE ON MOBILE, 5-COL ON DESKTOP)       -->
     <!-- ========================================================================= -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+    <div class="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-4 sm:overflow-visible sm:pb-0">
         <!-- Card 1: Total Shipments -->
-        <div class="bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
+        <div class="min-w-[210px] snap-start shrink-0 sm:min-w-0 bg-surface border border-theme rounded-2xl p-4 shadow-sm relative overflow-hidden group hover:border-brandBlue/50 transition">
             <div class="flex items-center justify-between text-gray-400 text-xs font-mono uppercase">
                 <span>Total Konsinyasi</span>
                 <span class="p-1.5 rounded-lg bg-brandBlue/15 text-brandBlue">📦</span>
