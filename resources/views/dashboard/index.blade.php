@@ -1533,6 +1533,30 @@
         window.rebuildDashMapItems = rebuildDashMapItems;
         rebuildDashMapItems();
 
+        // Sync exact SEA/AIR/TRUCK routes from /api/map/shipments so Dashboard, 2D Map, and 3D Globe share one route source
+        async function syncDashRoutesFromApi() {
+            try {
+                const res = await fetch('/api/map/shipments', { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const geo = await res.json();
+                const routeByRef = {};
+                (geo.features || []).forEach(f => {
+                    if (f.geometry?.type === 'LineString' && f.properties?.reference && Array.isArray(f.geometry.coordinates)) {
+                        routeByRef[f.properties.reference] = f.geometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
+                    }
+                });
+                let updated = false;
+                (window.CARGOTRACE_SHIPMENTS || []).forEach(s => {
+                    if (routeByRef[s.ref] && routeByRef[s.ref].length >= 2) {
+                        s.route_pts = routeByRef[s.ref];
+                        updated = true;
+                    }
+                });
+                if (updated) rebuildDashMapItems();
+            } catch (e) {}
+        }
+        syncDashRoutesFromApi();
+
         dashUpdateVessels();
         setInterval(dashUpdateVessels, 5000);
         initDashCountrySearch();
