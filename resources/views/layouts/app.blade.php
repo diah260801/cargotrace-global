@@ -332,16 +332,11 @@
     <!-- Top Status & Ticker Bar -->
     <header class="border-b border-theme bg-surface/80 backdrop-blur px-4 py-2.5 flex items-center justify-between text-xs sticky top-0 z-40">
         <div class="flex items-center gap-3">
-            <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brandBlue to-accentGold flex items-center justify-center font-bold text-darkBg shadow-md">
-                    CT
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-8 h-8 rounded-xl shadow-sm">
-                    <div>
-                        <span class="heading-font font-bold text-sm bg-gradient-to-r from-sky-400 to-pink-400 bg-clip-text text-transparent tracking-wide">Nst Track</span>
-                        <span class="text-[10px] text-pink-400 font-mono uppercase tracking-widest block -mt-1">International Logistics</span>
-                    </div>
+            <a href="{{ auth()->check() ? route('dashboard') : route('home') }}" class="flex items-center gap-2.5">
+                <img src="{{ asset('assets/logo.svg') }}" alt="Nst Track Logo" class="w-9 h-9 rounded-xl shadow-md">
+                <div>
+                    <span class="heading-font font-bold text-sm bg-gradient-to-r from-sky-400 to-pink-400 bg-clip-text text-transparent tracking-wide">Nst Track</span>
+                    <span class="text-[10px] text-pink-400 font-mono uppercase tracking-widest block -mt-1">International Logistics</span>
                 </div>
             </a>
 

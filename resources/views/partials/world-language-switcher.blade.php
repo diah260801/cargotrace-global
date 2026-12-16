@@ -71,7 +71,8 @@
         data-world-lang-select
         onchange="window.nstChangeWorldLanguage(this.value)"
         aria-label="Pilih Bahasa Dunia"
-        class="px-2.5 py-1 rounded-lg border border-theme bg-darkBg/70 text-xs font-medium text-white focus:outline-none focus:border-pink-400 cursor-pointer max-w-[155px]"
+        style="background-color: var(--inner, #211833); color: var(--ink, #F6F7FF); border-color: var(--border, #423363);"
+        class="px-2.5 py-1 rounded-lg border text-xs font-medium focus:outline-none focus:border-pink-400 cursor-pointer max-w-[165px]"
     >
         @foreach($worldLanguages as $code => $label)
             <option value="{{ $code }}" {{ $currentLang === $code ? 'selected' : '' }}>{{ $label }}</option>
@@ -92,6 +93,16 @@
     body {
         top: 0px !important;
         position: static !important;
+    }
+    html.light [data-world-lang-select] {
+        background-color: #ece0f4 !important;
+        color: #27324A !important;
+        border-color: #d8c0e6 !important;
+    }
+    html.dark [data-world-lang-select],
+    html.dark [data-world-lang-select] option {
+        background-color: #211833 !important;
+        color: #F6F7FF !important;
     }
 </style>
 <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
