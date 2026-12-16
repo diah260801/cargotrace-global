@@ -1412,6 +1412,14 @@
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap &copy; CARTO'
         });
+        let darkTileFallbackDone = false;
+        darkCarto.on('tileerror', () => {
+            if (!darkTileFallbackDone && dashMap && dashMap.hasLayer(darkCarto)) {
+                darkTileFallbackDone = true;
+                dashMap.removeLayer(darkCarto);
+                osmStreet.addTo(dashMap);
+            }
+        });
 
         const isLightTheme = document.documentElement.classList.contains('light');
         if (isLightTheme) {
