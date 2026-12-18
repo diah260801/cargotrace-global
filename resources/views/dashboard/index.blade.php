@@ -219,9 +219,10 @@
                 <div class="mt-2 font-mono text-[11px] text-pink-400 break-words">
                     ETA: {{ $s->expected_arrival ? $s->expected_arrival->format('d M Y H:i') : 'Belum tersedia' }}
                 </div>
-                <div class="mt-auto pt-3 border-t border-[#3d3260] flex justify-end">
-                    <a href="{{ route('shipments.show', $s->id) }}" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-blue-600 text-blue-300 hover:text-white text-[13px] font-semibold transition">
-                        Lihat Detail &rarr;
+                <div class="mt-auto pt-3 border-t border-[#3d3260] flex justify-end relative z-10">
+                    <a href="{{ route('shipments.show', $s->id) }}" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white text-[13px] font-semibold shadow hover:opacity-90 transition cursor-pointer">
+                        <span>Lihat Detail</span>
+                        <span>&rarr;</span>
                     </a>
                 </div>
             </article>

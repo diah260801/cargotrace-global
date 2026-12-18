@@ -9,10 +9,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-theme pb-4">
         <div>
             <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 shadow">
-                    📦 FLEET CONSIGNMENT DIRECTORY
+                <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-pink-500/20 text-pink-300 border border-pink-400/30 shadow">
+                    📦 DIREKTORI PENGIRIMAN
                 </span>
-                <span class="text-xs text-gray-400 font-mono">Tabel Data Operasional Ekspor</span>
+                <span class="text-xs text-gray-400 font-mono">Pencarian &amp; Filter Data Ekspor</span>
             </div>
             <h1 class="text-2xl font-bold heading-font text-white flex items-center gap-2 mt-1">
                 <span>{{ __('ui.shipments') }}</span>
@@ -21,28 +21,30 @@
                 </span>
             </h1>
             <p class="text-xs text-gray-400 mt-1">
-                Filter and track Indonesian export consignments across Maritime, Aviation, and Multimodal corridors.
+                Daftar lengkap pengiriman ekspor beserta pencarian nomor resi, filter status, dan detail rute.
             </p>
         </div>
-        <a href="{{ route('shipments.create') }}" class="px-4 py-2 rounded-lg bg-brandBlue text-darkBg font-bold text-xs hover:brightness-110 shadow flex items-center gap-1.5 transition">
+        @if(auth()->user()?->isStaff())
+        <a href="{{ route('shipments.create') }}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold text-xs hover:opacity-90 shadow flex items-center gap-1.5 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            <span>Book New Shipment</span>
+            <span>+ Buat Pengiriman</span>
         </a>
+        @endif
     </div>
 
     <!-- Filters & Search Toolbar -->
     <form method="GET" action="{{ route('shipments.index') }}" class="bg-surface border border-theme rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <!-- Search Keyword -->
         <div>
-            <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Search Reference / Cargo</label>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="CT-2411-... or 'Kopi'" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brandBlue">
+            <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Cari Resi / Komoditas</label>
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="CT-2411-... atau 'Kopi'" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brandBlue">
         </div>
 
         <!-- Status Filter -->
         <div>
             <label class="block text-[10px] font-mono uppercase text-gray-400 mb-1">Status</label>
             <select name="status" class="w-full px-3 py-2 rounded-lg bg-darkBg border border-theme text-xs text-white focus:outline-none focus:border-brandBlue">
-                <option value="">All Statuses</option>
+                <option value="">Semua Status</option>
                 @foreach(['CREATED', 'BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'] as $st)
                 <option value="{{ $st }}" {{ request('status') === $st ? 'selected' : '' }}>{{ $st }}</option>
                 @endforeach
