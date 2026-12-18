@@ -8,6 +8,22 @@
     <!-- Header & Action -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-theme pb-4">
         <div>
+            @if(auth()->user()?->isCustomer())
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 shadow">
+                    📋 RIWAYAT &amp; DAFTAR KIRIMAN SAYA
+                </span>
+            </div>
+            <h1 class="text-2xl font-bold heading-font text-white flex items-center gap-2 mt-1">
+                <span>Pengiriman Saya</span>
+                <span class="text-xs px-2.5 py-1 rounded bg-pink-500/20 text-pink-300 mono-font font-bold">
+                    {{ $shipments->total() }} Kiriman
+                </span>
+            </h1>
+            <p class="text-xs text-gray-400 mt-1">
+                Cari nomor resi, filter status, dan buka detail perjalanan setiap kiriman ekspor milik Anda.
+            </p>
+            @else
             <div class="flex items-center gap-2">
                 <span class="px-2.5 py-1 rounded text-[10px] mono-font uppercase font-bold bg-pink-500/20 text-pink-300 border border-pink-400/30 shadow">
                     📦 DIREKTORI PENGIRIMAN
@@ -23,6 +39,7 @@
             <p class="text-xs text-gray-400 mt-1">
                 Daftar lengkap pengiriman ekspor beserta pencarian nomor resi, filter status, dan detail rute.
             </p>
+            @endif
         </div>
         @if(auth()->user()?->isStaff())
         <a href="{{ route('shipments.create') }}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold text-xs hover:opacity-90 shadow flex items-center gap-1.5 transition">
@@ -79,14 +96,14 @@
             <table class="w-full text-left text-xs">
                 <thead class="text-gray-400 font-mono uppercase bg-darkBg/60 border-b border-theme">
                     <tr>
-                        <th class="p-3.5">Reference</th>
-                        <th class="p-3.5">Transport Mode</th>
-                        <th class="p-3.5">Origin Port (Indonesia)</th>
-                        <th class="p-3.5">Destination Port</th>
-                        <th class="p-3.5">Export Commodity</th>
+                        <th class="p-3.5">{{ auth()->user()?->isCustomer() ? 'No. Resi' : 'Reference' }}</th>
+                        <th class="p-3.5">{{ auth()->user()?->isCustomer() ? 'Moda' : 'Transport Mode' }}</th>
+                        <th class="p-3.5">{{ auth()->user()?->isCustomer() ? 'Asal' : 'Origin Port (Indonesia)' }}</th>
+                        <th class="p-3.5">{{ auth()->user()?->isCustomer() ? 'Tujuan' : 'Destination Port' }}</th>
+                        <th class="p-3.5">{{ auth()->user()?->isCustomer() ? 'Komoditas' : 'Export Commodity' }}</th>
                         <th class="p-3.5">Status</th>
-                        <th class="p-3.5">ETA & Delay</th>
-                        <th class="p-3.5 text-right">Actions</th>
+                        <th class="p-3.5">{{ auth()->user()?->isCustomer() ? 'Estimasi Tiba (ETA)' : 'ETA & Delay' }}</th>
+                        <th class="p-3.5 text-right">{{ auth()->user()?->isCustomer() ? 'Detail' : 'Actions' }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-theme/60 text-gray-200">
