@@ -71,31 +71,42 @@
         </div>
     </header>
 
-    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10 flex-1">
-        <!-- Hero -->
-        <section class="rounded-3xl border card-box p-7 sm:p-12 shadow-xl card-anim text-center space-y-5">
-            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold border inner-box text-pink-400">
-                Pengiriman Internasional
-            </span>
-            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight">
-                Nst Track &mdash; Pelacakan &amp; Manajemen Pengiriman Antar Negara
-            </h1>
-            <p class="text-sm sm:text-base muted-txt max-w-2xl mx-auto">
-                Kelola pengiriman laut, udara, dan darat, pantau lokasi di peta global, cek kondisi cuaca jalur, serta bandingkan biaya dan mata uang negara tujuan.
-            </p>
-            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <a href="{{ route('register') }}" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold text-sm shadow-lg hover:opacity-90 transition">
-                    Daftar Akun Baru
-                </a>
-                <a href="{{ route('login') }}" class="px-6 py-3 rounded-xl border inner-box font-semibold text-sm hover:opacity-85 transition">
-                    Masuk Portal
-                </a>
-                <a href="{{ route('public.search') }}" class="px-6 py-3 rounded-xl border inner-box font-semibold text-sm hover:opacity-85 transition">
-                    Lacak Pengiriman
-                </a>
-                <a href="{{ route('news.index') }}" class="px-6 py-3 rounded-xl border inner-box font-semibold text-sm text-pink-400 hover:opacity-85 transition">
-                    🔥 Berita Terkini &amp; Viral
-                </a>
+    <main class="max-w-6xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-8 sm:space-y-10 flex-1">
+        <!-- Hero with Real Logistics Visual -->
+        <section class="rounded-3xl border card-box p-5 sm:p-10 shadow-xl card-anim grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 text-center lg:text-left space-y-4">
+                <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold border inner-box text-pink-400">
+                    Pengiriman Internasional
+                </span>
+                <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                    Nst Track &mdash; Pelacakan &amp; Manajemen Pengiriman Antar Negara
+                </h1>
+                <p class="text-xs sm:text-base muted-txt max-w-2xl mx-auto lg:mx-0">
+                    Kelola pengiriman laut, udara, dan darat, pantau lokasi di peta global, cek kondisi cuaca jalur, serta bandingkan biaya dan mata uang negara tujuan.
+                </p>
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1">
+                    <a href="{{ route('register') }}" class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-gradient-to-r from-sky-500 to-pink-500 text-white font-bold text-xs sm:text-sm shadow-lg hover:opacity-90 transition">
+                        Daftar Akun Baru
+                    </a>
+                    <a href="{{ route('login') }}" class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl border inner-box font-semibold text-xs sm:text-sm hover:opacity-85 transition">
+                        Masuk Portal
+                    </a>
+                    <a href="{{ route('public.search') }}" class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl border inner-box font-semibold text-xs sm:text-sm hover:opacity-85 transition">
+                        Lacak Pengiriman
+                    </a>
+                    <a href="{{ route('news.index') }}" class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl border inner-box font-semibold text-xs sm:text-sm text-pink-400 hover:opacity-85 transition">
+                        🔥 Berita Terkini &amp; Viral
+                    </a>
+                </div>
+            </div>
+            <div class="lg:col-span-5">
+                <div class="relative rounded-2xl overflow-hidden border inner-box shadow-lg aspect-[16/10] lg:aspect-[4/3]">
+                    <img src="{{ asset('images/hero-logistics.jpg') }}" alt="Kapal Kargo Kontainer Internasional Nst Track" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-white">
+                        <span class="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur border border-white/15">🚢 Laut &bull; ✈️ Udara &bull; 🚚 Darat</span>
+                    </div>
+                </div>
             </div>
         </section>
 
