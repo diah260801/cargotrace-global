@@ -29,11 +29,6 @@
                 Ringkasan pengiriman antar negara, peta rute aktif, dan pemantauan jadwal pengiriman.
                 @endif
             </p>
-            @if($user && $user->isCustomer())
-            <a href="{{ route('calculator.index') }}" class="inline-block mt-4 px-4 py-2 rounded-[8px] bg-[#3b82f6] hover:bg-[#60a5fa] text-white text-[13px] font-semibold transition duration-200">
-                Tarif &amp; Mata Uang
-            </a>
-            @endif
         </div>
 
         <!-- Navigasi Cepat -->
@@ -758,9 +753,6 @@
                         Catatan pembaruan status pengiriman terbaru di sistem.
                     </p>
                 </div>
-                <a href="{{ route('calculator.index') }}" class="px-3 py-1.5 rounded-lg bg-darkBg border border-theme text-gray-200 font-mono text-xs hover:border-brandBlue transition">
-                    🧮 Kalkulator Tarif &amp; Incoterms
-                </a>
             </div>
 
             <div class="space-y-3">
