@@ -20,8 +20,6 @@ class LandingWebController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $this->newsService->ensureFreshFeeds();
-
         $originCount = Location::where('is_origin', true)->count();
         $destCount = Location::where('is_origin', false)->count();
         $totalShipments = Shipment::count();
@@ -32,7 +30,13 @@ class LandingWebController extends Controller
             ->take(6)
             ->get();
 
-        $latestNews = $this->newsService->getViralArticles(null, 6);
+        // Never block or crash the landing page if external RSS feeds are slow or unreachable
+        $latestNews = collect();
+        try {
+            $latestNews = $this->newsService->getViralArticles(null, 6);
+        } catch (\Throwable $e) {
+            $latestNews = collect();
+        }
 
         return view('landing', compact(
             'originCount',
