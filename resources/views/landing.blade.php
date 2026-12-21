@@ -23,6 +23,7 @@
             --ink: #27324A;
             --muted: #5A6782;
         }
+        html, body { overflow-x: hidden; }
         body { background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; }
         .card-box { background-color: var(--surface); border-color: var(--border); }
         .inner-box { background-color: var(--inner); border-color: var(--border); }
@@ -50,21 +51,21 @@
                 </div>
             </a>
 
-            <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <nav class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm overflow-x-auto max-w-full pb-0.5 sm:pb-0">
                 @include('partials.world-language-switcher')
-                <button id="theme-toggle" type="button" class="px-3 py-1.5 rounded-lg border inner-box hover:opacity-85 transition" title="Ganti Mode Terang / Gelap">
+                <button id="theme-toggle" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg border inner-box hover:opacity-85 transition" title="Ganti Mode Terang / Gelap">
                     ☀️ / 🌙
                 </button>
-                <a href="{{ route('news.index') }}" class="px-3 py-1.5 rounded-lg border inner-box text-pink-400 font-semibold hover:opacity-85 transition">
-                    🔥 Berita &amp; Viral
+                <a href="{{ route('news.index') }}" class="shrink-0 px-2.5 py-1.5 rounded-lg border inner-box text-pink-400 font-semibold hover:opacity-85 transition whitespace-nowrap">
+                    🔥 Berita
                 </a>
-                <a href="{{ route('public.search') }}" class="px-3 py-1.5 rounded-lg border inner-box hover:opacity-85 transition">
+                <a href="{{ route('public.search') }}" class="shrink-0 px-2.5 py-1.5 rounded-lg border inner-box hover:opacity-85 transition whitespace-nowrap">
                     Lacak Resi
                 </a>
-                <a href="{{ route('login') }}" class="px-3.5 py-1.5 rounded-lg border inner-box hover:opacity-85 transition">
+                <a href="{{ route('login') }}" class="shrink-0 px-3 py-1.5 rounded-lg border inner-box hover:opacity-85 transition whitespace-nowrap">
                     Masuk
                 </a>
-                <a href="{{ route('register') }}" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold shadow hover:opacity-90 transition">
+                <a href="{{ route('register') }}" class="shrink-0 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 text-white font-semibold shadow hover:opacity-90 transition whitespace-nowrap">
                     Daftar
                 </a>
             </nav>
