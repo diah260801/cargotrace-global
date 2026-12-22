@@ -1570,11 +1570,13 @@
                 const vehicleTooltip = `<div style="font-size:11px;line-height:1.4"><b>${s.ref}</b><br>${s.origin_city} &rarr; ${s.dest_city} (${s.dest_country})<br>ETA: <b>${s.eta}</b><br><span style="color:#94A3B8;font-size:10px;">Estimasi posisi berdasarkan jadwal</span></div>`;
 
                 s.marker = L.marker(s.pts[0], {
+                    draggable: true,
+                    autoPan: true,
                     icon: L.divIcon({
                         className: '',
                         iconSize: [32, 32],
                         iconAnchor: [16, 16],
-                        html: `<div class="dash-mk" style="width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:pointer;">
+                        html: `<div class="dash-mk" style="width:32px;height:32px;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));cursor:grab;">
                             <div class="dash-rot" style="transform:rotate(0deg);width:28px;height:28px;">
                                 ${s.mode === 'AIR' ? PLANE_ICON_SVG : (s.mode === 'TRUCK' ? TRUCK_ICON_SVG : SHIP_ICON_SVG)}
                             </div>
@@ -1584,6 +1586,28 @@
                 });
                 if (window.dashVehicleCluster) window.dashVehicleCluster.addLayer(s.marker);
                 else s.marker.addTo(dashMap);
+
+                s.marker.on('dragstart', () => {
+                    s.isCustomDragged = true;
+                });
+                s.marker.on('drag', (ev) => {
+                    const pos = ev.target.getLatLng();
+                    const originPt = s.pts[0] || [pos.lat, pos.lng];
+                    const destPt = s.pts[s.pts.length - 1] || [pos.lat, pos.lng];
+                    if (s.layerDone) s.layerDone.setLatLngs([originPt, [pos.lat, pos.lng]]);
+                    if (s.layerRest) s.layerRest.setLatLngs([[pos.lat, pos.lng], destPt]);
+                });
+                s.marker.on('dragend', (ev) => {
+                    const pos = ev.target.getLatLng();
+                    const originPt = s.pts[0] || [pos.lat, pos.lng];
+                    const destPt = s.pts[s.pts.length - 1] || [pos.lat, pos.lng];
+                    s.route_pts = [originPt, [pos.lat, pos.lng], destPt];
+                    s.pts = s.route_pts;
+                    s.cum = dashMetrics(s.pts);
+                    if (s.layerDone) s.layerDone.setLatLngs([originPt, [pos.lat, pos.lng]]);
+                    if (s.layerRest) s.layerRest.setLatLngs([[pos.lat, pos.lng], destPt]);
+                    s.marker.bindTooltip(`<b>${s.ref}</b> (Titik diubah manual)<br>Lat: ${pos.lat.toFixed(2)}, Lng: ${pos.lng.toFixed(2)}`, { direction: 'top', offset: [0, -12] }).openTooltip();
+                });
 
                 s.marker.bindTooltip(vehicleTooltip, { direction: 'top', offset: [0, -12] });
                 s.marker.bindPopup(vehicleTooltip + `<a href="${s.detail_url}" style="display:inline-block;margin-top:4px;color:#38BDF8;font-weight:700;text-decoration:underline">Detail Pengiriman &rarr;</a>`);
