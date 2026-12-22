@@ -1730,6 +1730,7 @@
         });
 
         dashState.items.forEach(s => {
+            if (s.isCustomDragged) return;
             const show = mode === 'ALL' || s.mode === mode;
             if (s.marker) {
                 if (window.dashVehicleCluster) {
@@ -1771,6 +1772,7 @@
     function dashUpdateVessels() {
         const now = Date.now();
         dashState.items.forEach(s => {
+            if (s.isCustomDragged) return;
             const f = dashProgress(s, now), p = dashPointAt(s.pts, s.cum, f);
             s.f = f;
             s.marker.setLatLng(p.pos);
