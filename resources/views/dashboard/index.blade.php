@@ -1345,6 +1345,8 @@
             zoomSnap: 0.25,
             zoomDelta: 0.5,
             dragging: true,
+            inertia: true,
+            inertiaDeceleration: 2400,
             scrollWheelZoom: true,
             touchZoom: true,
             doubleClickZoom: true,
@@ -1354,6 +1356,21 @@
             zoomControl: false,
             attributionControl: true
         });
+        el.style.cursor = 'grab';
+        el.style.touchAction = 'none';
+        dashMap.dragging.enable();
+        dashMap.touchZoom.enable();
+        dashMap.doubleClickZoom.enable();
+        dashMap.scrollWheelZoom.enable();
+        dashMap.on('dragstart', () => {
+            el.style.cursor = 'grabbing';
+            if (dashState.follow) {
+                dashState.follow = false;
+                const btn = document.getElementById('dash-btn-follow');
+                if (btn) btn.classList.remove('text-accentGold');
+            }
+        });
+        dashMap.on('dragend', () => { el.style.cursor = 'grab'; });
 
         ['dash-search-box', 'dash-drawer', 'dash-legend-box'].forEach(id => {
             const ov = document.getElementById(id);
