@@ -187,6 +187,8 @@
         @media (max-width: 900px) {
             html, body {
                 overflow-x: hidden;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
             }
             .nav-rail {
                 position: fixed;
@@ -194,8 +196,9 @@
                 right: 0;
                 bottom: 0;
                 left: auto;
-                width: 260px !important;
-                height: 100vh;
+                width: 265px !important;
+                max-width: 82vw;
+                height: 100dvh;
                 flex-direction: column;
                 z-index: 60;
                 border-left: 1px solid var(--border);
@@ -204,17 +207,32 @@
                 transform: translateX(100%);
                 transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
                 overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
                 box-shadow: -8px 0 28px rgba(0, 0, 0, 0.35);
+                padding-bottom: 24px !important;
             }
             .nav-rail.mobile-open {
                 transform: translateX(0);
             }
             .main-content {
-                padding-bottom: 24px;
+                padding: 14px 12px 32px 12px !important;
                 margin-left: 0 !important;
                 min-width: 0;
                 width: 100%;
                 overflow-x: hidden;
+                overflow-y: visible;
+                -webkit-overflow-scrolling: touch;
+            }
+            .main-content .overflow-x-auto {
+                -webkit-overflow-scrolling: touch;
+            }
+            .main-content h1 {
+                font-size: 1.35rem !important;
+                line-height: 1.3 !important;
+            }
+            .main-content .rounded-2xl,
+            .main-content .rounded-3xl {
+                padding: 14px !important;
             }
         }
 
